@@ -69,14 +69,16 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 #                   ships one because rustup's std does not fit it.
 # OVERLAY_BINUTILS  as/ld for every compile, beside the vendor gcc too. The gcc overlay turns it
 #                   on anyway, and asking 0 beside it stops the build.
-# OVERLAY_GCC       a recent gcc beside the vendor's. Nothing where the arch ships none.
+# OVERLAY_GCC       a recent gcc beside the vendor's. Nothing where the arch ships none. Set for
+#                   the whole tree, not by a package: one that picks a meta on TC_GCC has to
+#                   agree with that meta, an spk that decides for itself.
 #
 # Set before the components: the rust pool and _OVERLAY_RUSTC_DIR (rustc.mk) are immediate
 # (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an unset switch
 # while everything later sees the default.
 OVERLAY_RUSTC    ?= 1
 OVERLAY_BINUTILS ?= 1
-OVERLAY_GCC      ?= 0
+OVERLAY_GCC      ?= 1
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
 
