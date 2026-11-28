@@ -63,10 +63,10 @@ overlay-binutils-install:
 	@$(if $(_OVERLAY_BINUTILS_ON),MAKEFLAGS= $(MAKE) --no-print-directory -C $(firstword $(_OVERLAY_BINUTILS_DIR)),:)
 ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
 	@mkdir -p $(OVERLAY_BINUTILS_GCC_DIR) ; \
+	x= ; $(TC_PATH)$(TC_PREFIX)gcc -v </dev/null 2>&1 | grep -q -- '--with-cpu=marvell-f' && x='-march=armv5te -mtune=marvell-f' ; \
 	for t in $(_tc_gcc_tools) ; do \
 	  v=$(TC_PATH)$(TC_PREFIX)$$t ; w=$(OVERLAY_BINUTILS_GCC_DIR)/$(TC_PREFIX)$$t ; \
 	  [ -x "$$v" ] || continue ; \
-	  x= ; $$v -v 2>&1 | grep -q -- '--with-cpu=marvell-f' && x='-march=armv5te -mtune=marvell-f' ; \
 	  { printf '#!/bin/sh\n' ; \
 	    [ -n "$$x" ] && printf 'case " $$* " in *" -mcpu="*|*" -march="*) x= ;; *) x="%s" ;; esac\n' "$$x" ; \
 	    printf 'exec "%s" -B"%s" $${x} "$$@"\n' "$$v" "$(OVERLAY_BINUTILS_SHIM)" ; } > $$w.tmp && chmod 755 $$w.tmp && mv -f $$w.tmp $$w ; \
