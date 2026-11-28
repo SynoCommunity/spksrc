@@ -18,6 +18,14 @@ ENV += CROSS_COMPILE=$(TC_PATH)$(TC_PREFIX)
 
 include ../../mk/spksrc.cross-cc.mk
 
+# kbuild sets CC and the binutils from CROSS_COMPILE in its own Makefile, over the
+# environment: name each one on the make line, as the overlays resolve them. Its partial
+# links (ld -r) get only the -L of LDFLAGS: the rest are gcc options (the overlay's -B) or
+# libraries (-lrt below glibc 2.17), which the final link through CC still receives.
+COMPILE_ARGS = CC="$(call tc,gcc)" LD="$(call tc,ld)" AS="$(call tc,as)" AR="$(call tc,ar)" \
+               NM="$(call tc,nm)" STRIP="$(call tc,strip)" OBJCOPY="$(call tc,objcopy)" \
+               OBJDUMP="$(call tc,objdump)" ld_flags="$(filter -L%,$(LDFLAGS))"
+
 # The SHA instructions of x86 are unknown to the assembler of toolchains with gcc
 # older than 4.9 (DSM 5.2)
 ifeq ($(call version_lt,$(TC_GCC),4.9),1)
