@@ -243,7 +243,10 @@ If you only read one thing, read this. The details are in the dated log below.
       `make help` in `overlay/` as in `toolchain/`.
     - **Packages:** ffmpeg 6 builds without LTO on PowerPC, where gcc 8.5 crashes in it;
       ffmpeg 7 and 8 define `static_assert` below glibc 2.16 and build for armv5te on
-      ARMv5; the dvb plugin of gst-plugins-bad needs the headers of a 3.10 kernel.
+      ARMv5; the dvb plugin of gst-plugins-bad needs the headers of a 3.10 kernel. The
+      gcc floors the overlay lifts hid glibc ones: attr-latest (2.14), iperf3-latest
+      (2.9), libcap-latest (2.19), nnn-latest (2.23); rhash takes posix_memalign below
+      glibc 2.16, and fuse3 builds no tests.
     - See [Building with the gcc overlay](toolchain.md#building-with-the-gcc-overlay).
     - Pull request: [#7391](https://github.com/SynoCommunity/spksrc/pull/7391)
 
