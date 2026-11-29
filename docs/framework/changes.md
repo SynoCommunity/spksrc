@@ -126,6 +126,26 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "November 29th 2026 — The crossenv stops on a failed get-pip.py (#7849)"
+
+    - **What:** the `get-pip.py` download of a crossenv retries like a source download
+      (`DOWNLOAD_TRIES`, refused connections, 429/5xx) and writes to an explicit path. A
+      failed download, either `get-pip.py` run, or the build-side setuptools/wheel install
+      now stops the crossenv (`spksrc.python-crossenv.mk`).
+    - **Why:** a dropped download went unnoticed: the crossenv kept the pip ensurepip had
+      installed instead of the pinned `pip==` of its crossenv file.
+    - **PR:** [#7849](https://github.com/SynoCommunity/spksrc/pull/7849)
+
+??? note "November 29th 2026 — _SPKSRC_TREE names the tree of a package (#7850)"
+
+    - **What:** `_SPKSRC_TREE` (`cross`, `spk`, `native`, `toolchain`, `kernel`, ...), the
+      directory that contains the package, is computed once in `spksrc.common/directories.mk`.
+      `help.mk`, `logs.mk`, `stage0.mk`, `dependency-tree.mk` and `cat_PLIST` all read it;
+      `help.mk`'s own `SPKSRC_TREE` is gone.
+    - **Why:** each file worked the tree out from `CURDIR` its own way; `stage0.mk` matched
+      any path component named `toolchain`, so a checkout under such a directory counted.
+    - **PR:** [#7850](https://github.com/SynoCommunity/spksrc/pull/7850)
+
 ??? note "November 23rd 2026 — crossenv reports glibc from platform.libc_ver() (#7817)"
 
     - **What:** when a crossenv is created, its `platform-patch.py` stub of
