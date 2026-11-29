@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Shortcuts</title>
+<link rel="stylesheet" href="unavailable.css">
+</head>
+<body>
+<main>
+  <h1>Custom Shortcuts can't open</h1>
+  <p class="code" id="code"></p>
+
+  <section class="route">
+    <p>DSM's web server has no page for Custom Shortcuts. The usual cause is an <b>Access Control Profile</b> on the Login Portal.</p>
+    <ol>
+      <li>Open <b>Control Panel &rsaquo; Login Portal &rsaquo; Applications</b>. <button type="button" id="openCp" class="link" hidden>Open it for me</button></li>
+      <li>Select <b>Custom Shortcuts</b> and click <b>Edit</b>.</li>
+      <li>Under <b>Access Control Profile</b>, choose the profile you use for DSM, then save.</li>
+      <li>Press <b>Try again</b> below.</li>
+    </ol>
+    <p class="small">No Access Control Profile? Stop and start Custom Shortcuts in Package Center, then try again.</p>
+  </section>
+
+  <section class="down">
+    <p>The Custom Shortcuts service did not answer. Make sure it is <b>running</b> in Package Center.</p>
+    <p class="small">If it stops again, check that the Node.js v22 package is installed and up to date (22.13 or newer).</p>
+  </section>
+
+  <p><button type="button" id="retry">Try again</button> <span id="again" role="status"></span></p>
+</main>
+<script src="unavailable.js"></script>
+</body>
+</html>
