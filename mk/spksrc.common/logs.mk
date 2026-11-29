@@ -32,11 +32,11 @@ RED=$$(tput setaf 1)
 GREEN=$$(tput setaf 2)
 NC=$$(tput sgr0)
 
-ifeq ($(notdir $(abspath $(CURDIR)/..)),toolchain)
+ifeq ($(_SPKSRC_TREE),toolchain)
   DEFAULT_LOG = $(LOG_DIR)/build-$(or $(lastword $(subst -, ,$(TC_NAME))),$(TC_ARCH))-$(TC_VERS).log
-else ifeq ($(notdir $(abspath $(CURDIR)/..)),toolkit)
+else ifeq ($(_SPKSRC_TREE),toolkit)
   DEFAULT_LOG = $(LOG_DIR)/build-$(or $(lastword $(subst -, ,$(TK_NAME))),$(TK_ARCH))-$(TK_VERS).log
-else ifeq ($(notdir $(abspath $(CURDIR)/..)),kernel)
+else ifeq ($(_SPKSRC_TREE),kernel)
   DEFAULT_LOG = $(LOG_DIR)/build-$(KERNEL_ARCH)-$(KERNEL_VERS).log
 else
   DEFAULT_LOG = $(LOG_DIR)/build$(or $(ARCH_SUFFIX),-noarch-$(TCVERSION)).log
