@@ -6,7 +6,7 @@
 # 
 --- Makefile.in.orig	2020-06-01 21:34:56.000000000 +0000
 +++ Makefile.in	2023-07-25 14:43:47.263703866 +0000
-@@ -356,7 +356,7 @@
+@@ -364,7 +364,7 @@
  top_build_prefix = @top_build_prefix@
  top_builddir = @top_builddir@
  top_srcdir = @top_srcdir@
