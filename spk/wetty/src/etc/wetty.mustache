@@ -1,0 +1,25 @@
+# Same-origin reverse proxy: DSM's own HTTPS server -> WeTTY's unix socket (nothing listens on the network).
+# The browser never sees a second origin, so it works with any DSM cert (IP + self-signed included).
+location ^~ /wetty {
+    proxy_pass         http://unix:/var/packages/wetty/var/wetty.sock;
+    proxy_http_version 1.1;
+    proxy_set_header   Host              $http_host;
+    proxy_set_header   Origin            http://wetty.invalid;
+    # The gate (share/wetty-gate/gate.js) decides who gets in: it needs the client address (X-Real-IP, set here so a
+    # client cannot choose it; DSM sessions are bound to it) and the DSM cookies and X-SYNO-TOKEN the browser sends, and
+    # it sets the Remote-User WeTTY sees itself, so none is passed from here.
+    proxy_set_header   X-Real-IP         $remote_addr;
+    proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-Proto $scheme;
+    proxy_set_header   Upgrade           $http_upgrade;
+    proxy_set_header   Connection        "upgrade";
+    proxy_read_timeout 3600s;
+    proxy_buffering    off;
+    # WeTTY's own headers break plain-HTTP DSM sessions and affect the whole host: its CSP carries
+    # upgrade-insecure-requests (the browser rewrites wetty.js/css to https://host:5000, which does not speak TLS, so
+    # the terminal never loads over http) and it sends HSTS with includeSubDomains (forcing https for every port of this
+    # NAS hostname for a year). Drop both and send the same policy minus upgrade-insecure-requests; HSTS stays DSM's call.
+    proxy_hide_header  Content-Security-Policy;
+    proxy_hide_header  Strict-Transport-Security;
+    add_header         Content-Security-Policy "default-src 'self'; base-uri 'self'; font-src 'self' data:; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://$http_host wss://$http_host" always;
+}
