@@ -13,7 +13,7 @@ to acme.sh releases installed later.
 
 --- acme.sh.orig
 +++ acme.sh
-@@ -6186,7 +6186,7 @@
+@@ -6459,7 +6459,7 @@
    _savedomainconf "Le_LinkOrder" "$Le_LinkOrder"
  
    _link_cert_retry=0
@@ -22,7 +22,7 @@ to acme.sh releases installed later.
    while [ "$_link_cert_retry" -lt "$_MAX_CERT_RETRY" ]; do
      if _contains "$response" "\"status\":\"valid\""; then
        _debug "Order status is valid."
-@@ -6207,7 +6207,7 @@
+@@ -6480,7 +6480,7 @@
          _info "Sleeping for $_retryafter seconds then retrying"
          _sleep $_retryafter
        else
@@ -31,7 +31,7 @@ to acme.sh releases installed later.
        fi
      elif _contains "$response" "\"processing\""; then
        _info "Order status is 'processing', let's sleep and retry."
-@@ -6217,7 +6217,7 @@
+@@ -6490,7 +6490,7 @@
          _info "Sleeping for $_retryafter seconds then retrying"
          _sleep $_retryafter
        else
