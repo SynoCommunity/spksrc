@@ -126,6 +126,69 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "November 29th 2026 — The crossenv stops on a failed get-pip.py (#7849)"
+
+    - **What:** the `get-pip.py` download of a crossenv retries like a source download
+      (`DOWNLOAD_TRIES`, refused connections, 429/5xx) and writes to an explicit path. A
+      failed download, either `get-pip.py` run, or the build-side setuptools/wheel install
+      now stops the crossenv (`spksrc.python-crossenv.mk`).
+    - **Why:** a dropped download went unnoticed: the crossenv kept the pip ensurepip had
+      installed instead of the pinned `pip==` of its crossenv file.
+    - **PR:** [#7849](https://github.com/SynoCommunity/spksrc/pull/7849)
+
+??? note "November 29th 2026 — _SPKSRC_TREE names the tree of a package (#7850)"
+
+    - **What:** `_SPKSRC_TREE` (`cross`, `spk`, `native`, `toolchain`, `kernel`, ...), the
+      directory that contains the package, is computed once in `spksrc.common/directories.mk`.
+      `help.mk`, `logs.mk`, `stage0.mk`, `dependency-tree.mk` and `cat_PLIST` all read it;
+      `help.mk`'s own `SPKSRC_TREE` is gone.
+    - **Why:** each file worked the tree out from `CURDIR` its own way; `stage0.mk` matched
+      any path component named `toolchain`, so a checkout under such a directory counted.
+    - **PR:** [#7850](https://github.com/SynoCommunity/spksrc/pull/7850)
+
+??? note "November 23rd 2026 — crossenv reports glibc from platform.libc_ver() (#7817)"
+
+    - **What:** when a crossenv is created, its `platform-patch.py` stub of
+      `platform.libc_ver()` returns `("glibc", TC_GLIBC)` instead of crossenv's `("", "")`
+      (the `crossenv_libc_glibc` recipe of `spksrc.python-crossenv.mk`). The creation fails
+      if the stub is not found or the version is empty. `build-python` is not touched.
+    - **Why:** a build that picks its libc from `libc_ver()` took musl: curl_cffi linked
+      the musl libcurl-impersonate on x86_64 and aarch64, and found none on armv7 and i686.
+      DSM is glibc on every arch.
+    - **Existing work dirs:** a crossenv created before keeps the empty stub; `make clean`
+      the package (or its python's crossenv) to recreate it. CI always starts clean.
+    - **PR:** [#7817](https://github.com/SynoCommunity/spksrc/pull/7817)
+
+??? note "November 22nd 2026 — The Rust link takes the binutils overlay wherever one exists"
+
+    - **What:** `RUST_LINK_VIA_BINUTILS`, renamed **`RUSTC_LINK_VIA_BINUTILS_OVERLAY`**, now defaults to `1` on every arch that ships a
+      binutils overlay, not only the five with a rust overlay: the Rust link of x64, armv7,
+      evansport, aarch64, hi3535, ... on DSM 5.2 to 7.0 goes through the overlay's ld 2.30,
+      while C keeps the vendor gcc and ld. A new floor, **`MIN_RUSTC_BINUTILS_VERSION`**,
+      measures that ld (`TC_RUSTC_BINUTILS`): the overlay's where the Rust link uses it,
+      `TC_BINUTILS` otherwise.
+    - **Why:** a package whose Rust modules need a newer ld than the vendor's 2.24/2.25 could
+      only declare a `MIN_BINUTILS_VERSION`, which refused the arch for its C as well; the
+      overlay ld 2.30 was already there. The global binutils overlay stays off: it is only
+      safe under a matched gcc, while a link passes the vendor gcc's `-mcpu` flags to no
+      assembler. DSM 7.1 and later are unchanged: their overlay, where one exists, is the
+      vendor's own 2.30.
+    - **PR:** [#7818](https://github.com/SynoCommunity/spksrc/pull/7818)
+
+??? note "November 17th 2026 — A python spk installs its own compiled wheels, not PyPI's (#7791)"
+
+    - **What:** `install_python_wheels` passes, by path, the wheels listed in the package's
+      `requirements-abi3.txt` and `requirements-crossenv.txt`, in the same pip call as
+      `requirements.txt`. pip installs those files, and still resolves their dependencies
+      and the pure-python wheels from the index. `tc_vars.rust.mk` also records the release
+      `TC_RUSTUP_TOOLCHAIN` resolved to as **`TC_RUSTC_RELEASE`** (informational).
+    - **Why:** pip ranks a `manylinux` wheel above a `linux_<arch>` one of the same version,
+      so with the index on, a wheel the package cross-compiled lost to PyPI's whenever PyPI
+      had one for the arch. SABnzbd's orjson came from PyPI, built by Rust 1.97, whose
+      `compiler-builtins` uses `d16` in `__aeabi_ul2d`: `orjson.loads()` died with SIGILL on
+      Armada 370/XP (VFPv3-D16, #7785). Ours, built by Rust 1.100, does not.
+    - **PR:** [#7791](https://github.com/SynoCommunity/spksrc/pull/7791)
+
 ??? note "November 14th 2026 — A python spk that ships every wheel installs them without an index (#7770)"
 
     - **What:** `WHEELS_PURE_PYTHON_PACKAGING_ENABLE` becomes **`WHEELS_OFFLINE`**. Set to

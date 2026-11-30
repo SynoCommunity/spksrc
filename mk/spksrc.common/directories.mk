@@ -31,6 +31,10 @@ ifeq ($(strip $(DISTRIB_DIR)),)
 DISTRIB_DIR = $(BASE_DISTRIB_DIR)
 endif
 
+# The tree of the package being built (cross, spk, native, toolchain, kernel, overlay, ...):
+# the directory that contains it. Computed, never set.
+_SPKSRC_TREE := $(notdir $(patsubst %/,%,$(dir $(CURDIR))))
+
 ifndef WORK_DIR
 WORK_DIR = $(CURDIR)/work$(ARCH_SUFFIX)
 endif

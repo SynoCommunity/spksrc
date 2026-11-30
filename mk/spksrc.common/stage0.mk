@@ -74,7 +74,7 @@
 
 ifneq ($(strip $(filter-out noarch,$(ARCH))),)
 ifneq ($(strip $(TCVERSION)),)
-ifeq ($(filter toolchain,$(subst /, ,$(CURDIR))),)
+ifneq ($(_SPKSRC_TREE),toolchain)
 
 # Inside the "not in toolchain dir" guard so a toolchain build keeps its own
 # definitions: TC_WORK_DIR is `?=` there and would hold our bogus syno--/work.
