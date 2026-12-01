@@ -124,7 +124,13 @@ kernel-depend:
 	        rm -rf $(CURDIR)/work$(ARCH_SUFFIX)/linux-$$(echo $${depend} | cut -f1 -d-) ; \
 	        find $(CURDIR)/work$(ARCH_SUFFIX) -mindepth 1 -maxdepth 1 -type d -name "*-$${depend}" -exec rm -rf {} + ; \
 	      fi ; \
-	    } > >(tee --append build-$${depend}.log) 2>&1 ; \
+	    } > >( \
+	      if [ -z "$$LOGGING_ENABLED" ]; then \
+	        tee --append build-$${depend}.log ; \
+	      else \
+	        cat ; \
+	      fi \
+	    ) 2>&1 ; \
 	  done ; \
 	  rsync -ah work$(ARCH_SUFFIX)/tc_vars-backup/tc_vars* work$(ARCH_SUFFIX)/. ; \
 	}'
