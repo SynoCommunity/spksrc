@@ -1,0 +1,4 @@
+#!/bin/sh
+# The overlay rustc for a caller that runs it outside cargo (cargo-c's target probe):
+# rustc >= 1.97 loads the synology JSON target spec only with -Zunstable-options.
+exec rustc -Zunstable-options "$@"
