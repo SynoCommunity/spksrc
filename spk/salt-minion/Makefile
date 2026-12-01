@@ -27,6 +27,7 @@ POST_STRIP_TARGET = salt-minion_extra_install
 # Service configuration
 SERVICE_USER  = auto
 SERVICE_SETUP = src/service-setup.sh
+WIZARDS_DIR   = src/wizard/
 STARTABLE     = yes
 
 SPK_USR_LOCAL_LINKS  = bin:env/bin/salt-call
