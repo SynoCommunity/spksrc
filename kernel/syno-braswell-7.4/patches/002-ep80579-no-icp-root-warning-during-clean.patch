@@ -1,0 +1,13 @@
+--- crypto/ocf/ep80579/Makefile
++++ crypto/ocf/ep80579/Makefile
+@@ -72,9 +72,11 @@
+ ####################Common variables and definitions########################
+ 
+ ifndef ICP_ROOT
++ifneq ($(PHONY),__clean)
+ $(warning ICP_ROOT is undefined. Please set the path to EP80579 release package directory \
+         "-> setenv ICP_ROOT <path>")
++endif
+ all fastdep:
+ 	:
+ else
