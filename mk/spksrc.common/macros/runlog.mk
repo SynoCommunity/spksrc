@@ -15,10 +15,11 @@
 # script gives the command a pty, so its stdout AND stderr are teed: that is what puts a
 # parse-time $(error), and make's own "*** ... Stop.", in the log. Setting LOGGING_ENABLED
 # for the child makes this the only teeing level, so the inner RUNLOG stages take
-# their pass-through branch and nothing is written twice.
+# their pass-through branch and nothing is written twice. LOGGING_FILE identifies
+# the actual log owned by this invocation, including its package directory.
 define _runlog
 if [ -z "$$LOGGING_ENABLED" ]; then \
-    LOGGING_ENABLED=1 script -q -e -c "$(1)" /dev/null \
+    LOGGING_ENABLED=1 LOGGING_FILE="$(abspath $(2))" script -q -e -c "$(1)" /dev/null \
         | tee >(sed -r "s/\x1B\[[0-9;]*[mK]//g; s/\r//g" >> "$(2)") ; \
 else \
     $(1) ; \
