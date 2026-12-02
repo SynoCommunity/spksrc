@@ -1,6 +1,21 @@
+Avoid the EP80579 SDK warning during Kbuild cleanup.
+
+scripts/Makefile.clean sets PHONY := __clean before including the
+subdirectory Makefiles, including those for disabled objects. The
+EP80579 Makefile therefore emits its missing-ICP_ROOT warning during
+mrproper even when the driver is disabled and no SDK is required.
+
+Guard only the parse-time warning with the existing clean discriminator.
+Do not change the clean traversal, SDK variables, or build targets.
+A normal EP80579 build with ICP_ROOT unset still emits the warning.
+
+Validated on the Braswell DSM 7.4 kernel: a clean module/SPK build
+remained byte-for-byte identical, with the spurious warning removed.
+Other kernel source archives have not been qualified.
+
 --- crypto/ocf/ep80579/Makefile
 +++ crypto/ocf/ep80579/Makefile
-@@ -72,9 +72,11 @@
+@@ -72,8 +72,10 @@
  ####################Common variables and definitions########################
  
  ifndef ICP_ROOT
