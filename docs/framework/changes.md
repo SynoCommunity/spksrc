@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 2nd 2026 — Package fixes for the oldest toolchains (#PRNUM)"
+??? note "December 2nd 2026 — Package fixes for the oldest toolchains (#7871)"
 
     - **numpy:** the `-O0` pragma around `bitwise_count`, for gcc 8's vectoriser crash on
       aarch64, follows gcc < 9 on ARMv8 rather than aarch64-7.1 alone: rtd1296, armada37xx
@@ -137,7 +137,7 @@ If you only read one thing, read this. The details are in the dated log below.
     - **gst-plugins-bad**'s dvb plugin needs DVB API 5.10, in the headers of 3.10 kernels;
       **ffmpeg 7 and 8** map `static_assert` below glibc 2.16 and build for armv5te on
       ARMv5, their Makefiles otherwise the same.
-    - **PR:** [#PRNUM](https://github.com/SynoCommunity/spksrc/pull/PRNUM)
+    - **PR:** [#7871](https://github.com/SynoCommunity/spksrc/pull/7871)
 
 ??? note "December 2nd 2026 — The glibc and arch floors behind the gcc ones (#7870)"
 
