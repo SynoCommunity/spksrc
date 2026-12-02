@@ -30,12 +30,12 @@ OVERLAY_BINUTILS_SHIM = $(_OVERLAY_BINUTILS_DIR)/work/shim
 # fall back to the vendor ld, which cannot read what the overlay as emitted (x86_64
 # R_X86_64_REX_GOTPCRELX). These drivers carry -B themselves, as the gcc overlay's
 # libexec as/ld links do; the tc macro returns them while binutils is ON and gcc OFF.
-# A gcc configured --with-cpu=marvell-f (88f6281) writes `.cpu marvell-f`, unknown to a modern
-# as: its drivers ask for -march=armv5te -mtune=marvell-f, the same code, unless the caller
-# picks a cpu or arch itself.
+# An overlay's Makefile may name, in OVERLAY_BINUTILS_GCC_VENDOR_CPU, the cpu options its
+# drivers pass when the caller picks no cpu or arch itself (88f6281: marvell-f).
 # A 32-bit vendor gcc (88f6281, hi3535) ships a 32-bit LTO plugin, which the 64-bit ld 2.30
 # cannot load: its drivers end with -fno-use-linker-plugin, and LTO links through collect2.
 OVERLAY_BINUTILS_GCC_VENDOR_DIR = $(_OVERLAY_BINUTILS_DIR)/work/vendor-gcc
+_OVERLAY_BINUTILS_GCC_VENDOR_CPU = $(call read_makefile_var,$(firstword $(_OVERLAY_BINUTILS_DIR))/Makefile,OVERLAY_BINUTILS_GCC_VENDOR_CPU)
 # GLOBAL redirect, folded into CFLAGS/CXXFLAGS/LDFLAGS/FFLAGS by tc_vars. Empty unless the
 # global overlay is active -- a -B into a shim that never gets built would silently leave
 # every compile on the vendor as/ld.
@@ -58,8 +58,7 @@ endif
 
 # Run by every build at tcvars time: extracts the overlay if missing (the toolchain's _all is
 # skipped once its cookie exists; MAKEFLAGS cleared), then writes the vendor gcc drivers:
-#  x  -march=armv5te -mtune=marvell-f where gcc -v shows --with-cpu=marvell-f (stdin closed:
-#     cpp -v would wait on it)
+#  x  the cpu options the overlay's Makefile names (OVERLAY_BINUTILS_GCC_VENDOR_CPU)
 #  l  -fno-use-linker-plugin where the LTO plugin is 32-bit: od reads byte 4 of its ELF
 #     header, EI_CLASS (1 = 32-bit, 2 = 64-bit)
 .PHONY: overlay-binutils-install
@@ -67,7 +66,7 @@ overlay-binutils-install:
 	@$(if $(_OVERLAY_BINUTILS_ON),MAKEFLAGS= $(MAKE) --no-print-directory -C $(firstword $(_OVERLAY_BINUTILS_DIR)),:)
 ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
 	@mkdir -p $(OVERLAY_BINUTILS_GCC_VENDOR_DIR) ; \
-	x= ; $(TC_PATH)$(TC_PREFIX)gcc -v </dev/null 2>&1 | grep -q -- '--with-cpu=marvell-f' && x='-march=armv5te -mtune=marvell-f' ; \
+	x='$(_OVERLAY_BINUTILS_GCC_VENDOR_CPU)' ; \
 	l= ; p=$$($(TC_PATH)$(TC_PREFIX)gcc -print-prog-name=liblto_plugin.so 2>/dev/null) ; \
 	[ -f "$$p" ] && [ "$$(od -An -t u1 -j4 -N1 "$$p" | tr -d ' ')" = 1 ] && l=' -fno-use-linker-plugin' ; \
 	for t in $(_tc_gcc_tools) ; do \

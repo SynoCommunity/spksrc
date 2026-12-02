@@ -180,8 +180,9 @@ If you only read one thing, read this. The details are in the dated log below.
     - **88f6281:** its gcc 4.6.4 defaults to `-mcpu=marvell-f` and writes `.cpu marvell-f`
       into every `.s`, which `as` 2.30 rejects (a specs file cannot reach that directive).
       Its drivers ask for `-march=armv5te -mtune=marvell-f` unless the caller picks a cpu
-      or arch: the `.text` of 33 zlib, bzip2, lz4 and lame objects is byte-identical to
-      the vendor default.
+      or arch, as its binutils overlay's Makefile says (`OVERLAY_BINUTILS_GCC_VENDOR_CPU`):
+      the `.text` of 33 zlib, bzip2, lz4 and lame objects is byte-identical to the vendor
+      default.
     - **Checked:** the assembler options of the 59 vendor gccs of DSM 5.2 to 7.0 against
       `as` 2.30; zlib, bzip2, libebml, openssl3 and fd under the vendor gcc on the 20 CI
       archs of DSM 5.2 to 7.1 (refusals only from package floors); bzip2, openssl3 and fd
