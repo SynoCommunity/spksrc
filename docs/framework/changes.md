@@ -442,7 +442,7 @@ If you only read one thing, read this. The details are in the dated log below.
       profile-guided -- rustc by x.py, LLVM, as a shared library, by gcc with
       `HOST_OPTFLAGS` -- trained on the rustc-perf crates of the official dist. Release
       builds of fd and bat for qoriq: 27% and 38% faster with rust 1.98, fd 23% with 1.82.
-    - The custom target takes `-Zunstable-options`, which rust 1.97+ requires for a JSON
+    - The custom target takes `-Zunstable-options`, which rust 1.95+ requires for a JSON
       target-spec.
     - Nothing a package builds changes otherwise: builds keep using the archives as
       published.
