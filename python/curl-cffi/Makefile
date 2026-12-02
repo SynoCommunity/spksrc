@@ -18,12 +18,6 @@ include ../../mk/spksrc.common.mk
 UNSUPPORTED_ARCHS = $(PPC_ARCHS) $(ARMv7L_ARCHS)
 UNSUPPORTED_ARCHS_REASON = no compatible libcurl-impersonate prebuild (PPC lacks one; hi3535 is soft-float)
 
-# The prebuilt libcurl-impersonate archive is linked by the C extension.
-# Use the shim already built for the Rust link when the vendor binutils is old.
-ifneq ($(strip $(TC_OVERLAY_BINUTILS_SHIM)),)
-ADDITIONAL_LDFLAGS += -B$(TC_OVERLAY_BINUTILS_SHIM)
-endif
-
 ifneq ($(findstring $(ARCH),$(x64_ARCHS)),)
 CURL_CFFI_TARGET_MACHINE = x86_64
 else ifneq ($(findstring $(ARCH),$(i686_ARCHS)),)
