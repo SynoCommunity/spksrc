@@ -33,6 +33,8 @@ OVERLAY_BINUTILS_SHIM = $(_OVERLAY_BINUTILS_DIR)/work/shim
 # A gcc configured --with-cpu=marvell-f (88f6281) writes `.cpu marvell-f`, unknown to a modern
 # as: its drivers ask for -march=armv5te -mtune=marvell-f, the same code, unless the caller
 # picks a cpu or arch itself.
+# A 32-bit vendor gcc (88f6281, hi3535) ships a 32-bit LTO plugin, which the 64-bit ld 2.30
+# cannot load: its drivers end with -fno-use-linker-plugin, and LTO links through collect2.
 OVERLAY_BINUTILS_GCC_DIR = $(_OVERLAY_BINUTILS_DIR)/work/vendor-gcc
 # GLOBAL redirect, folded into CFLAGS/CXXFLAGS/LDFLAGS/FFLAGS by tc_vars. Empty unless the
 # global overlay is active -- a -B into a shim that never gets built would silently leave
@@ -64,12 +66,14 @@ overlay-binutils-install:
 ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
 	@mkdir -p $(OVERLAY_BINUTILS_GCC_DIR) ; \
 	x= ; $(TC_PATH)$(TC_PREFIX)gcc -v </dev/null 2>&1 | grep -q -- '--with-cpu=marvell-f' && x='-march=armv5te -mtune=marvell-f' ; \
+	l= ; p=$$($(TC_PATH)$(TC_PREFIX)gcc -print-prog-name=liblto_plugin.so 2>/dev/null) ; \
+	[ -f "$$p" ] && [ "$$(od -An -t u1 -j4 -N1 "$$p" | tr -d ' ')" = 1 ] && l=' -fno-use-linker-plugin' ; \
 	for t in $(_tc_gcc_tools) ; do \
 	  v=$(TC_PATH)$(TC_PREFIX)$$t ; w=$(OVERLAY_BINUTILS_GCC_DIR)/$(TC_PREFIX)$$t ; \
 	  [ -x "$$v" ] || continue ; \
 	  { printf '#!/bin/sh\n' ; \
 	    [ -n "$$x" ] && printf 'case " $$* " in *" -mcpu="*|*" -march="*) x= ;; *) x="%s" ;; esac\n' "$$x" ; \
-	    printf 'exec "%s" -B"%s" $${x} "$$@"\n' "$$v" "$(OVERLAY_BINUTILS_SHIM)" ; } > $$w.tmp && chmod 755 $$w.tmp && mv -f $$w.tmp $$w ; \
+	    printf 'exec "%s" -B"%s" $${x} "$$@"%s\n' "$$v" "$(OVERLAY_BINUTILS_SHIM)" "$$l" ; } > $$w.tmp && chmod 755 $$w.tmp && mv -f $$w.tmp $$w ; \
 	done
 endif
 # The tc_vars files wait for it: tcvars runs under the caller's jobserver.
