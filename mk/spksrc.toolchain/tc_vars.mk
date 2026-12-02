@@ -58,6 +58,8 @@ COOKIE_PREFIX =
 # that overlay is ON.
 TC_PATH                   = $(TC_WORK_DIR)/$(TC_TARGET)/bin/
 TC_OVERLAY_BINUTILS_PATH  = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_BIN)/)
+# The vendor gcc drivers carrying -B to the binutils shim (spksrc.toolchain/overlay/binutils.mk)
+TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/)
 TC_OVERLAY_GCC_PATH       = $(if $(strip $(_OVERLAY_GCC_DIR)),$(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/bin/)
 
 # The cmake variable a tool fills, given its TOOLS name; the build-host twin is the
@@ -459,6 +461,7 @@ tc_overlay_vars:
 	echo TC_OVERLAY_BINUTILS_DIR := $(firstword $(_OVERLAY_BINUTILS_DIR)) ; \
 	echo TC_OVERLAY_BINUTILS_PATH := $(TC_OVERLAY_BINUTILS_PATH) ; \
 	echo TC_OVERLAY_BINUTILS_SHIM := $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_SHIM)) ; \
+	echo TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH := $(TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH) ; \
 	echo TC_OVERLAY_BINUTILS_RUSTC_ON := $(if $(and $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(strip $(_OVERLAY_BINUTILS_DIR))),TRUE,FALSE) ; \
 	echo TC_OVERLAY_GCC_ON := $(if $(_OVERLAY_GCC_ON),TRUE,FALSE) ; \
 	echo TC_OVERLAY_GCC := $(call read_makefile_var,$(firstword $(_OVERLAY_GCC_DIR))/Makefile,PKG_VERS) ; \
@@ -481,7 +484,7 @@ tcvars-sysroot-check:
 	  { echo "TC_SYSROOT = $(TC_SYSROOT) is not the sysroot $(TC_PREFIX)gcc reports: $${gcc_sysroot:-none}" >&2 ; exit 1 ; }
 
 ifeq ($(wildcard $(TCVARS_COOKIE)),)
-tcvars: overlay-binutils-warn overlay-rustc-warn generate_tc_vars_mk generate_tc_vars_other $(TCVARS_COOKIE)
+tcvars: overlay-binutils-warn overlay-rustc-warn overlay-binutils-install generate_tc_vars_mk generate_tc_vars_other $(TCVARS_COOKIE)
 
 # The check before the cookie: a failed one is not skipped next time.
 $(TCVARS_COOKIE): tcvars-sysroot-check $(POST_TCVARS_TARGET)

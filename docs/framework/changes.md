@@ -163,6 +163,33 @@ If you only read one thing, read this. The details are in the dated log below.
       any path component named `toolchain`, so a checkout under such a directory counted.
     - **PR:** [#7850](https://github.com/SynoCommunity/spksrc/pull/7850)
 
+??? note "November 26th 2026 — The binutils overlay on by default, beside the vendor gcc too"
+
+    - **What:** `OVERLAY_BINUTILS` now defaults to `1`: every compile takes binutils 2.30,
+      beside the vendor gcc too (the gcc overlay, where asked for, turned it on already).
+      Kernel modules and drivers keep the vendor `as`/`ld`: they force both switches off,
+      and kbuild calls `$(CROSS_COMPILE)as`/`ld` of the vendor toolchain directly.
+    - **Vendor gcc drivers:** `-B` in `CFLAGS`/`LDFLAGS` alone mixes the two binutils: a link
+      that drops `LDFLAGS` (bzip2's `libbz2.so`, curl-cffi's static `libcurl-impersonate`)
+      fell back to the vendor ld, which cannot read the `R_X86_64_REX_GOTPCRELX` the 2.30
+      `as` emits ("unrecognized relocation (0x2a)"). The toolchain now writes
+      `overlay/<tc>_binutils-<v>/work/vendor-gcc/<prefix>{gcc,g++,c++,cpp,gfortran}`, which
+      exec the vendor driver with `-B<shim>`, and `$(call tc,gcc)` returns them while
+      binutils is on and the gcc overlay off -- as gcc 8.5 has the overlay `as`/`ld`
+      linked in its own `libexec`. `COMPILER_PATH` would not do: the host gcc reads it too.
+    - **88f6281:** its gcc 4.6.4 defaults to `-mcpu=marvell-f` and writes `.cpu marvell-f`
+      into every `.s`, which `as` 2.30 rejects (a specs file cannot reach that directive).
+      Its drivers ask for `-march=armv5te -mtune=marvell-f` unless the caller picks a cpu
+      or arch, as its binutils overlay's Makefile says (`OVERLAY_BINUTILS_GCC_VENDOR_CPU`):
+      the `.text` of 33 zlib, bzip2, lz4 and lame objects is byte-identical to the vendor
+      default.
+    - **Checked:** the assembler options of the 59 vendor gccs of DSM 5.2 to 7.0 against
+      `as` 2.30; zlib, bzip2, libebml, openssl3 and fd under the vendor gcc on the 20 CI
+      archs of DSM 5.2 to 7.1 (refusals only from package floors); bzip2, openssl3 and fd
+      run on a DS918+, a DS115j and a DS212j.
+    - **`make setup`** now writes `OVERLAY_BINUTILS ?= 1`; a `local.mk` from an earlier
+      setup keeps its `?= 0` until edited.
+
 ??? note "November 23rd 2026 — crossenv reports glibc from platform.libc_ver() (#7817)"
 
     - **What:** when a crossenv is created, its `platform-patch.py` stub of
