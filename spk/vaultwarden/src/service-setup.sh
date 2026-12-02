@@ -12,15 +12,27 @@ SVC_BACKGROUND=yes
 
 hash_admin_token ()
 {
-    if ! command -v script >/dev/null 2>&1; then
+    openssl_bin="${SYNOPKG_PKGDEST}/bin/openssl"
+    if [ ! -x "${openssl_bin}" ]; then
         return 0
     fi
 
-    printf '%s\n%s\n' "${wizard_admin_token}" "${wizard_admin_token}" |
-        script -q -c "${SERVICE_COMMAND} hash --preset owasp" /dev/null 2>/dev/null |
-        tr -d '\r' |
-        sed -n "s/^ADMIN_TOKEN='\(.*\)'$/\1/p" |
-        tail -n 1
+    salt_hex="$("${openssl_bin}" rand -hex 16 2>/dev/null)"
+    salt_b64="$(printf '%s' "${salt_hex}" | "${openssl_bin}" base64 -A 2>/dev/null | tr -d '=')"
+    hash_b64="$("${openssl_bin}" kdf -keylen 32 \
+        -kdfopt "pass:${wizard_admin_token}" \
+        -kdfopt "salt:${salt_hex}" \
+        -kdfopt iter:2 \
+        -kdfopt memcost:19456 \
+        -kdfopt lanes:1 \
+        -kdfopt threads:1 \
+        -binary ARGON2ID 2>/dev/null |
+        "${openssl_bin}" base64 -A 2>/dev/null | tr -d '=')"
+    if [ -z "${salt_b64}" ] || [ -z "${hash_b64}" ]; then
+        return 0
+    fi
+
+    printf '%s\n' "\$argon2id\$v=19\$m=19456,t=2,p=1\$${salt_b64}\$${hash_b64}"
 }
 
 service_postinst ()
