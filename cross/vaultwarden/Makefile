@@ -20,6 +20,7 @@ COMMENT = Alternative implementation of the Bitwarden server API written in Rust
 LICENSE = GPLv3
 
 CARGO_INSTALL_ARGS = --features sqlite,mysql,postgresql
+CARGO_BUILD_ARGS = --locked
 
 ENV += OPENSSL_DIR=$(STAGING_INSTALL_PREFIX)
 
