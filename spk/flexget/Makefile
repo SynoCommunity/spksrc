@@ -1,5 +1,5 @@
 SPK_NAME = flexget
-SPK_VERS = 3.22.13
+SPK_VERS = 3.22.16
 SPK_REV = 19
 SPK_ICON = src/flexget.png
 
@@ -11,7 +11,7 @@ SPK_DEPENDS = "python314>=3.14.5-4"
 MAINTAINER = SynoCommunity
 DESCRIPTION = FlexGet is a multipurpose automation tool for content like torrents, nzbs, podcasts, comics, series, movies, etc. It can use different kinds of sources like RSS-feeds, html pages, csv files, search engines and there are even plugins for sites that do not provide any kind of useful feeds.
 DISPLAY_NAME = FlexGet
-CHANGELOG = "1. Update FlexGet to v3.22.13. <br/>2. Refresh Python dependencies."
+CHANGELOG = "Update FlexGet to v3.22.16."
 STARTABLE = yes
 
 HOMEPAGE = https://flexget.com/

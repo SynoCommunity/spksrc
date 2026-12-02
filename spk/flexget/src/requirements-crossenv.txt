@@ -1,5 +1,5 @@
-# Generated using the requirements script on November 21, 2026
-# Command: generate_requirements.sh "flexget[deluge,qbittorrent,transmission,telegram]==3.22.13" 314
+# Generated using the requirements script on December 2, 2026
+# Command: generate_requirements.sh "flexget[deluge,qbittorrent,transmission,telegram]==3.22.16" 314
 
 brotli==1.2.1
 cffi==2.1.1

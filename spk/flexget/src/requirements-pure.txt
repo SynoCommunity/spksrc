@@ -1,5 +1,5 @@
-# Generated using the requirements script on November 21, 2026
-# Command: generate_requirements.sh "flexget[deluge,qbittorrent,transmission,telegram]==3.22.13" 314
+# Generated using the requirements script on December 2, 2026
+# Command: generate_requirements.sh "flexget[deluge,qbittorrent,transmission,telegram]==3.22.16" 314
 
 aniso8601==10.0.1
 annotated-doc==0.0.7
@@ -22,7 +22,7 @@ flask-cors==6.0.5
 Flask-Login==0.6.3
 flask-restx==1.3.2
 Flask==3.1.3
-flexget==3.22.13
+flexget==3.22.16
 guessit==4.2.1
 h11==0.16.0
 h2==4.4.1
@@ -58,7 +58,7 @@ PyRSS2Gen==1.1
 python-dateutil==2.9.0.post0
 python-telegram-bot==22.8
 qbittorrent-api==2026.10.1
-rebulk==6.0.2
+rebulk==6.0.3
 referencing==0.37.0
 requests==2.34.2
 rich==15.0.0
@@ -67,11 +67,11 @@ rpyc==6.0.2
 shellingham==1.5.4
 #six==1.17.0                    ==> python314
 socksio==1.0.0
-soupsieve==4.1.3
+soupsieve==4.1.4
 tempora==5.13.0
 transmission-rpc==7.0.12
 typer-slim==0.24.0
-typer==0.29.2
+typer==0.29.3
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 tzdata==2026.6
