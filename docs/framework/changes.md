@@ -245,13 +245,18 @@ If you only read one thing, read this. The details are in the dated log below.
       ffmpeg 7 and 8 define `static_assert` below glibc 2.16 and build for armv5te on
       ARMv5; the dvb plugin of gst-plugins-bad needs the headers of a 3.10 kernel. The
       gcc floors the overlay lifts hid glibc ones: attr-latest (2.14), fuse3-latest (2.16),
-      iperf3-latest (2.9), libcap-latest (2.19), libssh (2.10), mergerfs-latest (2.22),
-      nnn-latest (2.23), ntopng (2.25), python314 (2.9); rhash takes posix_memalign below
-      glibc 2.16, fuse3 builds no tests, and linux-pam no pam_setquota. numpy's
-      bitwise_count workaround follows gcc 8 on ARMv8, where its vectoriser crashes.
-    - **cargo-c** runs `rustc --print cfg` outside cargo's rustflags: it takes
-      `TC_RUSTC_PROBE`, which passes `-Zunstable-options` to the overlay rustc, without
-      which rustc >= 1.97 refuses the synology target spec.
+      iperf3-latest (2.9), libcap-latest (2.19), libicu-latest (2.16), libssh (2.10),
+      libuv-1.34 (2.9), mergerfs-latest (2.22), mosquitto (2.18), nnn-latest (2.23),
+      ntopng (2.25), python314 (2.9); libultrahdr builds no ARMv5, ARMv7L or PowerPC, and
+      libicu-latest no PowerPC (native/libicu 74 swaps the big-endian data). rhash takes
+      posix_memalign below glibc 2.16, coreutils names librt after its objects below 2.17,
+      scipy defines `__STDC_FORMAT_MACROS` below 2.18, fuse3 builds no tests, and linux-pam
+      no pam_setquota. numpy's bitwise_count workaround follows gcc 8 on ARMv8, where its
+      vectoriser crashes.
+    - **Rust 1.98**, taken with gcc 8.5, loads the synology target spec only with
+      `-Zunstable-options`: cargo-c and meson take `TC_RUSTC_PROBE` (`rustc-unstable`), and
+      setuptools-rust is 1.13, which passes it itself. The Rust link searches the gcc
+      overlay's runtimes as the C link does (`-L`, `--rpath-link`).
     - See [Building with the gcc overlay](toolchain.md#building-with-the-gcc-overlay).
     - Pull request: [#7391](https://github.com/SynoCommunity/spksrc/pull/7391)
 
