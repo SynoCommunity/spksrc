@@ -59,7 +59,7 @@ COOKIE_PREFIX =
 TC_PATH                   = $(TC_WORK_DIR)/$(TC_TARGET)/bin/
 TC_OVERLAY_BINUTILS_PATH  = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_BIN)/)
 # The vendor gcc drivers carrying -B to the binutils shim (spksrc.toolchain/overlay/binutils.mk)
-TC_OVERLAY_BINUTILS_GCC_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_GCC_DIR)/)
+TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/)
 TC_OVERLAY_GCC_PATH       = $(if $(strip $(_OVERLAY_GCC_DIR)),$(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/bin/)
 
 # The cmake variable a tool fills, given its TOOLS name; the build-host twin is the
@@ -461,7 +461,7 @@ tc_overlay_vars:
 	echo TC_OVERLAY_BINUTILS_DIR := $(firstword $(_OVERLAY_BINUTILS_DIR)) ; \
 	echo TC_OVERLAY_BINUTILS_PATH := $(TC_OVERLAY_BINUTILS_PATH) ; \
 	echo TC_OVERLAY_BINUTILS_SHIM := $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_SHIM)) ; \
-	echo TC_OVERLAY_BINUTILS_GCC_PATH := $(TC_OVERLAY_BINUTILS_GCC_PATH) ; \
+	echo TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH := $(TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH) ; \
 	echo TC_OVERLAY_BINUTILS_RUSTC_ON := $(if $(and $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(strip $(_OVERLAY_BINUTILS_DIR))),TRUE,FALSE) ; \
 	echo TC_OVERLAY_GCC_ON := $(if $(_OVERLAY_GCC_ON),TRUE,FALSE) ; \
 	echo TC_OVERLAY_GCC := $(call read_makefile_var,$(firstword $(_OVERLAY_GCC_DIR))/Makefile,PKG_VERS) ; \
