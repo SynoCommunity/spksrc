@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 2nd 2026 — The plist is a step of its own (#PRNUM)"
+??? note "December 2nd 2026 — The plist is a step of its own (#7869)"
 
     - **What:** `spksrc.build/plist.mk` is the plist step, chained after install by
       `spksrc.build.mk` like every other step: `PRE_PLIST_TARGET` / `PLIST_TARGET` /
@@ -141,7 +141,7 @@ If you only read one thing, read this. The details are in the dated log below.
       `native-cc.mk` and the explicit includes of `plist.mk` go.
     - **Nothing to do in a package:** the `.plist` files, `cat_PLIST` output and PLISTs are
       what they were.
-    - **PR:** [#PRNUM](https://github.com/SynoCommunity/spksrc/pull/PRNUM)
+    - **PR:** [#7869](https://github.com/SynoCommunity/spksrc/pull/7869)
 
 ??? note "November 29th 2026 — The crossenv stops on a failed get-pip.py (#7849)"
 
