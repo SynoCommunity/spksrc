@@ -293,7 +293,7 @@ tc_meson_cross_vars:
 	$(foreach t,$(TOOLS),$(call _meson_cross_entry,$(call tool_role,$(t)),$(call tc,$(call tool_bin,$(t))))) \
 	true
 	@echo "cargo = '$(CARGO_HOME)/bin/cargo'" ; \
-	echo "rust = '$(CARGO_HOME)/bin/rustc'"
+	echo "rust = '$(if $(_OVERLAY_RUSTC_ON),$(BASEDIR)/mk/spksrc.toolchain/overlay/rustc-unstable,$(CARGO_HOME)/bin/rustc)'"
 
 .PHONY: tc_meson_native_vars
 tc_meson_native_vars:

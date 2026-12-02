@@ -178,6 +178,9 @@ ifeq ($(_OVERLAY_GCC_ON),1)
 _TC_OVERLAY_GCC_LIBS = $(wildcard $(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/lib/gcc/$(TC_TARGET)/*)
 LDFLAGS += $(addprefix -L,$(_TC_OVERLAY_GCC_LIBS))
 LDFLAGS += $(addprefix -Wl$(,)--rpath-link$(,),$(_TC_OVERLAY_GCC_LIBS))
+# The Rust link as much: a library it links needs them too (libcrypto's libatomic.so.1).
+RUSTFLAGS += $(addprefix -Clink-arg=-L,$(_TC_OVERLAY_GCC_LIBS))
+RUSTFLAGS += $(addprefix -Clink-arg=-Wl$(,)--rpath-link$(,),$(_TC_OVERLAY_GCC_LIBS))
 endif
 LDFLAGS += -L$(abspath $(TC_WORK_DIR)/$(TC_TARGET)/$(TC_LIBRARY))
 LDFLAGS += -L$(abspath $(INSTALL_DIR)/$(INSTALL_PREFIX)/lib)
