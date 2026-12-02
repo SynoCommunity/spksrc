@@ -6,13 +6,13 @@
 # includes install.mk itself -- it takes its snapshot before the install and runs right after.
 #
 # Targets are executed in the following order:
-#  $(PLIST_SNAPSHOT)                the files already there, before the install
+#  $(PRE_INSTALL_PLIST)             the files already there, before the install
 #  pre_plist_target                 (override with PRE_PLIST_TARGET)
 #  plist_target                     (override with PLIST_TARGET)
 #  post_plist_target                (override with POST_PLIST_TARGET)
 #
-# PLIST_TARGET = nop skips both walks: for an install no PLIST reads, such as an overlay
-# consumer's compiler (spksrc.overlay.mk).
+# PLIST_TARGET = nop skips the plist, as nop skips any step: for an install no PLIST reads,
+# such as an overlay consumer's compiler (spksrc.overlay.mk).
 #
 # Variables:
 #  PLIST_TRANSFORM    Command to transform PLIST (default: cat)
@@ -60,15 +60,10 @@ else
 $(POST_PLIST_TARGET): $(PLIST_TARGET)
 endif
 
-# The snapshot the install is compared with; none when the plist is skipped.
-PLIST_SNAPSHOT = $(if $(filter nop,$(PLIST_TARGET)),,$(PRE_INSTALL_PLIST))
-
 # Hooked into the install's targets: the snapshot before it, and install_correct_lib_files,
 # which reads the plist, after the stage (pre_plist_target follows post_install_target).
-ifneq ($(strip $(PLIST_SNAPSHOT)),)
-$(PLIST_SNAPSHOT): install_dirs
-$(PRE_INSTALL_TARGET): $(PLIST_SNAPSHOT)
-endif
+$(PRE_INSTALL_PLIST): install_dirs
+$(PRE_INSTALL_TARGET): $(PRE_INSTALL_PLIST)
 install_correct_lib_files: $(POST_PLIST_TARGET)
 
 .PHONY: $(PRE_PLIST_TARGET) $(PLIST_TARGET) $(POST_PLIST_TARGET)
