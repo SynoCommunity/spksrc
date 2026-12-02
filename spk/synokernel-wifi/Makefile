@@ -1,6 +1,6 @@
 SPK_NAME = synokernel-wifi
 SPK_VERS = 1.0
-SPK_REV = 3
+SPK_REV = 4
 SPK_ICON = src/synokernel-wifi.png
 
 MAINTAINER = th0ma7
