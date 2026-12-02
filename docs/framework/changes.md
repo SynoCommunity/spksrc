@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 2nd 2026 — The glibc and arch floors behind the gcc ones (#PRNUM)"
+??? note "December 2nd 2026 — The glibc and arch floors behind the gcc ones (#7870)"
 
     - **What:** packages declare what their sources need from glibc or from the arch,
       where a `MIN_GCC_VERSION` hid it on the oldest toolchains: attr-latest (2.14),
@@ -138,7 +138,7 @@ If you only read one thing, read this. The details are in the dated log below.
       as armv7-a hard float with NEON, and knows no PowerPC).
     - **Why:** the gcc 8.5 overlay (#7391) lifts the gcc floors, and these are what comes
       next. Under the vendor gcc nothing changes: every virtual falls back as it did.
-    - **PR:** [#PRNUM](https://github.com/SynoCommunity/spksrc/pull/PRNUM)
+    - **PR:** [#7870](https://github.com/SynoCommunity/spksrc/pull/7870)
 
 ??? note "December 2nd 2026 — The plist is a step of its own (#7869)"
 
