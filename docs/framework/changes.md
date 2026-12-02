@@ -126,6 +126,20 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 2nd 2026 — The glibc and arch floors behind the gcc ones (#PRNUM)"
+
+    - **What:** packages declare what their sources need from glibc or from the arch,
+      where a `MIN_GCC_VERSION` hid it on the oldest toolchains: attr-latest (2.14),
+      fuse3-latest (2.16, and no tests: they need `O_TMPFILE`), iperf3-latest (2.9),
+      libcap-latest (2.19), libicu-latest (2.16, and no PowerPC: native/libicu 74 swaps its
+      big-endian data and cannot read 78's format), libssh (2.10), libuv-1.34 (2.9),
+      mergerfs-latest (2.22), mosquitto (2.18), nnn-latest (2.23), ntopng (2.25),
+      python314 (2.9); libultrahdr builds no ARMv5, ARMv7L or PowerPC (its CMake builds ARM
+      as armv7-a hard float with NEON, and knows no PowerPC).
+    - **Why:** the gcc 8.5 overlay (#7391) lifts the gcc floors, and these are what comes
+      next. Under the vendor gcc nothing changes: every virtual falls back as it did.
+    - **PR:** [#PRNUM](https://github.com/SynoCommunity/spksrc/pull/PRNUM)
+
 ??? note "December 2nd 2026 — The plist is a step of its own (#7869)"
 
     - **What:** `spksrc.build/plist.mk` is the plist step, chained after install by

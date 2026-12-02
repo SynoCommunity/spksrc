@@ -19,6 +19,8 @@ LICENSE  = GPLv3
 
 # ntopng 7.0 is C++17; GCC < 7 cannot compile it.
 MIN_GCC_VERSION = 7
+# Includes <sys/random.h> for getrandom(), which glibc ships from 2.25 on.
+MIN_GLIBC_VERSION = 2.25
 
 include ../../mk/spksrc.common.mk
 
