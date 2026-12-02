@@ -126,6 +126,23 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 2nd 2026 — The plist is a step of its own (#PRNUM)"
+
+    - **What:** `spksrc.build/plist.mk` is the plist step, chained after install by
+      `spksrc.build.mk` like every other step: `PRE_PLIST_TARGET` / `PLIST_TARGET` /
+      `POST_PLIST_TARGET`, the search path, the snapshot (`PLIST_SNAPSHOT`) and `cat_PLIST`,
+      with its own `PLIST_COOKIE` (it was a second `INSTALL_COOKIE`). It hooks its snapshot
+      before `pre_install_target` and its stage between `post_install_target` and
+      `install_correct_lib_files`: the timing is unchanged. `install.mk` knows nothing of it;
+      `kernel.mk` and `cross-virtual.mk`, which chain their own steps, include it after
+      `install.mk`.
+    - **`PLIST_TARGET = nop`** skips both tree walks; overlay consumers, whose plist nothing
+      reads, set it. A native package's `cat_PLIST` contributes nothing, so the stub of
+      `native-cc.mk` and the explicit includes of `plist.mk` go.
+    - **Nothing to do in a package:** the `.plist` files, `cat_PLIST` output and PLISTs are
+      what they were.
+    - **PR:** [#PRNUM](https://github.com/SynoCommunity/spksrc/pull/PRNUM)
+
 ??? note "November 29th 2026 — The crossenv stops on a failed get-pip.py (#7849)"
 
     - **What:** the `get-pip.py` download of a crossenv retries like a source download
