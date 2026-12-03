@@ -1,0 +1,12 @@
+[{
+    "step_title": "Start the OpenSSH server (required after install)",
+    "items": [{
+        "type": "textfield",
+        "desc": "DSM 7 does not let packages run services as root, which sshd needs. After the install finishes, create a root task: Control Panel > Task Scheduler > Create > Triggered Task > User-defined script. General: task OpenSSH, user root, event Boot-up. Task Settings > Run command: /var/packages/openssh/target/share/sshd-ctl.sh start. Save, select the task, and click Run. Then test from another machine with: ssh -p 22022 user@nas. The user must be in the administrators group and have a public key in ~/.ssh/authorized_keys. Password login is disabled. The config is /var/packages/openssh/var/etc/sshd_config. Stop with: sshd-ctl.sh stop. Keep DSM SSH enabled (port 22) as a fallback until the new server works.",
+        "subitems": [{
+            "key": "wizard_ack",
+            "desc": "I have read the instructions above",
+            "defaultValue": "ok"
+        }]
+    }]
+}]
