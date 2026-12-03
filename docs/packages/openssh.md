@@ -31,7 +31,7 @@ The server defaults to:
 
 ### Prerequisites
 
-- DSM 7.0 or later
+- DSM 6.2.4 or later
 - A local DSM user in the `administrators` group with a public key in `~/.ssh/authorized_keys` ([enable user homes](../user-guide/dsm-configuration.md) if needed)
 - Your SSH client must support `mlkem768x25519-sha256` (OpenSSH 9.9 or later)
 
@@ -42,16 +42,18 @@ The server defaults to:
 2. Search for "OpenSSH"
 3. Click **Install**
 
-### Start the server (required)
+### Start the server
 
-DSM 7 does not allow packages to run services as root, which sshd needs. The package therefore cannot be started from Package Center. Create a root task instead:
+**DSM 6:** the package runs sshd as root and is started from Package Center. No further setup is needed.
+
+**DSM 7 (required):** DSM 7 does not allow packages to run services as root, which sshd needs. The package therefore cannot be started from Package Center. Create a root task instead:
 
 1. Open **Control Panel** > **Task Scheduler**
 2. **Create** > **Triggered Task** > **User-defined script**
 3. General: name `OpenSSH`, user **root**, event **Boot-up**
 4. Task Settings > Run command:
    ```
-   /var/packages/openssh/target/share/sshd-ctl.sh start
+   /var/packages/openssh/target/share/service-setup.sh start
    ```
 5. Save, select the task and click **Run**
 
@@ -71,6 +73,8 @@ Keep DSM's own SSH service enabled until the new server works. Afterwards you ma
 /var/packages/openssh/var/etc/sshd_config
 ```
 
+On DSM 6 the same file is `/var/packages/openssh/target/var/etc/sshd_config`.
+
 Key settings:
 
 | Setting | Description | Default |
@@ -88,8 +92,8 @@ To allow older clients, append `,curve25519-sha256` to `KexAlgorithms`.
 1. Edit `Port` in the configuration file above
 2. Restart the server:
    ```
-   sudo /var/packages/openssh/target/share/sshd-ctl.sh stop
-   sudo /var/packages/openssh/target/share/sshd-ctl.sh start
+   sudo /var/packages/openssh/target/share/service-setup.sh stop
+   sudo /var/packages/openssh/target/share/service-setup.sh start
    ```
 3. Update the DSM firewall rule (**Control Panel** > **Security** > **Firewall**). The package registers `22022/tcp` at install time only, so it does not follow the change.
 
@@ -100,7 +104,7 @@ DSM home folders are group/world-writable by default, which `StrictModes` would 
 ### Service control
 
 ```
-sshd-ctl.sh start | stop | status
+service-setup.sh start | stop | status
 ```
 
 located in `/var/packages/openssh/target/share/` and run as root.
@@ -153,9 +157,9 @@ The type was named `ssh-mldsa44-ed25519@openssh.com` in OpenSSH 10.5, so keys mu
 
 Tested on x64 with DSM 7.4. Other architectures are built by CI.
 
-| Architecture | DSM 7 | Notes |
+| Architecture | DSM 6 / DSM 7 | Notes |
 |-------------|-------|---------|
-| x64 | ✓ | Tested on DSM 7.4 |
+| x64 | ✓ | Tested on DSM 7.4; DSM 6 untested |
 
 ## See Also
 
