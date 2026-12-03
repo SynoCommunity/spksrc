@@ -15,9 +15,12 @@ LICENSE  = MIT
 
 include ../../mk/spksrc.common.mk
 
-UNSUPPORTED_ARCHS = $(PPC_ARCHS) $(ARMv7L_ARCHS)
-UNSUPPORTED_ARCHS_REASON = no compatible libcurl-impersonate prebuild (PPC lacks one; hi3535 is soft-float)
+UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(ARMv7L_ARCHS) $(PPC_ARCHS)
+UNSUPPORTED_ARCHS_REASON = no compatible libcurl-impersonate prebuild: none for PowerPC or ARMv5, and hi3535 is soft float
+MIN_GLIBC_VERSION = 2.17
 
+# armv7l is upstream's hard-float ARM name for ARMv7_ARCHS;
+# ARMv7L_ARCHS (hi3535) is soft-float and excluded above.
 ifneq ($(findstring $(ARCH),$(x64_ARCHS)),)
 CURL_CFFI_TARGET_MACHINE = x86_64
 else ifneq ($(findstring $(ARCH),$(i686_ARCHS)),)

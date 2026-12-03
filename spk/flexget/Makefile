@@ -51,7 +51,7 @@ endif
 # [cryptography]
 # cryptography 50 builds through maturin and needs the versioned Python include path
 DEPENDS += cross/openssl3
-WHEELS_CFLAGS += [cryptography] -I$(PYTHON_PACKAGE_WORK_DIR)/install/var/packages/$(PYTHON_PACKAGE)/target/include/python$(PYTHON_PKG_VERS_MAJOR_MINOR)
+WHEELS_CFLAGS += [cryptography] -I$(PYTHON_STAGING_INSTALL_PREFIX)/$(PYTHON_INC_DIR)
 
 # [curl-cffi]
 DEPENDS += python/curl-cffi
