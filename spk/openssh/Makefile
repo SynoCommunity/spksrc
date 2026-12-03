@@ -1,7 +1,7 @@
 SPK_NAME = openssh
-# DSM requires a numeric version: 10.6p1 -> 10.5.1
-SPK_VERS = 10.6.1
-SPK_REV = 5
+# DSM requires a numeric version: 10.6p2 -> 10.6.2
+SPK_VERS = 10.6.2
+SPK_REV = 6
 SPK_ICON = src/openssh.png
 
 DEPENDS = cross/openssh
@@ -15,7 +15,7 @@ SPK_COMMANDS = bin/ssh bin/scp bin/ssh-keygen
 MAINTAINER = auras
 DESCRIPTION = OpenSSH server and client with post-quantum hybrid key exchange (mlkem768x25519-sha256). The server listens on port 22022 by default. To change the port, edit "Port" in /var/packages/openssh/var/etc/sshd_config (and the DSM firewall rule), then restart it with /var/packages/openssh/target/share/sshd-ctl.sh stop and start. DSM 7 cannot start it as root itself: create a Task Scheduler triggered task (event Boot-up, user root) that runs: /var/packages/openssh/target/share/sshd-ctl.sh start
 DISPLAY_NAME = OpenSSH
-CHANGELOG = "Initial release of OpenSSH 10.6p1 with post-quantum key exchange."
+CHANGELOG = "Initial release of OpenSSH 10.6p2 with post-quantum key exchange."
 HOMEPAGE = https://www.openssh.com/
 LICENSE = BSD-style
 
