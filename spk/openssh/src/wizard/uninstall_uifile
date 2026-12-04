@@ -1,0 +1,39 @@
+[
+    {
+        "step_title": "Stop the OpenSSH server before uninstalling",
+        "items": [
+            {
+                "type": "textfield",
+                "desc": "The package cannot stop the root sshd started by your Task Scheduler task. Before uninstalling, stop it as root: @INSTALL_PREFIX@/share/service-setup.sh stop. Then delete the OpenSSH task in Control Panel > Task Scheduler, otherwise sshd keeps listening on port @PORT@ until the next reboot and the task points to a script that no longer exists.",
+                "subitems": [
+                    {
+                        "key": "wizard_ack",
+                        "desc": "I have stopped sshd and deleted the task",
+                        "defaultValue": "ok"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "step_title": "Uninstall package",
+        "items": [
+            {
+                "type": "singleselect",
+                "desc": "Keep or delete package settings.",
+                "subitems": [
+                    {
+                        "key": "wizard_keep_data",
+                        "desc": "<b>Uninstall only.</b> Keep existing files for future re-installation.",
+                        "defaultValue": true
+                    },
+                    {
+                        "key": "wizard_delete_data",
+                        "desc": "<b style=\"color: red\">Erase all of the package data files. (Not Recoverable)</b>",
+                        "defaultValue": false
+                    }
+                ]
+            }
+        ]
+    }
+]
