@@ -136,9 +136,9 @@ If you only read one thing, read this. The details are in the dated log below.
     - **Why:** ahead of the objects, a package's own `-Wl,--as-needed` drops them:
       coreutils' `timeout` failed to link on 88f6281 (`undefined reference to
       timer_create`). After them, that `--as-needed` keeps them where called.
-    - **gdb-7.12** runs configure, make and install under the framework's `ENV`: its
-      `$(RUN) ; cd build` ran `env` alone, so configure took the bare vendor gcc and, with
-      the binutils overlay, as 2.30 refused `-mcpu=marvell-f` on 88f6281.
+    - **gdb-7.12** builds out of tree through `BUILD_DIR` and the default steps, under the
+      framework's `ENV`: its own `$(RUN) ; cd build` ran `env` alone, so configure took the
+      bare vendor gcc and, with the binutils overlay, as 2.30 refused `-mcpu=marvell-f`.
     - **PR:** [#7873](https://github.com/SynoCommunity/spksrc/pull/7873)
 
 ??? note "December 2nd 2026 — Package fixes for the oldest toolchains (#7871)"
