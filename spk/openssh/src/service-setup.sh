@@ -12,9 +12,10 @@ if [ -n "${SYNOPKG_PKGNAME}" ]; then
     PKG_TARGET="${SYNOPKG_PKGDEST}"
     PKG_VAR="${SYNOPKG_PKGVAR}"
 else
-    # Run directly by the user (DSM 7)
-    PKG_TARGET="/var/packages/openssh/target"
-    PKG_VAR="/var/packages/openssh/var"
+    # Run directly (DSM 7): this file is in <target>/share and the package var
+    # folder is next to <target>. Logical paths, not symlink targets.
+    PKG_TARGET="$(cd "$(dirname "$0")/.." && pwd)"
+    PKG_VAR="${PKG_TARGET%/*}/var"
 fi
 
 SSHD_ETC="${PKG_VAR}/etc"

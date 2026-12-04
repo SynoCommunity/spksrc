@@ -32,7 +32,7 @@ The server defaults to:
 ### Prerequisites
 
 - DSM 6.2.4 or later
-- A local DSM user in the `administrators` group with a public key in `~/.ssh/authorized_keys` ([enable user homes](../user-guide/dsm-configuration.md) if needed)
+- A local DSM user in the `administrators` group with the user home service enabled and a public key in `~/.ssh/authorized_keys` (see [Add your public key](#add-your-public-key))
 - Your SSH client must support `mlkem768x25519-sha256` (OpenSSH 9.9 or later)
 
 ### Via Package Center
@@ -63,7 +63,26 @@ On first start the script generates a host key and a default `sshd_config`. Then
 ssh -p 22022 your-username@your-nas-ip
 ```
 
+!!! warning "The root task runs files owned by the package user"
+    On DSM 7 the boot task runs `service-setup.sh` and `sbin/sshd` as root, but the package folder belongs to the package user. Anyone who can write as that user gets root at the next boot. Nothing runs as that user on DSM 7, which limits the risk, but only administrators should be able to act as it.
+
 Keep DSM's own SSH service enabled until the new server works. Afterwards you may disable it in **Control Panel** > **Terminal & SNMP**, and move this server to port 22 (see below).
+
+### Add your public key
+
+This server refuses passwords, so the key has to be added through another route:
+
+1. Enable the user home service (required): **Control Panel** > **User** > **Advanced** > **Enable user home service**. Without it the home directory does not exist and sshd finds no key.
+2. Put your public key in `authorized_keys` inside the `.ssh` folder of your home, using either:
+    - **File Station**: open `home`, create the `.ssh` folder if needed, and upload or create a file named `authorized_keys` containing your public key (one key per line).
+    - **DSM's own SSH** (port 22, accepts the password): `ssh-copy-id -p 22 user@nas`, or by hand:
+      ```bash
+      mkdir -p ~/.ssh && chmod 700 ~/.ssh
+      cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
+      ```
+3. Test on port 22022 (see above) and disable DSM's SSH only once that works.
+
+If login still fails, check the home directory permissions (`StrictModes`) in Troubleshooting.
 
 ## Configuration
 
@@ -100,6 +119,24 @@ To allow older clients, append `,curve25519-sha256` to `KexAlgorithms`.
 ### Home directory permissions
 
 DSM home folders are group/world-writable by default, which `StrictModes` would reject. The default config therefore sets `StrictModes no`. To tighten this, run `chmod go-w ~ ~/.ssh`, then set `StrictModes yes` and restart.
+
+### Password login from this machine only (WeTTY)
+
+Tools that log in locally with a password, such as WeTTY (it connects to `127.0.0.1` with the user's password), need DSM's own SSH, or this block, once DSM's SSH is turned off. At the end of `sshd_config` there is a commented loopback-only block. Uncomment it and restart the server:
+
+```
+Match Address 127.0.0.1,::1
+    PasswordAuthentication yes
+```
+
+This build has no PAM, so the password is checked against `/etc/shadow`: no two-factor authentication, no auto-block, no LDAP. That is why it is limited to loopback; network logins stay key-only. `KexAlgorithms` cannot be set inside a `Match` block, so the local client must support `mlkem768x25519-sha256` too: use this package's `ssh`, not DSM's.
+
+### Upgrade and uninstall (DSM 7)
+
+The package cannot stop the root sshd started by your Task Scheduler task:
+
+- **Upgrade:** stop sshd before (`service-setup.sh stop`), then run the task or `service-setup.sh start` after. Until then the old version keeps serving.
+- **Uninstall:** stop sshd and delete the task first. Otherwise sshd keeps listening until the next reboot and the task points to a script that no longer exists.
 
 ### Service control
 
