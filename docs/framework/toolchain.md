@@ -102,15 +102,24 @@ later `-lsrt` that needs `clock_gettime` then fails with *undefined reference*.
 The wrap was therefore not a refinement of the declaration but a silent deletion
 of it — exactly equivalent to declaring nothing at all.
 
-Linking them plainly costs one `DT_NEEDED` entry on binaries that do not call
-into them. That is the correct trade: `librt` and `libatomic` are part of the
+Where a build system has a place **after** the objects, the libraries go there
+instead, inside an `--as-needed` bracket (`TC_EXTRA_LIBS`): **`LIBS`** for autotools,
+**`CMAKE_<LANG>_STANDARD_LIBRARIES`** for CMake (C and C++). There the bracket works:
+only the binaries that call `clock_gettime` or an atomic builtin record the library,
+and a package's own `-Wl,--as-needed` ahead of the flags (coreutils) can no longer
+drop it. With the binutils overlay (ld 2.30) the bracket is
+`-Wl,--push-state,--as-needed … -Wl,--pop-state`, which leaves the package's own
+setting as it was; the vendor ld (2.22 on 88f6281) predates `--push-state`, so it
+gets `-Wl,--as-needed … -Wl,--no-as-needed`.
+
+Everything else keeps them plainly in `LDFLAGS`: meson, whose `c_link_args` already
+follow the objects and which adds `--as-needed` itself, and the builds with no such
+place (rust, python wheels). Linking them plainly costs one `DT_NEEDED` entry on
+binaries that do not call into them: `librt` and `libatomic` are part of the
 toolchain's own runtime and are present on every target that has them.
 
-A package can still bring its own `-Wl,--as-needed`, ahead of `LDFLAGS` (coreutils
-does): the plain `-lrt` is then dropped just the same. So the libraries are also
-given where each build system places them after the objects, and `--as-needed` keeps
-whatever they call: **`LIBS`** for autotools, **`CMAKE_<LANG>_STANDARD_LIBRARIES`**
-for CMake (C and C++). meson already puts its `c_link_args` after the objects.
+libtool reorders a shared library's link line, putting `-lrt` ahead of the bracket:
+such a library keeps the plain `DT_NEEDED`, as before.
 
 ## tc_vars Files
 

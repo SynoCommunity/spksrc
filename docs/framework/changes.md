@@ -126,16 +126,18 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
+??? note "December 4th 2026 — The toolchain's libraries after the objects, as needed (#7873)"
 
     - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships
-      it) also reach `LIBS` for autotools and `CMAKE_<LANG>_STANDARD_LIBRARIES` for CMake,
-      both placed after the objects; meson already did so. Only the toolchains
-      that declare them change: 88f6281 (5.2, 6.1, 6.2.4) and ppc853x-5.2.
-    - **Why:** the linker flags sit ahead of the objects, and a package that adds its own
-      `-Wl,--as-needed` there drops the libraries they carry: coreutils'
-      `timeout` failed to link on 88f6281 (`undefined reference to timer_create`), and
-      now links `librt` with no change of its own.
+      it) move from the linker flags to `LIBS` for autotools and to
+      `CMAKE_<LANG>_STANDARD_LIBRARIES` for CMake, after the objects, in an `--as-needed`
+      bracket (`TC_EXTRA_LIBS`): `--push-state` with the binutils overlay, `--no-as-needed`
+      with the vendor ld. Only the toolchains that declare them change: 88f6281 (5.2, 6.1,
+      6.2.4) and ppc853x-5.2. meson, rust and python keep them in `LDFLAGS`.
+    - **Why:** ahead of the objects, a package's own `-Wl,--as-needed` drops them:
+      coreutils' `timeout` failed to link on 88f6281 (`undefined reference to
+      timer_create`). After them, `--as-needed` keeps them only where called: 13 of
+      coreutils' 107 binaries record librt, against all of them before.
     - **PR:** [#7873](https://github.com/SynoCommunity/spksrc/pull/7873)
 
 ??? note "December 2nd 2026 — Package fixes for the oldest toolchains (#7871)"

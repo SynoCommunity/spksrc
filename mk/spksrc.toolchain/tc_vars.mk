@@ -376,8 +376,8 @@ endif
 # No TARGET_*: --target and CC_FOR_TARGET mean something only for a package that is itself
 # a compiler, and autoconf warns when they reach anything else.
 #
-# The libraries a toolchain declares (-lrt, -latomic) go to LIBS as well as LDFLAGS: autoconf
-# puts LIBS after the objects, where a package's own -Wl,--as-needed (coreutils) keeps them.
+# The libraries a toolchain declares (-lrt, -latomic) go to LIBS, not LDFLAGS: autoconf puts
+# LIBS after the objects, where --as-needed keeps them only for what calls them.
 .PHONY: tc_autotools_vars
 tc_autotools_vars:
 	@echo TC_CONFIGURE_ARGS := --host=$(TC_TARGET) --build=i686-pc-linux ; \
@@ -391,8 +391,8 @@ tc_autotools_vars:
 	if [ -n "$(TC_HAS_FORTRAN)" ]; then \
 	   echo TC_ENV += FFLAGS=\"$(FFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_FFLAGS\)\" ; \
 	fi ; \
-	echo TC_ENV += LDFLAGS=\"$(LDFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(ADDITIONAL_LDFLAGS\)\" ; \
-	$(if $(strip $(_tc_ld_syslibs)),echo TC_ENV += LIBS=\"$(strip $(_tc_ld_syslibs))\" ; ) \
+	echo TC_ENV += LDFLAGS=\"$(filter-out $(_tc_ld_syslibs),$(LDFLAGS)) $(OVERLAY_BINUTILS_FLAG) $$\(ADDITIONAL_LDFLAGS\)\" ; \
+	$(if $(TC_EXTRA_LIBS),echo TC_ENV += LIBS=\"$(TC_EXTRA_LIBS)\" ; ) \
 	echo TC_ENV += CC_FOR_BUILD=\"$(call native,gcc)\" ; \
 	echo TC_ENV += CXX_FOR_BUILD=\"$(call native,g++)\" ; \
 	echo TC_ENV += CPP_FOR_BUILD=\"$(call native,cpp)\" ; \
@@ -411,6 +411,7 @@ tc_flags:
 	echo TC_EXTRA_CXXFLAGS := $(TC_EXTRA_CXXFLAGS) ; \
 	echo TC_EXTRA_FFLAGS := $(TC_EXTRA_FFLAGS) ; \
 	echo TC_EXTRA_LDFLAGS := $(TC_EXTRA_LDFLAGS) ; \
+	echo TC_EXTRA_LIBS := $(TC_EXTRA_LIBS) ; \
 	echo TC_EXTRA_RUSTFLAGS := $(if $(_OVERLAY_RUSTC_ON),,$(TC_EXTRA_RUSTFLAGS)) ; \
 	echo CFLAGS := $(CFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_CFLAGS\) ; \
 	echo CPPFLAGS := $(CPPFLAGS) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_CPPFLAGS\) ; \
