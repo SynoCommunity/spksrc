@@ -1,6 +1,6 @@
 SPK_NAME = vaultwarden
 SPK_VERS = 1.37.5
-SPK_REV = 8
+SPK_REV = 9
 SPK_ICON = src/vaultwarden.png
 
 DEPENDS = cross/vaultwarden cross/vaultwarden_web
