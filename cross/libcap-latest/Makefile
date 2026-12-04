@@ -9,6 +9,8 @@ DEPENDS =
 
 # Needs gcc >= 4.7: __atomic_test_and_set / __atomic_clear (libcap.h) rejected below.
 MIN_GCC_VERSION = 4.7
+# Needs O_TMPFILE (glibc 2.19) and O_PATH: an older glibc takes libcap 2.51 or 2.32.
+MIN_GLIBC_VERSION = 2.19
 
 # Needs binutils >= 2.25: the loader probe below reads empty's .interp with
 # "objcopy --dump-section", which objcopy only learned in 2.25. Measured on the extracted

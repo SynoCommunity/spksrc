@@ -14,6 +14,8 @@ DEPENDS += cross/sqlite
 #   CMake Error in lib/cpp/CMakeLists.txt: Target "mosquittopp" requires the
 #   language dialect "CXX17"
 MIN_GCC_VERSION = 7
+# TCP_USER_TIMEOUT, which glibc defines from 2.18 on (and kernels from 2.6.37).
+MIN_GLIBC_VERSION = 2.18
 
 HOMEPAGE = https://www.mosquitto.org/
 COMMENT  = Eclipse Mosquitto is an open source (EPL/EDL licensed) message broker that implements the MQTT protocol versions 5.0, 3.1.1 and 3.1.

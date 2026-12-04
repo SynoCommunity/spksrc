@@ -8,6 +8,9 @@ PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS =
 
+# epoll_create1(), which glibc provides from 2.9 on.
+MIN_GLIBC_VERSION = 2.9
+
 # This is the latest version that builds for OLD_PPC_ARCHS
 
 HOMEPAGE = https://libuv.org/
