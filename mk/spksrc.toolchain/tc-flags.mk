@@ -109,12 +109,9 @@ _TC_EXTRA_LDFLAGS := $(TC_EXTRA_LDFLAGS)
 _tc_ld_syslibs = $(if $(TC_HAS_LIBATOMIC),$(_TC_EXTRA_LDFLAGS),$(filter-out -latomic,$(_TC_EXTRA_LDFLAGS)))
 TC_EXTRA_LDFLAGS = $(TC_EXTRA_BUILD_FLAGS) $(_tc_ld_syslibs)
 
-# The same libraries for after the objects, where --as-needed keeps only what is called
-# (autotools LIBS, CMake STANDARD_LIBRARIES). push-state needs ld >= 2.26: the binutils
-# overlay; the vendor ld resets to --no-as-needed instead.
-_tc_libs_push = -Wl,--push-state,--as-needed $(strip $(_tc_ld_syslibs)) -Wl,--pop-state
-_tc_libs_plain = -Wl,--as-needed $(strip $(_tc_ld_syslibs)) -Wl,--no-as-needed
-TC_EXTRA_LIBS = $(if $(strip $(_tc_ld_syslibs)),$(if $(_OVERLAY_BINUTILS_ON),$(_tc_libs_push),$(_tc_libs_plain)))
+# The same libraries again after the objects (autotools LIBS, CMake STANDARD_LIBRARIES),
+# where a package's own -Wl,--as-needed keeps them for what calls them instead of dropping them.
+TC_EXTRA_LIBS = $(strip $(_tc_ld_syslibs))
 
 # TC_EXTRA_BUILD_FLAGS holds the target's ABI/arch flags (-march, -mcpu, -mfpu,
 # -mfloat-abi, -mthumb, ...). They select the ABI, so they must reach every language

@@ -27,10 +27,6 @@ CMAKE_OPENSSL_ROOT_DIR = $(abspath $(firstword $(foreach d,$(subst :,$(space),$(
 # (MODE=ONLY), so meta libs (absolute) must be listed there to be found.
 CMAKE_META_FIND_ROOTS = $(foreach d,$(META_PKG_CONFIG_LIBDIR),$(abspath $(patsubst %/lib/pkgconfig,%,$(d))))
 
-# The toolchain's libraries (-lrt, -latomic) go to STANDARD_LIBRARIES, after the objects,
-# not to the linker flags ahead of them (TC_EXTRA_LIBS, tc-flags.mk).
-_cmake_no_tc_libs = $(if $(strip $(TC_EXTRA_LIBS)),$(filter-out $(filter -l%,$(TC_EXTRA_LDFLAGS)),$(1)),$(1))
-
 .PHONY: $(CMAKE_TOOLCHAIN_FILE_PKG)
 $(CMAKE_TOOLCHAIN_FILE_PKG):
 ifeq ($(wildcard $(BUILD_DIR)),)
@@ -83,13 +79,13 @@ endif
 	@echo
 endif
 ifneq ($(strip $(CMAKE_DISABLE_EXE_LINKER_FLAGS)),1)
-	@echo 'set(CMAKE_EXE_LINKER_FLAGS "$(call uniq,$(call _cmake_no_tc_libs,$(LDFLAGS)) $(CMAKE_EXE_LINKER_FLAGS) $(ADDITIONAL_LDFLAGS) $(call _cmake_no_tc_libs,$(TC_EXTRA_LDFLAGS)))")'
+	@echo 'set(CMAKE_EXE_LINKER_FLAGS "$(call uniq,$(LDFLAGS) $(CMAKE_EXE_LINKER_FLAGS) $(ADDITIONAL_LDFLAGS) $(TC_EXTRA_LDFLAGS))")'
 endif
-	@echo 'set(CMAKE_SHARED_LINKER_FLAGS "$(call uniq,$(call _cmake_no_tc_libs,$(LDFLAGS)) $(CMAKE_SHARED_LINKER_FLAGS) $(ADDITIONAL_LDFLAGS) $(call _cmake_no_tc_libs,$(TC_EXTRA_LDFLAGS)))")' ; \
-	echo 'set(CMAKE_MODULE_LINKER_FLAGS "$(call uniq,$(call _cmake_no_tc_libs,$(LDFLAGS)) $(CMAKE_MODULE_LINKER_FLAGS) $(ADDITIONAL_LDFLAGS) $(call _cmake_no_tc_libs,$(TC_EXTRA_LDFLAGS)))")' ; \
+	@echo 'set(CMAKE_SHARED_LINKER_FLAGS "$(call uniq,$(LDFLAGS) $(CMAKE_SHARED_LINKER_FLAGS) $(ADDITIONAL_LDFLAGS) $(TC_EXTRA_LDFLAGS))")' ; \
+	echo 'set(CMAKE_MODULE_LINKER_FLAGS "$(call uniq,$(LDFLAGS) $(CMAKE_MODULE_LINKER_FLAGS) $(ADDITIONAL_LDFLAGS) $(TC_EXTRA_LDFLAGS))")' ; \
 	echo
 ifneq ($(strip $(TC_EXTRA_LIBS)),)
-	@echo "# the toolchain's libraries, after the objects and only where called" ; \
+	@echo "# the toolchain's libraries again after the objects, where a project's own --as-needed keeps them" ; \
 	echo 'set(CMAKE_C_STANDARD_LIBRARIES_INIT "$(TC_EXTRA_LIBS)")' ; \
 	echo 'set(CMAKE_CXX_STANDARD_LIBRARIES_INIT "$(TC_EXTRA_LIBS)")' ; \
 	echo
