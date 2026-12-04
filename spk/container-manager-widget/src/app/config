@@ -1,0 +1,12 @@
+{
+  "container-widget.js": {
+    "SYNO.SDS.ContainerWidget.Widget": {
+      "type": "widget",
+      "title": "Containers",
+      "icon": "images/container-manager-widget-{0}.png",
+      "texts": "texts",
+      "appInstance": "SYNO.SDS.ContainerManager.Application",
+      "depend": ["SYNO.SDS._Widget.GridPanel"]
+    }
+  }
+}
