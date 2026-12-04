@@ -238,6 +238,7 @@ nav:
       - Google Authenticator: packages/google-authenticator.md
       - Vaultwarden: packages/vaultwarden.md
     - Storage:
+      - File Light: packages/file-light.md
       - MinIO: packages/minio.md
     - Sync:
       - Syncthing: packages/syncthing.md
