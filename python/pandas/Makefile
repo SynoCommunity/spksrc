@@ -13,14 +13,6 @@ LICENSE  = 3-Clause BSD license
 
 # Documentation: https://pandas.pydata.org/docs/dev/development/contributing_environment.html
 
-OPTIONAL_DEPENDS  = python/numpy
-OPTIONAL_DEPENDS += python/numpy-latest
-
-# On older python 3.10/3.11 keep using numpy 2.2.x
-ifneq ($(filter %310 %311,$(PYTHON_PACKAGE)),)
 DEPENDS += python/numpy
-else
-DEPENDS += python/numpy-latest
-endif
 
 include ../../mk/spksrc.python-wheel-meson.mk

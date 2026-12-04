@@ -9,6 +9,6 @@ HOMEPAGE = https://github.com/gatagat/lap
 COMMENT  = lap is a linear assignment problem solver using Jonker-Volgenant algorithm for dense LAPJV or sparse LAPMOD matrices.
 LICENSE  = BSD-2-Clause license
 
-DEPENDS  = python/numpy_1.26
+DEPENDS  = python/numpy-1.26
 
 include ../../mk/spksrc.python-wheel.mk
