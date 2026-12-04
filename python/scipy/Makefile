@@ -31,6 +31,12 @@ endif
 
 CONFIGURE_ARGS  = --cross-file=$(WORK_DIR)/$(PKG_DIR)/scipy.meson
 
+include ../../mk/spksrc.common.mk
+# Below glibc 2.18, <inttypes.h> gives C++ its PRI* macros only with __STDC_FORMAT_MACROS.
+ifeq ($(call version_lt, $(TC_GLIBC), 2.18),1)
+ADDITIONAL_CPPFLAGS += -D__STDC_FORMAT_MACROS
+endif
+
 POST_CONFIGURE_TARGET = scipy_post_configure
 
 include ../../mk/spksrc.python-wheel-meson.mk
