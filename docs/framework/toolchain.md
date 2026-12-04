@@ -106,6 +106,11 @@ Linking them plainly costs one `DT_NEEDED` entry on binaries that do not call
 into them. That is the correct trade: `librt` and `libatomic` are part of the
 toolchain's own runtime and are present on every target that has them.
 
+A package can still bring its own `-Wl,--as-needed`, ahead of `LDFLAGS` (coreutils
+does): the plain `-lrt` is then dropped just the same. So an autotools build also gets
+the libraries in **`LIBS`**, which autoconf places after the objects, where
+`--as-needed` keeps whatever they call. CMake and meson builds are unchanged.
+
 ## tc_vars Files
 
 Several `tc_vars*.mk` files configure cross-compilation. They are generated into the **work

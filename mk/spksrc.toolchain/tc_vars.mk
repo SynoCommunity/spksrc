@@ -375,6 +375,9 @@ endif
 #
 # No TARGET_*: --target and CC_FOR_TARGET mean something only for a package that is itself
 # a compiler, and autoconf warns when they reach anything else.
+#
+# The libraries a toolchain declares (-lrt, -latomic) go to LIBS as well as LDFLAGS: autoconf
+# puts LIBS after the objects, where a package's own -Wl,--as-needed (coreutils) keeps them.
 .PHONY: tc_autotools_vars
 tc_autotools_vars:
 	@echo TC_CONFIGURE_ARGS := --host=$(TC_TARGET) --build=i686-pc-linux ; \
@@ -389,6 +392,7 @@ tc_autotools_vars:
 	   echo TC_ENV += FFLAGS=\"$(FFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_FFLAGS\)\" ; \
 	fi ; \
 	echo TC_ENV += LDFLAGS=\"$(LDFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(ADDITIONAL_LDFLAGS\)\" ; \
+	$(if $(strip $(_tc_ld_syslibs)),echo TC_ENV += LIBS=\"$(strip $(_tc_ld_syslibs))\" ; ) \
 	echo TC_ENV += CC_FOR_BUILD=\"$(call native,gcc)\" ; \
 	echo TC_ENV += CXX_FOR_BUILD=\"$(call native,g++)\" ; \
 	echo TC_ENV += CPP_FOR_BUILD=\"$(call native,cpp)\" ; \
