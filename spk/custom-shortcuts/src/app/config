@@ -1,0 +1,30 @@
+{
+  "custom-shortcuts.js": {
+    "SYNO.SDS.CustomShortcuts.Application": {
+      "type": "app",
+      "desc": "Manage your own main-menu shortcuts",
+      "icon": "images/custom-shortcuts-{0}.png",
+      "texts": "texts",
+      "allUsers": true,
+      "grantPrivilege": "all",
+      "advanceGrantPrivilege": true,
+      "depend": [],
+      "allowMultiInstance": false,
+      "title": "Custom Shortcuts",
+      "loginStyle": {
+        "showAvatar": false,
+        "mainColor": "#2878E6",
+        "titleImgPath": "images/{0}/logo_custom_shortcuts.png",
+        "defaultLoginWallpaper": "images/{0}/wallpaper_custom_shortcuts.jpg",
+        "defaultLoginWallpaperThumbnail": "images/{0}/Login_desktop_thumbnail_custom_shortcuts.jpg",
+        "loginPreviewThumbnailMaskPath": "images/{0}/img_loginui_custom_shortcuts.png"
+      }
+    },
+    "SYNO.SDS.CustomShortcuts.MainWindow": {
+      "type": "lib",
+      "depend": [],
+      "texts": "texts",
+      "icon": "images/custom-shortcuts-{0}.png"
+    }
+  }
+}
