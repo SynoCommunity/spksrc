@@ -134,6 +134,9 @@ If you only read one thing, read this. The details are in the dated log below.
       bracket (`TC_EXTRA_LIBS`): `--push-state` with the binutils overlay, `--no-as-needed`
       with the vendor ld. Only the toolchains that declare them change: 88f6281 (5.2, 6.1,
       6.2.4) and ppc853x-5.2. meson, rust and python keep them in `LDFLAGS`.
+    - **gdb-7.12** runs configure, make and install under the framework's `ENV`: its
+      `$(RUN) ; cd build` ran `env` alone, so configure took the bare vendor gcc and, with
+      the binutils overlay, as 2.30 refused `-mcpu=marvell-f` on 88f6281.
     - **Why:** ahead of the objects, a package's own `-Wl,--as-needed` drops them:
       coreutils' `timeout` failed to link on 88f6281 (`undefined reference to
       timer_create`). After them, `--as-needed` keeps them only where called: 13 of

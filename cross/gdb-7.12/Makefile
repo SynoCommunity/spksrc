@@ -42,15 +42,16 @@ endif
 
 include ../../mk/spksrc.cross-cc.mk
 
+# Out of tree, in build/: each step runs under the framework's ENV (CC, the flags, LIBS).
 .PHONY: gdb_configure
 gdb_configure:
 	@$(RUN) mkdir -p build
-	@$(RUN) ; cd build ; PATH=$(abspath $(TC_PATH)):$$PATH CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" CPPFLAGS="$(CPPFLAGS)" CXXFLAGS="$(CXXFLAGS)" $(WORK_DIR)/$(PKG_DIR)/configure $(REAL_CONFIGURE_ARGS)
+	@cd $(WORK_DIR)/$(PKG_DIR)/build && env $(ENV) $(WORK_DIR)/$(PKG_DIR)/configure $(REAL_CONFIGURE_ARGS)
 
 .PHONY: gdb_compile
 gdb_compile:
-	@$(RUN) ; cd build ; PATH=$(abspath $(TC_PATH)):$$PATH $(MAKE)
+	@cd $(WORK_DIR)/$(PKG_DIR)/build && env $(ENV) $(MAKE)
 
 .PHONY: gdb_install
 gdb_install:
-	@$(RUN) ; cd build ; PATH=$(abspath $(TC_PATH)):$$PATH $(MAKE) install DESTDIR=$(INSTALL_DIR)
+	@cd $(WORK_DIR)/$(PKG_DIR)/build && env $(ENV) $(MAKE) install DESTDIR=$(INSTALL_DIR)
