@@ -134,8 +134,8 @@ If you only read one thing, read this. The details are in the dated log below.
       `bitwise_count`, for gcc 8's vectoriser crash on aarch64, moves from `aarch64-7.1/`
       to `armv8-gcc8/`: rtd1296, armada37xx and the other ARMv8 archs of DSM 7.1 get it too.
     - **scipy** defines `__STDC_FORMAT_MACROS` below 2.18 (`PRId64` in C++); **rhash** takes
-      `posix_memalign` below 2.16; **linux-pam** builds no `pam_setquota`, which is not
-      packaged and whose `quotactl()` some kernel headers redeclare.
+      `posix_memalign` below 2.16; **linux-pam** builds no `pam_setquota` below a 3.0
+      kernel, whose headers redeclare `quotactl()` (the module is not packaged).
     - **gst-plugins-bad**'s dvb plugin needs DVB API 5.10, in the headers of 3.10 kernels;
       **ffmpeg 7 and 8** map `static_assert` below glibc 2.16 and build for armv5te on
       ARMv5, their Makefiles otherwise the same.
