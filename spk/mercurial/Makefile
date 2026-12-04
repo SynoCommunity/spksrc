@@ -1,6 +1,6 @@
 SPK_NAME = mercurial
-SPK_VERS = 7.2.4
-SPK_REV = 12
+SPK_VERS = 7.2.6
+SPK_REV = 13
 SPK_ICON = src/mercurial.png
 
 PYTHON_PACKAGE = python314
@@ -11,7 +11,7 @@ MAINTAINER = SynoCommunity
 DESCRIPTION = Mercurial is a free, distributed source control management tool
 STARTABLE = no
 DISPLAY_NAME = Mercurial
-CHANGELOG = "Update Mercurial to 7.2.4."
+CHANGELOG = "Update Mercurial to 7.2.6, a critical security release (HG-SA-2026-001 to 004)."
 
 HOMEPAGE = https://www.mercurial-scm.org/
 LICENSE  = MPL1.1
