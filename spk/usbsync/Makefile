@@ -1,9 +1,9 @@
 SPK_NAME = usbsync
 SPK_VERS = 1.9.7
-SPK_REV = 1
+SPK_REV = 2
 SPK_ICON = src/usbsync.png
 
-DEPENDS = cross/usbsync
+DEPENDS = cross/usbsync cross/rsync
 
 MAINTAINER = Ali Raza
 MAINTAINER_URL = https://github.com/alirz1/usbsync
@@ -22,6 +22,5 @@ FWPORTS = src/usbsync.sc
 SERVICE_USER = auto
 STARTABLE = yes
 SERVICE_SETUP = src/service-setup.sh
-SSS_SCRIPT = src/start-stop-status
 
 include ../../mk/spksrc.spk.mk
