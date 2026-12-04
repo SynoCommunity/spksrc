@@ -1,0 +1,12 @@
+[{
+    "step_title": "Start the OpenSSH server (required after install)",
+    "items": [{
+        "type": "textfield",
+        "desc": "DSM 7 does not let packages run services as root, which sshd needs. After the install finishes, create a root task: Control Panel > Task Scheduler > Create > Triggered Task > User-defined script. General: task OpenSSH, user root, event Boot-up. Task Settings > Run command: @INSTALL_PREFIX@/share/service-setup.sh start. Save, select the task, and click Run. Then test from another machine with: ssh -p @PORT@ user@nas. The user must be in the administrators group, with the user home service enabled and a public key in ~/.ssh/authorized_keys (add it with File Station or through DSM SSH on port 22). Password login is disabled. The config is @INSTALL_PREFIX_VAR@/etc/sshd_config. Stop with: service-setup.sh stop. Keep DSM SSH enabled (port 22) as a fallback until the new server works.",
+        "subitems": [{
+            "key": "wizard_ack",
+            "desc": "I have read the instructions above",
+            "defaultValue": "ok"
+        }]
+    }]
+}]
