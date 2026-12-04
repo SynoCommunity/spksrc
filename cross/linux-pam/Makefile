@@ -13,6 +13,8 @@ GNU_CONFIGURE = 1
 CONFIGURE_ARGS  = --disable-regenerate-docu
 CONFIGURE_ARGS += --disable-db
 CONFIGURE_ARGS += --disable-nls
+# pam_setquota is not packaged, and some kernel headers redeclare quotactl() against glibc.
+CONFIGURE_ARGS += ac_cv_func_quotactl=no
 
 POST_INSTALL_TARGET = linux-pam_post_install_target
 
