@@ -30,8 +30,8 @@ WHEELS += src/requirements-pure.txt
 SERVICE_SETUP = src/service-setup.sh
 POST_SERVICE_TARGET = $(SPK_NAME)_extra_install
 
-OPTIONAL_DEPENDS  = python/numpy_1.26
-OPTIONAL_DEPENDS += python/numpy
+OPTIONAL_DEPENDS  = python/numpy-1.26
+OPTIONAL_DEPENDS += python/numpy-2.2
 OPTIONAL_DEPENDS += python/numpy-latest
 OPTIONAL_DEPENDS += python/pandas
 OPTIONAL_DEPENDS += python/pendulum
@@ -135,8 +135,8 @@ ifeq ($(findstring $(ARCH),$(ARMv8_ARCHS)),$(ARCH))
 WHEELS_CFLAGS += [numpy] -O0
 endif
 else
-DEPENDS += python/numpy_1.26
-DEPENDS += python/numpy
+DEPENDS += python/numpy-1.26
+DEPENDS += python/numpy-2.2
 DEPENDS += python/numpy-latest
 endif
 endif

@@ -264,7 +264,7 @@ name and encode the version in `PKG_NAME` — the directory name then
 disambiguates the variants:
 
 ```makefile
-PKG_NAME = numpy_$(PKG_VERS)   # directory python/numpy_1.26
+PKG_NAME = numpy-$(PKG_VERS)   # directory python/numpy-1.26
 PKG_REAL_NAME = numpy          # the actual wheel/module name
 ```
 
@@ -280,9 +280,11 @@ DEPENDS += python/mywheel
 - **`python/pillow`** — a setuptools wheel with several cross dependencies
   (`cross/freetype`, `cross/libjpeg`, ...) whose optional features are toggled
   through `WHEELS_BUILD_ARGS` (`-C jpeg=enable`, ...).
-- **`python/numpy`** — a meson wheel (`spksrc.python-wheel-meson.mk`) that
-  generates a `--cross-file`, depends on `cross/openblas`, and uses
-  `PKG_REAL_NAME` so `numpy`, `numpy_1.26` and `numpy-latest` can coexist.
+- **`python/numpy`** — a virtual selector for the real wheel variants
+  `python/numpy-2.2`, `python/numpy-1.26`, and `python/numpy-latest`. The real
+  wheels are meson builds (`spksrc.python-wheel-meson.mk`) that generate a
+  `--cross-file`, depend on `cross/openblas`, and use `PKG_REAL_NAME` so the
+  variants can coexist.
 
 ## Best practices
 

@@ -33,8 +33,8 @@ WHEELS += src/requirements-pure.txt
 SERVICE_SETUP = src/service-setup.sh
 POST_SERVICE_TARGET = $(SPK_NAME)_extra_install
 
-OPTIONAL_DEPENDS += python/numpy_1.26
-OPTIONAL_DEPENDS += python/numpy
+OPTIONAL_DEPENDS += python/numpy-1.26
+OPTIONAL_DEPENDS += python/numpy-2.2
 OPTIONAL_DEPENDS += python/numpy-latest
 OPTIONAL_DEPENDS += python/pandas
 OPTIONAL_DEPENDS += python/scipy
@@ -109,8 +109,8 @@ ENV += MYSQLCLIENT_LDFLAGS="$(LDFLAGS)"
 # version == 1.26 -> NOT officially supported python>3.13
 # version >= 2.3  -> Requires gcc >= 9.4 -> DSM-7.2 (using patch for DSM-7.1 gcc-8.5)
 ifeq ($(call version_ge, $(TC_GCC), 8.5),1)
-DEPENDS += python/numpy_1.26
-DEPENDS += python/numpy
+DEPENDS += python/numpy-1.26
+DEPENDS += python/numpy-2.2
 DEPENDS += python/numpy-latest
 endif
 
