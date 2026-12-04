@@ -34,13 +34,6 @@ CONFIGURE_ARGS += -Dcpu-baseline="X86_V2"
 CONFIGURE_ARGS += -Dcpu-dispatch=none
 endif
 
-# gcc 8 crashes vectorising the bitwise_count loops on ARMv8 (internal compiler error).
-ifeq ($(findstring $(ARCH),$(ARMv8_ARCHS)),$(ARCH))
-ifeq ($(call version_lt, $(TC_GCC), 9),1)
-PATCHES += $(wildcard patches/gcc8-armv8/*.patch)
-endif
-endif
-
 include ../../mk/spksrc.python-wheel-meson.mk
 
 .PHONY: numpy_post_configure

@@ -128,9 +128,11 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ??? note "December 2nd 2026 — Package fixes for the oldest toolchains (#7871)"
 
-    - **numpy:** the `-O0` pragma around `bitwise_count`, for gcc 8's vectoriser crash on
-      aarch64, follows gcc < 9 on ARMv8 rather than aarch64-7.1 alone: rtd1296, armada37xx
-      and the other ARMv8 archs of DSM 7.1 get it too.
+    - **Patches per gcc:** `patches/<arch>-gcc<major>/` and `patches/<group>-gcc<major>/`
+      apply on every DSM version whose build uses that gcc (`TC_GCC`, the gcc overlay
+      included), for a compiler bug rather than a DSM one. numpy's `-O0` pragma around
+      `bitwise_count`, for gcc 8's vectoriser crash on aarch64, moves from `aarch64-7.1/`
+      to `armv8-gcc8/`: rtd1296, armada37xx and the other ARMv8 archs of DSM 7.1 get it too.
     - **scipy** defines `__STDC_FORMAT_MACROS` below 2.18 (`PRId64` in C++); **rhash** takes
       `posix_memalign` below 2.16; **linux-pam** builds no `pam_setquota`, which is not
       packaged and whose `quotactl()` some kernel headers redeclare.
