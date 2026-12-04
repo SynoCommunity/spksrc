@@ -126,13 +126,14 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 4th 2026 — The toolchain's libraries also reach LIBS"
+??? note "December 4th 2026 — The toolchain's libraries also come after the objects"
 
-    - **What:** an autotools build gets the libraries its toolchain declares (`-lrt`, and
-      `-latomic` where gcc ships it) in `LIBS` as well as `LDFLAGS`. Only the toolchains
+    - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships
+      it) also reach `LIBS` for autotools and `CMAKE_<LANG>_STANDARD_LIBRARIES` for CMake,
+      both placed after the objects; meson already did so. Only the toolchains
       that declare them change: 88f6281 (5.2, 6.1, 6.2.4) and ppc853x-5.2.
-    - **Why:** autoconf puts `LIBS` after the objects. A package that adds its own
-      `-Wl,--as-needed` ahead of `LDFLAGS` drops a library placed there: coreutils'
+    - **Why:** the linker flags sit ahead of the objects, and a package that adds its own
+      `-Wl,--as-needed` there drops the libraries they carry: coreutils'
       `timeout` failed to link on 88f6281 (`undefined reference to timer_create`), and
       now links `librt` with no change of its own.
     - **PR:** _pending_

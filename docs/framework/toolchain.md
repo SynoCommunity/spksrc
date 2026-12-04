@@ -107,9 +107,10 @@ into them. That is the correct trade: `librt` and `libatomic` are part of the
 toolchain's own runtime and are present on every target that has them.
 
 A package can still bring its own `-Wl,--as-needed`, ahead of `LDFLAGS` (coreutils
-does): the plain `-lrt` is then dropped just the same. So an autotools build also gets
-the libraries in **`LIBS`**, which autoconf places after the objects, where
-`--as-needed` keeps whatever they call. CMake and meson builds are unchanged.
+does): the plain `-lrt` is then dropped just the same. So the libraries are also
+given where each build system places them after the objects, and `--as-needed` keeps
+whatever they call: **`LIBS`** for autotools, **`CMAKE_<LANG>_STANDARD_LIBRARIES`**
+for CMake (C and C++). meson already puts its `c_link_args` after the objects.
 
 ## tc_vars Files
 
