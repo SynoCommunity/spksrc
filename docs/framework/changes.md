@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 4th 2026 — The toolchain's libraries also come after the objects"
+??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
     - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships
       it) also reach `LIBS` for autotools and `CMAKE_<LANG>_STANDARD_LIBRARIES` for CMake,
@@ -136,7 +136,7 @@ If you only read one thing, read this. The details are in the dated log below.
       `-Wl,--as-needed` there drops the libraries they carry: coreutils'
       `timeout` failed to link on 88f6281 (`undefined reference to timer_create`), and
       now links `librt` with no change of its own.
-    - **PR:** _pending_
+    - **PR:** [#7873](https://github.com/SynoCommunity/spksrc/pull/7873)
 
 ??? note "December 2nd 2026 — Package fixes for the oldest toolchains (#7871)"
 
