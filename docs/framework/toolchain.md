@@ -106,6 +106,18 @@ Linking them plainly costs one `DT_NEEDED` entry on binaries that do not call
 into them. That is the correct trade: `librt` and `libatomic` are part of the
 toolchain's own runtime and are present on every target that has them.
 
+A package can still bring its own `-Wl,--as-needed`, ahead of `LDFLAGS` (coreutils
+does): the plain `-lrt` is then dropped just the same. So the libraries are also
+given, plainly, where each build system places them **after** the objects
+(`TC_EXTRA_LIBS`): **`LIBS`** for autotools, **`CMAKE_<LANG>_STANDARD_LIBRARIES`**
+for CMake (C and C++). There the package's own `--as-needed` keeps them for the
+binaries that call them. meson already puts its `c_link_args` after the objects.
+
+They stay in `LDFLAGS` too: a package may never read `LIBS` for its final link
+(net-snmp links `libnetsnmp` with its own library lists). And no bracket is
+added: `LIBS` is often copied into `.pc` files, where a comma breaks a `sed`
+(djvulibre).
+
 ## tc_vars Files
 
 Several `tc_vars*.mk` files configure cross-compilation. They are generated into the **work

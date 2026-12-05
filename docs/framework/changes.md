@@ -126,6 +126,22 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
+
+    - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships
+      it) also reach `LIBS` for autotools and `CMAKE_<LANG>_STANDARD_LIBRARIES` for CMake,
+      both placed after the objects, while staying in `LDFLAGS`; meson already did so.
+      Only the toolchains that declare them change: `-lrt` on 88f6281 (5.2, 6.1, 6.2.4) and
+      ppc853x-5.2, `-latomic` on qoriq (6.1, 6.2.4), whose gcc 4.9 ships it.
+    - **Why:** ahead of the objects, a package's own `-Wl,--as-needed` drops them:
+      coreutils' `timeout` failed to link on 88f6281 (`undefined reference to
+      timer_create`). After them, that `--as-needed` keeps them where called.
+    - **gdb** (7.12, 14.2, latest) builds out of tree through `BUILD_DIR` and the default
+      steps, under the framework's `ENV`: gdb-7.12's own `$(RUN) ; cd build` ran `env` alone,
+      so configure took the bare vendor gcc and, with the binutils overlay, as 2.30 refused
+      `-mcpu=marvell-f`. **libpq**'s make steps had the same `$(RUN) ;` and now get `ENV`.
+    - **PR:** [#7873](https://github.com/SynoCommunity/spksrc/pull/7873)
+
 ??? note "December 2nd 2026 — Package fixes for the oldest toolchains (#7871)"
 
     - **Patches per gcc:** `patches/<arch>-gcc<major>/` and `patches/<group>-gcc<major>/`
