@@ -17,6 +17,18 @@ PATCHES = {
             16,
             bytes.fromhex("00f092b8"),
         ),
+        (
+            "utimensat_time64",
+            bytes.fromhex("10f1260f08d118f1004249f10002"),
+            4,
+            bytes.fromhex("00bf"),
+        ),
+        (
+            "futex_time64",
+            bytes.fromhex("10f1260fd6d0071de4d0f0b1"),
+            4,
+            bytes.fromhex("d6e7"),
+        ),
     ),
     "x86": (
         (
@@ -36,6 +48,18 @@ PATCHES = {
             bytes.fromhex("85c00f85bd0200000fb7bc24bc000000"),
             2,
             bytes.fromhex("e9c302000090"),
+        ),
+        (
+            "utimensat_time64",
+            bytes.fromhex("83f8da0f85500200008b442410"),
+            3,
+            bytes.fromhex("909090909090"),
+        ),
+        (
+            "futex_time64",
+            bytes.fromhex("89c183f8da0f845affffffeb8d"),
+            5,
+            bytes.fromhex("e95bffffff90"),
         ),
     ),
 }
