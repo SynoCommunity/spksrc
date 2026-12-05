@@ -1,0 +1,5 @@
+#!/bin/sh
+# The overlay rustc for a caller that runs it outside cargo (cargo-c, meson): rustc >= 1.95
+# loads the synology JSON target spec only with -Zunstable-options. rustup's proxy picks
+# the toolchain from RUSTUP_TOOLCHAIN.
+exec "${CARGO_HOME:-$HOME/.cargo}/bin/rustc" -Zunstable-options "$@"
