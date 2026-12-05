@@ -124,6 +124,7 @@ The following ports are used by SynoCommunity packages.
     <tr data-category="Monitoring"><td>19999</td><td>Netdata</td><td>Monitoring</td><td>Dashboard</td></tr>
     <tr data-category="Sync"><td>21027</td><td>Syncthing</td><td>Sync</td><td>Local discovery</td></tr>
     <tr data-category="Sync"><td>22000</td><td>Syncthing</td><td>Sync</td><td>BEP (sync)</td></tr>
+    <tr data-category="Network"><td>22022</td><td>OpenSSH</td><td>Network</td><td>SSH server (default, configurable)</td></tr>
     <tr data-category="Backup"><td>51515</td><td>Kopia</td><td>Backup</td><td>Web interface</td></tr>
 
   </tbody>
