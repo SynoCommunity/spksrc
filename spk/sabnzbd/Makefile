@@ -1,6 +1,6 @@
 SPK_NAME = sabnzbd
 SPK_VERS = 5.1.3
-SPK_REV = 86
+SPK_REV = 85
 SPK_ICON = src/sabnzbd.png
 
 PYTHON_PACKAGE = python314
