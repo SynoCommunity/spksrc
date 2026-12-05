@@ -126,6 +126,20 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 5th 2026 — The overlay rustc outside cargo takes -Zunstable-options (#7883)"
+
+    - **What:** a caller that runs the overlay's rustc outside cargo gets
+      `mk/spksrc.toolchain/overlay/rustc-unstable`, which adds `-Zunstable-options`:
+      cargo-c's target probe (libimagequant, librsvg-latest, through `TC_RUSTC_PROBE`) and
+      meson's `rust` entry. setuptools-rust is 1.13.0 in the python311, 312 and 314
+      crossenvs, which passes it itself for a target in `RUST_TARGET_PATH`.
+    - **Why:** from rust 1.95 ([rust-lang/rust#151534](https://github.com/rust-lang/rust/pull/151534)),
+      rustc loads a JSON target spec, as the synology triples are, only with
+      `-Zunstable-options`. The rust built with the gcc overlay is 1.98 (#7391). The
+      overlay rustcs are `-dev` builds, so 1.82 accepts the option as well; without the
+      rust overlay, `TC_RUSTC_PROBE` is plain `rustc`.
+    - **PR:** [#7883](https://github.com/SynoCommunity/spksrc/pull/7883)
+
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
     - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships

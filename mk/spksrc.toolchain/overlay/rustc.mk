@@ -47,7 +47,7 @@ ifeq ($(_OVERLAY_RUSTC_ON),1)
 RUST_TARGET        := $(_RUST_SYNO_TARGET)
 TC_RUSTUP_TOOLCHAIN = $(_RUST_TC_ID)
 # The synology triple is a JSON target-spec, and a custom target is gated: 1.82 resolves one
-# from RUST_TARGET_PATH plainly, 1.97+ refuses with "custom targets are unstable and require
+# from RUST_TARGET_PATH plainly, 1.95+ refuses with "custom targets are unstable and require
 # `-Zunstable-options`". In the per-target rustflags, so cargo's own `rustc --print` target
 # probe carries it too; our rustc is a from-source `dev` channel build, so it takes -Z
 # without RUSTC_BOOTSTRAP.
