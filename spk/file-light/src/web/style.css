@@ -1,0 +1,127 @@
+/* Colours come from the DSM window this page sits in (app.js copies its background and text colour into --bg and --fg), never from the
+   browser's own dark setting: DSM themes and the Dark Filter package work on DSM's colours, and a page that disagrees with them looks wrong.
+   Everything else is mixed from those two. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --fg: #414b55; --accent: #3584e4;
+  --muted: color-mix(in srgb, var(--fg) 58%, var(--bg));
+  --line: color-mix(in srgb, var(--fg) 16%, var(--bg));
+  --bar: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  --chart-bg: color-mix(in srgb, var(--fg) 3%, var(--bg));
+  --hover: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  --sel: color-mix(in srgb, var(--accent) 24%, var(--bg));
+  --chip: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  --hub-hi: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --hub-lo: color-mix(in srgb, var(--fg) 14%, var(--bg));
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --hub-hi: color-mix(in srgb, var(--fg) 10%, var(--bg));
+  --hub-lo: color-mix(in srgb, var(--bg) 70%, black);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+  font: 13px/1.4 var(--font, Verdana, Arial, sans-serif); }
+body { display: flex; flex-direction: column; }
+svg.i { width: 20px; height: 20px; fill: currentColor; vertical-align: middle; flex: none; }
+
+header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bar); border-bottom: 1px solid var(--line); }
+button.icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+  color: inherit; background: none; border: 0; border-radius: 50%; cursor: pointer; }
+button.icon:hover:not(:disabled) { background: rgba(127,127,127,.2); }
+button.icon:disabled { opacity: .35; cursor: default; }
+#crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0; height: 34px; padding: 0 6px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; white-space: nowrap; }
+#crumbs button { font: inherit; color: inherit; background: none; border: 0; border-radius: 6px; padding: 3px 7px;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+#crumbs button:hover { background: var(--hover); }
+#crumbs .here { font-weight: 700; padding: 3px 7px; display: inline-flex; align-items: center; gap: 4px; }
+#crumbs .sep { color: var(--muted); display: inline-flex; }
+#crumbs svg.i { width: 18px; height: 18px; }
+
+main { flex: 1; min-height: 0; display: flex; }
+#tree { flex: 0 0 52%; min-width: 300px; overflow: auto; background: var(--bg); }
+#tree table { width: 100%; min-width: 340px; border-collapse: collapse; table-layout: fixed; }   /* the Folder column can never be squeezed away: the panel scrolls sideways instead */
+#tree th { position: sticky; top: 0; z-index: 1; background: var(--bg); text-align: left; font-weight: 700; font-size: 12px;
+  color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; white-space: nowrap; }
+#tree th:hover { color: var(--fg); background: var(--hover); }
+#tree th.sorted { color: var(--fg); }
+#tree th.sorted .lbl::after { content: " \25BE"; }
+#tree th.sorted.asc .lbl::after { content: " \25B4"; }
+#tree th .grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 9px; cursor: col-resize; z-index: 2; }
+#tree th .grip::after { content: ""; position: absolute; left: 4px; top: 7px; bottom: 7px; width: 1px; background: var(--line); }
+#tree th .grip:hover::after, #tree th .grip.drag::after { background: var(--accent); width: 2px; left: 3px; }
+#tree th.sz, #tree td.sz, #tree th.ct, #tree td.ct, #tree th.md, #tree td.md { text-align: right; }
+#tree th.nm { padding-left: 30px; }
+#tree td { padding: 3px 8px; white-space: nowrap; }
+#tree td.nm { overflow: hidden; text-overflow: ellipsis; }
+#tree td.nm > div { display: flex; align-items: center; gap: 4px; }
+#tree td.nm .name { overflow: hidden; text-overflow: ellipsis; }
+#tree tr.row { cursor: default; }
+#tree tr.row:hover, #tree tr.row.hl { background: var(--hover); }
+#tree tr.row.sel { background: var(--sel); }
+#tree tr.rootrow td { font-weight: 700; }
+#tree .exp { width: 18px; height: 18px; flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--muted);
+  background: none; border: 0; padding: 0; cursor: pointer; border-radius: 4px; }
+#tree .exp:hover { background: rgba(127,127,127,.2); }
+#tree .exp svg.i { width: 18px; height: 18px; }
+#tree .exp.none { visibility: hidden; }
+#tree .pct { position: relative; isolation: isolate; flex: none; width: 44px; height: 17px; line-height: 17px; text-align: center; font-size: 12px;
+  border-radius: 3px; background: var(--chip); }
+#tree .pct::before, #tree .pct::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; z-index: -1; }
+#tree .pct::before { width: var(--p, 0%); background: var(--c, var(--accent)); }                    /* the bar: the ring's colour */
+#tree .pct::after { right: 0; box-shadow: inset 0 0 0 1px var(--c, transparent); }                  /* outline: shows even at 0 % */
+/* under the Dark Filter's inversion, the ring colours are inverted back so the legend still matches the chart */
+:root[data-inverted] #tree .pct::before, :root[data-inverted] #tree .pct::after, :root[data-inverted] #gloss { filter: invert(1) hue-rotate(180deg); }
+:root[data-inverted] #arcs { filter: drop-shadow(0 3px 5px rgba(0,0,0,.30)) invert(1) hue-rotate(180deg); }   /* the hub and its text are left to follow the dark page */
+:root[data-inverted] #arcs path { stroke: #060606; }   /* seams in the colour the inverted page shows (the rings are inverted back, their stroke with them) */
+:root[data-theme="dark"] #tree .pct { text-shadow: 0 0 3px rgba(0,0,0,.85), 0 0 1px rgba(0,0,0,.9); }
+#tree td.sz, #tree td.ct, #tree td.md { color: var(--fg); }
+
+#chart-wrap { flex: 1 1 0; min-width: 200px; display: flex; align-items: center; justify-content: center; padding: 6px;
+  background: var(--chart-bg); }
+#chart { width: 100%; height: 100%; max-height: 100%; }
+#arcs { filter: drop-shadow(0 3px 5px rgba(0,0,0,.30)); }
+#chart path { stroke: var(--chart-bg); stroke-width: 1.1; cursor: pointer; opacity: 1; transition: opacity .45s ease-out, filter .08s; }
+#chart path.enter { opacity: 0; }
+#chart path.gloss { pointer-events: none; stroke: none; }
+#chart path.file { cursor: default; }
+#chart path.hl { filter: brightness(1.2) saturate(1.15); }
+#chart circle#hub { fill: url(#hubfill); stroke: var(--line); stroke-width: .8; cursor: default; }
+#chart circle#hub.up { cursor: pointer; }
+#chart circle#hub.up:hover { stroke: var(--accent); }
+#chart text { fill: var(--fg); text-anchor: middle; pointer-events: none; }
+#chart text.t1 { font-size: 17px; font-weight: 600; }
+#chart text.t2 { font-size: 11px; fill: var(--muted); }
+
+footer { padding: 4px 12px; border-top: 1px solid var(--line); background: var(--bar); color: var(--muted); font-size: 12px; min-height: 26px; }
+footer.err { color: #c01c28; }
+:root[data-theme="dark"] footer.err { color: #ff7b72; }
+#tip { position: fixed; z-index: 10; pointer-events: none; max-width: 320px; padding: 6px 9px; border-radius: 6px;
+  background: rgba(36,36,36,.94); color: #fff; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.3); word-break: break-all; }
+#tip .p { color: #bbb; }
+@media (max-width: 700px) { main { flex-direction: column; } #chart-wrap { border-top: 1px solid var(--line); } }
+
+/* splitter between the table and the chart */
+#split { flex: none; width: 7px; margin: 0 -3px; z-index: 3; cursor: col-resize; position: relative; touch-action: none; }
+#split::after { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 1px; background: var(--line); }
+#split:hover::after, #split.drag::after, #split:focus-visible::after { background: var(--accent); width: 3px; left: 2px; }
+body.dragging { cursor: col-resize; user-select: none; }
+body.dragging #chart-wrap, body.dragging #tree { pointer-events: none; }
+@media (max-width: 700px) { #split { display: none; } #tree { flex: 1 1 50%; } }
+
+/* rescan icon: spins while a scan runs, click again to stop */
+@keyframes fl-spin { to { transform: rotate(360deg); } }
+button.icon.spin svg { animation: fl-spin .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  button.icon.spin svg { animation-duration: 3s; }
+  #chart path { transition: none; }
+}
+
+/* right-click menu */
+#menu { position: fixed; z-index: 20; min-width: 190px; max-width: 360px; padding: 4px; border-radius: 8px; background: var(--bg);
+  border: 1px solid var(--line); box-shadow: 0 6px 22px rgba(0,0,0,.35); }
+#menu .head { padding: 4px 10px 5px; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menu .sep { height: 1px; margin: 4px 2px; background: var(--line); }
+#menu button { display: block; width: 100%; text-align: left; font: inherit; color: var(--fg); background: none; border: 0; border-radius: 5px; padding: 6px 10px; cursor: pointer; }
+#menu button:hover, #menu button:focus { background: var(--accent); color: #fff; outline: none; }
