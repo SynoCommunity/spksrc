@@ -1,6 +1,6 @@
 SPK_NAME = synocli-devel
 SPK_VERS = 1.5
-SPK_REV = 7
+SPK_REV = 6
 SPK_ICON = src/synocli-devel.png
 CHANGELOG = "1. Update LLVM to 22.1.3 (DSM7\).<br/>2. Update binutils to 2.46.0<br/>3. Update autoconf to 2.73.<br/>4. Update strace to 6.19."
 
