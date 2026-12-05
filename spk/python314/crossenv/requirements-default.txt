@@ -19,7 +19,7 @@ build:pip-tools==7.5.3
 build:poetry==2.3.2
 build:scikit-build==0.19.0
 build:scikit-build-core==0.12.2
-build:setuptools-rust==1.12.1
+build:setuptools-rust==1.13.0
 #
 cross:build==1.4.2
 cross:cffi==2.0.0
