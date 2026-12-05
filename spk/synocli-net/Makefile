@@ -1,6 +1,6 @@
 SPK_NAME = synocli-net
 SPK_VERS = 10.0
-SPK_REV = 24
+SPK_REV = 23
 SPK_ICON = src/synocli-net.png
 
 DEPENDS  = cross/tmux

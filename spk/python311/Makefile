@@ -1,7 +1,7 @@
 SPK_NAME = python311
 SPK_VERS = 3.11.18
 SPK_VERS_MAJOR_MINOR = $(word 1,$(subst ., ,$(SPK_VERS))).$(word 2,$(subst ., ,$(SPK_VERS)))
-SPK_REV = 17
+SPK_REV = 16
 SPK_ICON = src/python3.png
 
 DEPENDS  = cross/python311
