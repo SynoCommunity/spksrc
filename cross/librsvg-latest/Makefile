@@ -30,6 +30,8 @@ POST_EXTRACT_TARGET = librsvg_post_extract
 # cargo-cbuild lands in CARGO_HOME/bin, which meson setup must have on
 # PATH to find (the framework RUN env does not provide it).
 ENV += PATH=$(CARGO_HOME)/bin:$(PATH)
+# cargo-cbuild probes the target with a bare rustc, outside cargo's rustflags.
+ENV += RUSTC=$(TC_RUSTC_PROBE)
 
 # common.mk first: the RUST_TARGET arch map evaluates arch groups at parse time,
 # before cross-meson.mk runs.

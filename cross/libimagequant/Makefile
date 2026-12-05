@@ -43,7 +43,7 @@ libimagequant_post_extract:
 
 libimagequant_install:
 	@$(MSG) "Installing libimagequant $(PKG_VERS) with cargo-c"
-	@$(RUN) cargo cinstall --locked --release --target $(RUST_TARGET) \
+	@$(RUN) RUSTC=$(TC_RUSTC_PROBE) cargo cinstall --locked --release --target $(RUST_TARGET) \
 	  --manifest-path imagequant-sys/Cargo.toml \
 	  --prefix=$(INSTALL_PREFIX) \
 	  --libdir=$(INSTALL_PREFIX)/lib \
