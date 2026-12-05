@@ -1,0 +1,6 @@
+bin:bin/njmule
+rsc:bin/install.properties
+rsc:share/doc/njmule/LICENSE
+rsc:share/doc/njmule/NOTICE
+rsc:share/doc/njmule/THIRD-PARTY.txt
+rsc:share/doc/njmule/musl-COPYRIGHT
