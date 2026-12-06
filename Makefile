@@ -236,6 +236,8 @@ local.mk:
 	@echo "#PARALLEL_MAKE = max" >> $@
 	@echo "# Build without the synocli-videodriver meta and the hardware acceleration it feeds" >> $@
 	@echo "#VIDEODRV ?= 0" >> $@
+	@echo "# Report colours: on in a terminal or CI; 0 turns them off, as NO_COLOR does" >> $@
+	@echo "#SPKSRC_COLOR ?= 0" >> $@
 	@$(MAKE) --no-print-directory overlay-defaults
 
 # The OVERLAY_<component> switches, written out at their current defaults so local.mk is the
