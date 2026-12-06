@@ -35,7 +35,9 @@ _ODEP_CANDS  = $(sort $(foreach n,$(_ODEP_LIST),$(subst |, ,$(_ODEP_$(n)_PKGS)))
 -include $(_ODEP_CACHE)
 
 _ODEP_REQ_CANDS = $(sort $(foreach n,$(_ODEP_LIST),$(if $(_ODEP_$(n)_REQ),$(subst |, ,$(_ODEP_$(n)_PKGS)))))
-_ODEP_WANTED    = $(if $(filter 1,$(DEPENDENCY_WALK)),$(_ODEP_REQ_CANDS),$(_ODEP_CANDS))
+# A walk computes the required ones only -- unless REPORT_OPTIONAL (make check) asks what
+# each package's optional dependencies came to, which needs their verdicts too.
+_ODEP_WANTED    = $(if $(and $(filter 1,$(DEPENDENCY_WALK)),$(if $(filter 1,$(REPORT_OPTIONAL)),,1)),$(_ODEP_REQ_CANDS),$(_ODEP_CANDS))
 _ODEP_MISSING   = $(strip $(foreach p,$(_ODEP_WANTED),$(if $(filter undefined,$(origin $(call _odep_var,$(p)))),$(p))))
 ifneq ($(_ODEP_MISSING),)
 # "<var> := 1" when the dependency's tree is clear, 0 when anything in it refuses the arch.
@@ -44,7 +46,7 @@ _ODEP_NEW := $(shell mkdir -p $(WORK_DIR) && \
     printf '%s\n' $(_ODEP_MISSING) | xargs -P $$(nproc) -I{} sh -c ' \
       v=_ODEP_OK_$$(echo {} | sed "s|/|__|g") ; \
       out=$$(env -u RUN_ID -u DEP_FLAT_STAMP_DIR -u SPK_LIST_STAMP_DIR DEPENDENCY_WALK=1 \
-                 $(MAKE) -s --no-print-directory -C $(BASEDIR)/{} dependency-unsupported \
+                 $(MAKE) -s --no-print-directory -C $(BASEDIR)/{} dependency-unsupported REPORT_OPTIONAL= \
                  ARCH=$(ARCH) TCVERSION=$(TCVERSION) WORK_DIR=$(BASEDIR)/{}/work-$(ARCH)-$(TCVERSION) 2>/dev/null \
              | grep -E "^(cross|driver|spk|diyspk|native|python|kernel)/") ; \
       if [ -z "$$out" ] ; then echo "$$v~:=~1" ; else echo "$$v~:=~0" ; fi' | sort)

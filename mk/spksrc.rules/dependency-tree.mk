@@ -369,6 +369,16 @@ _why_unsupported     = $(call comma_append,$(call comma_append,$(TC_CAPABILITY_U
 .PHONY: dependency-flat-mk
 dependency-flat-mk: $(DEP_FLAT_TARGETS_MK)
 	@$(if $(and $(strip $(REPORT_UNSUPPORTED)),$(strip $(_why_unsupported))),echo "UNSUPPORTED $(_SPKSRC_TREE)/$(notdir $(CURDIR)) $(_why_unsupported)",true)
+	@$(if $(filter 1,$(REPORT_OPTIONAL)),$(_why_optional)) true
+
+# Under REPORT_OPTIONAL (make check), what each of this package's own OPTIONAL_DEPENDS came
+# to: "OPTIONAL <tree>/<pkg> <dep> used|refused|unpicked opt|req", from depend.mk's verdict
+# -- in DEPENDS, its tree refuses the arch, or another alternative taken -- and whether it is
+# an optional dependency or a required alternative (a|b with no switch, a virtual package).
+# One with no verdict (an entry for other archs) and what a meta adds (META_OPTIONAL_DEPENDS)
+# are not reported.
+_opt_state   = $(if $(filter $(1),$(DEPENDS)),used,$(if $(filter 0,$(_ODEP_OK_$(subst /,__,$(1)))),refused,$(if $(filter 1,$(_ODEP_OK_$(subst /,__,$(1)))),unpicked)))
+_why_optional = $(foreach p,$(sort $(filter-out $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS))),$(if $(call _opt_state,$(p)),echo "OPTIONAL $(_SPKSRC_TREE)/$(notdir $(CURDIR)) $(p) $(call _opt_state,$(p)) $(if $(filter $(p),$(_ODEP_REQ_CANDS)),req,opt)" ;))
 
 # -------------------------------------------------------------------
 # dep-flat-mk-%

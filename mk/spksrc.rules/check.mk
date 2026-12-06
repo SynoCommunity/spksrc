@@ -12,13 +12,47 @@ _gate_walk = DEPENDENCY_WALK=1 $(MAKE) --no-print-directory -s dependency-unsupp
                  ARCH=$(ARCH) TCVERSION=$(TCVERSION) 2>/dev/null \
                  | grep -E '^(cross|driver|spk|diyspk|native|python|kernel)/'
 
-# Required is the walk an arch context already defines; optional is what a second walk adds
-# when OPTIONAL_DEPENDS are followed too. A set difference, not a label carried down the
-# walk: a package under both a required and an optional parent is required.
-_gate_walks = req=$$($(_gate_walk)) ; \
-	all=$$(WALK_OPTIONAL_DEPENDS=1 $(_gate_walk)) ; \
+# Required is the walk an arch context already defines, read raw with REPORT_OPTIONAL: each
+# package in it also says what its own OPTIONAL_DEPENDS came to. Optional is what a second
+# walk adds when OPTIONAL_DEPENDS are followed too, but for what a meta adds there (its
+# whole-arch superset, which the meta provides). A set difference, not a label carried down
+# the walk: a package under both a required and an optional parent is required.
+_gate_walks = raw=$$(DEPENDENCY_WALK=1 $(MAKE) --no-print-directory -s dependency-flat-raw \
+	                 REPORT_UNSUPPORTED=1 REPORT_OPTIONAL=1 ARCH=$(ARCH) TCVERSION=$(TCVERSION) 2>/dev/null) ; \
+	req=$$(echo "$$raw" | sed -n 's/^UNSUPPORTED //p' | grep -E '^(cross|driver|spk|diyspk|native|python|kernel)/' | sort -u) ; \
+	optl=$$(echo "$$raw" | grep '^OPTIONAL ' | sort -u) ; \
+	all=$$(WALK_OPTIONAL_DEPENDS=1 DEPENDENCY_WALK=1 $(MAKE) --no-print-directory -s dependency-unsupported \
+	         ARCH=$(ARCH) TCVERSION=$(TCVERSION) $(if $(strip $(META_OPTIONAL_DEPENDS)),EXCLUDE_DEPENDS="$(strip $(META_OPTIONAL_DEPENDS))") 2>/dev/null \
+	       | grep -E '^(cross|driver|spk|diyspk|native|python|kernel)/') ; \
 	opt=$$(comm -13 <(echo "$$req") <(echo "$$all")) ; \
 	nreq=$$(echo "$$req" | grep -c .) ; nopt=$$(echo "$$opt" | grep -c .)
+
+# The meta spks a package builds first: their own lists are what "from metas" shows.
+_gate_meta_spks = $(foreach n,$(META_NAMESPACES),spk/$($(n)_PACKAGE))
+
+# The required alternatives (virtual packages), one line each: the version picked -- ✗ when
+# it is a required gate itself, no alternative being left -- and those passed over.
+_gate_versions = awk '$$5 == "req" { v = $$2 ; sub(/^[a-z]+\//, "", v) ; d = $$3 ; sub(/^cross\//, "", d) ; \
+	   if ($$4 == "used") pick[v] = d ; else over[v] = over[v] (over[v] ? ", " : "") d } \
+	 END { for (v in pick) printf "%s\t%s\t%s\n", v, pick[v], over[v] }' | sort \
+	| awk -F '\t' -v ok='$(_mk_ok)' -v bad='$(_mk_bad)' -v gates=" $$(echo $$req | tr ' ' '\n' | grep '/') " \
+	         -v dim='$(C_DIM)' -v rst='$(C_RESET)' \
+	'{ gsub(/\n/, " ", gates) ; m = (index(gates " ", " cross/" $$2 " ") ? bad : ok) ; \
+	   printf "      %-11s %-16s %s %-22s%s\n", (NR == 1 ? "versions" : ""), $$1, m, $$2, ($$3 ? " " dim "over " $$3 rst : "") }'
+
+# What each package's optional dependencies came to, one per line: the package's own under
+# "optional", every other package's under its name; ✓ used, ○ refused, unmarked when another
+# alternative was picked. Required alternatives go to "versions", meta spks to "from metas".
+_gate_optl = awk '$$5 == "opt"' | grep -v -E ' ($(subst $(space),|,$(strip $(_gate_meta_spks) _none_))) ' \
+	| awk -v root='$(_SPKSRC_TREE)/$(notdir $(CURDIR))' '{ d = $$3 ; sub(/^cross\//, "", d) ; \
+	   printf "%s\t%d\t%s\t%s\t%s\n", ($$2 == root ? "0" : "1" $$2), ($$4 == "used" ? 1 : ($$4 == "refused" ? 2 : 3)), $$2, d, $$4 }' \
+	| sort | awk -F '\t' -v root='$(_SPKSRC_TREE)/$(notdir $(CURDIR))' -v ok='$(_mk_ok)' -v op='$(_mk_opt)' \
+	         -v dim='$(C_DIM)' -v cy='$(C_CYAN)' -v rst='$(C_RESET)' \
+	'{ if ($$3 != cur) { cur = $$3 ; ind = "" ; \
+	      if ($$3 != root) { printf "      %-11s %s%s%s\n", (n++ ? "" : "optional"), cy, $$3, rst ; ind = "  " } } \
+	   m = ($$5 == "used" ? ok : ($$5 == "refused" ? op : " ")) ; \
+	   note = ($$5 == "unpicked" ? "   " dim "(not picked: another alternative is)" rst : "") ; \
+	   printf "      %-11s %s%s %s%s\n", (n++ ? "" : "optional"), ind, m, $$4, note }'
 
 # Package in a column of its own, reason after it, the runtime-floor remark shortened and dimmed.
 # $(1) the mark before each package; the shell's lbl names the first row.
@@ -30,22 +64,9 @@ _gate_fmt = awk -v mark='$(1)' -v lbl="$$lbl" -v dim='$(C_DIM)' -v rst='$(C_RESE
 # The toolchain the floors were compared against.
 _gate_toolchain = gcc $(TC_GCC)$(if $(_OVERLAY_GCC_ON),$(if $(TC_GCC_VENDOR), (overlay; vendor $(TC_GCC_VENDOR)), (overlay))) · glibc $(TC_GLIBC) · kernel $(TC_KERNEL)$(if $(TC_BINUTILS), · binutils $(TC_BINUTILS))$(if $(filter-out stable,$(TC_RUSTC)), · rustc $(TC_RUSTC))
 
-# This package's own OPTIONAL_DEPENDS, as the arch resolved them: those that reached
-# DEPENDS are in use, the rest are left out -- but for what a meta spk adds there
-# (META_OPTIONAL_DEPENDS), which the meta provides and the package never builds: those are
-# listed per meta, with what it provides on this arch. Read from variables, no third walk.
-_gate_opt_used = $(patsubst cross/%,%,$(sort $(filter $(OPTIONAL_DEPENDS),$(DEPENDS))))
-_gate_opt_left = $(sort $(filter-out $(DEPENDS) $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS)))
-# Why one is left out, from depend.mk's verdict (_ODEP_OK_<pkg>): its tree refuses the arch
-# (0), or another alternative was taken (1). One with no verdict -- an entry for other archs,
-# such as the superset a list declares for arch-less discovery -- goes unmentioned: the gates
-# below say what the arch does not build.
-_gate_left_by  = $(patsubst cross/%,%,$(foreach p,$(_gate_opt_left),$(if $(filter $(1),$(_ODEP_OK_$(subst /,__,$(p)))),$(p))))
-_gate_refused  = $(call _gate_left_by,0)
-_gate_unpicked = $(call _gate_left_by,1)
-_gate_opt_mine = $(strip $(filter-out $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS)))
-_gate_metas    = $(foreach n,$(sort $(META_NAMESPACES)),$($(n)_PACKAGE))
-_gate_meta_of  = $(or $(patsubst cross/%,%,$(sort $($(1)_DEPENDS))),nothing on this arch)
+# This package's own optional dependencies its tree refuses, the count check-brief gives:
+# depend.mk's verdict 0, but for what a meta spk adds there (META_OPTIONAL_DEPENDS).
+_gate_refused = $(patsubst cross/%,%,$(foreach p,$(sort $(filter-out $(DEPENDS) $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS))),$(if $(filter 0,$(_ODEP_OK_$(subst /,__,$(p)))),$(p))))
 
 # A mark before each dependency: obtained, blocking, optional not obtained.
 _mk_ok       = $(C_GREEN)✓$(C_RESET)
@@ -73,13 +94,13 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	else \
 	   printf "      %-11s %s all met\n" "required" "$(_mk_ok)" ; \
 	fi ; \
-	$(call _gate_lines,optional,$(_mk_ok),$(_gate_opt_used)) \
-	$(call _gate_lines,$(if $(_gate_opt_used),,optional),$(_mk_opt),$(_gate_refused)) \
-	$(call _gate_lines,$(if $(_gate_opt_used)$(_gate_refused),,optional), ,$(_gate_unpicked),(not picked: another alternative is)) \
+	optout=$$(echo "$$optl" | $(_gate_optl)) ; \
+	[ -z "$$optout" ] || echo "$$optout" ; \
 	if [ $$nopt -gt 0 ] ; then \
-	   printf "      %-11s %s%s%s\n" "$(if $(_gate_opt_used)$(_gate_refused)$(_gate_unpicked),,optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
+	   printf "      %-11s %s%s%s\n" "$$([ -n "$$optout" ] || echo optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
 	   echo "$$opt" | { lbl= ; $(call _gate_fmt,$(_mk_opt) ) ; } ; \
 	fi ; \
+	echo "$$optl" | $(_gate_versions) ; \
 	$(foreach n,$(sort $(META_NAMESPACES)),\
 	   printf "      %-11s %s%s%s%s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(if $($(n)_DEPENDS),,   $(C_DIM)nothing on this arch$(C_RESET))" ; \
 	   $(call _gate_lines,,$(_mk_ok),$(patsubst cross/%,%,$(sort $($(n)_DEPENDS))))) true
