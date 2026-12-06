@@ -223,6 +223,7 @@ nav:
       - Loom: packages/loom.md
       - Navidrome: packages/navidrome.md
     - Monitoring:
+      - Container Manager Widget: packages/container-manager-widget.md
       - Icinga: packages/icinga.md
       - Netdata: packages/netdata.md
       - Node Exporter: packages/node-exporter.md
