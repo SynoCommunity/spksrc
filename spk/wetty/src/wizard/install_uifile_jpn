@@ -1,0 +1,13 @@
+[
+  {
+    "step_title": "開始する前に",
+    "items": [
+      {
+        "desc": "WeTTY は SSH でターミナルを開きます。<b>コントロールパネル &gt; ターミナルと SNMP</b> で SSH を有効にし、パスワードログインを有効のままにしてください。公開鍵認証のみの SSH サーバーはサポートされません。"
+      },
+      {
+        "desc": "DSM のアクセス制御プロファイルを使用している場合は、<b>コントロールパネル &gt; ログインポータル &gt; アプリケーション</b> で WeTTY に割り当ててください。詳細は <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>WeTTY のドキュメント</a> を参照してください。"
+      }
+    ]
+  }
+]

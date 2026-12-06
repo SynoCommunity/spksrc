@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeTTY</title>
+<link rel="stylesheet" href="unavailable.css">
+</head>
+<body>
+<main>
+  <h1>WeTTY can't open</h1>
+  <p class="code" id="code"></p>
+
+  <section class="route">
+    <p>DSM's web server has no page for WeTTY. The usual cause is an <b>Access Control Profile</b> on the Login Portal.</p>
+    <ol>
+      <li>Open <b>Control Panel &rsaquo; Login Portal &rsaquo; Applications</b>. <button type="button" id="openCp" class="link" hidden>Open it for me</button></li>
+      <li>Select <b>WeTTY</b> and click <b>Edit</b>.</li>
+      <li>Under <b>Access Control Profile</b>, choose the profile you use for DSM, then save.</li>
+      <li>Press <b>Try again</b> below.</li>
+    </ol>
+    <p class="small">No Access Control Profile? Stop and start WeTTY in Package Center, then try again.</p>
+  </section>
+
+  <section class="down">
+    <p>The WeTTY service did not answer. Make sure it is <b>running</b> in Package Center. Right after an install or start DSM needs a few seconds to update its web server, so trying again often works.</p>
+    <p class="small">If it stops again, check that the Node.js v22 package is installed and up to date (22.23.4 or newer).</p>
+  </section>
+
+  <section class="session">
+    <p>WeTTY could not confirm that you are signed in to DSM. It only opens for a signed-in DSM session.</p>
+    <p>Open WeTTY from the <b>DSM main menu</b>, or sign in to DSM again if your session ended, then press <b>Try again</b>.</p>
+  </section>
+
+  <section class="verify">
+    <p>WeTTY is running but could not check your DSM session just now. DSM's session check did not answer in time. Trying again in a moment often works.</p>
+    <p class="small">If it keeps happening, restart WeTTY in Package Center and look at its log.</p>
+  </section>
+
+  <p><button type="button" id="retry">Try again</button> <span id="again" role="status"></span></p>
+</main>
+<script src="unavailable.js"></script>
+</body>
+</html>

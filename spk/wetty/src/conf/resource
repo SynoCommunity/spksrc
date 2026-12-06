@@ -1,0 +1,8 @@
+{
+    "web-config": {
+        "app-portal": {
+            "json-relpath": "etc/wetty.json",
+            "mustache-relpath": "etc/wetty.mustache"
+        }
+    }
+}
