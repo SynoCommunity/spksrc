@@ -73,8 +73,10 @@ _gate_fmt = awk -v mark='$(1)' -v lbl="$$lbl" -v dim='$(C_DIM)' -v rst='$(C_RESE
 _gate_toolchain = gcc $(TC_GCC)$(if $(_OVERLAY_GCC_ON),$(if $(TC_GCC_VENDOR), (overlay; vendor $(TC_GCC_VENDOR)), (overlay))) · glibc $(TC_GLIBC) · kernel $(TC_KERNEL)$(if $(TC_BINUTILS), · binutils $(TC_BINUTILS))$(if $(filter-out stable,$(TC_RUSTC)), · rustc $(TC_RUSTC))
 
 # This package's own optional dependencies its tree refuses, the count check-brief gives:
-# depend.mk's verdict 0, but for what a meta spk adds there (META_OPTIONAL_DEPENDS).
-_gate_refused = $(patsubst cross/%,%,$(foreach p,$(sort $(filter-out $(DEPENDS) $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS))),$(if $(filter 0,$(_ODEP_OK_$(subst /,__,$(p)))),$(p))))
+# depend.mk's verdict 0, but for what a meta spk adds there (META_OPTIONAL_DEPENDS) and the
+# versions of a required alternative (_ODEP_REQ_CANDS): glib-latest passed over for
+# glib-2.66 is a version choice, not an option lost.
+_gate_refused = $(patsubst cross/%,%,$(foreach p,$(sort $(filter-out $(DEPENDS) $(META_OPTIONAL_DEPENDS) $(_ODEP_REQ_CANDS),$(OPTIONAL_DEPENDS))),$(if $(filter 0,$(_ODEP_OK_$(subst /,__,$(p)))),$(p))))
 
 # A mark before each dependency: obtained, blocking, optional not obtained.
 _mk_ok       = $(C_GREEN)✓$(C_RESET)
