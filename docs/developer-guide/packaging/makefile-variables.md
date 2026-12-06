@@ -445,12 +445,11 @@ $ make check-88f6281-6.2.4
       toolchain   gcc 4.6.4 · glibc 2.15 · kernel 2.6.32 · binutils 2.30 · rustc 1.82.0
       required    ✗ cross/harfbuzz             gcc 4.6.4 < 4.8
                   ✗ cross/ntopng               glibc 2.15 < 2.25 (runtime floor), gcc 4.6.4 < 7
-      optional    gates below the optional dependencies:
-                  ○ cross/cairo-latest         gcc 4.6.4 < 4.8
-                  ○ cross/gnutls-latest        gcc 4.6.4 < 4.9
+      optional    ○ gnutls-latest   gcc 4.6.4 < 4.9
+                  ○ nettle-latest   gcc 4.6.4 < 4.9
                   ...
-      versions    c-ares           ✓ c-ares-latest          over c-ares-1.28
-                  cairo            ✓ cairo-1.16             over cairo-latest
+      versions    c-ares    ✓ c-ares-latest     over c-ares-1.28
+                  cairo     ✓ cairo-1.16        over cairo-latest (gcc 4.6.4 < 4.8)
                   ...
 ```
 
@@ -461,13 +460,13 @@ compared against.
 **required** is what the build actually needs. Under **optional**, one per line, are the
 `OPTIONAL_DEPENDS` of every package in the tree as this arch resolved them: the package's
 own first, then each other package's under its name (`cross/ffmpeg8` for `spk/ffmpeg8`).
-✓ in use; ○ refused, its tree fails here; unmarked and noted, not picked -- supported,
-another alternative taken. An entry declared for other archs (a list's superset for
-arch-less discovery) is not listed: the gates below say what this arch does not build.
-The gates below are what an `OPTIONAL_DEPENDS` branch would demand -- worth knowing before
-turning it on, and never a reason to refuse the build. **versions** are the required
+✓ in use; ○ refused, with the gate its tree fails here; unmarked and noted, not picked --
+supported, another alternative taken. The gates of an optional branch that no line
+explains are listed with them, ○ and the reason: what turning that branch on would
+demand, never a reason to refuse the build. An entry declared for other archs (a list's
+superset for arch-less discovery) has no line of its own. **versions** are the required
 alternatives (a virtual package, `a|b` with no switch): the version picked, ✗ when it
-refuses the build itself, and those passed over. What a meta spk adds to
+refuses the build itself, and those passed over with their gate. What a meta spk adds to
 `OPTIONAL_DEPENDS` comes last, under `from metas`, with what the meta provides on this
 arch; its whole-arch superset is not walked as the package's own. A **runtime floor**
 (glibc, kernel) is one no
