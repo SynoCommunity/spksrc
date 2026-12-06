@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 6th 2026 — A cold start spends less before the first compile"
+??? note "December 6th 2026 — A cold start spends less before the first compile (#7887)"
 
     - **What:** shell lookups that common.mk repeats at each of its four reads per parse
       (`version_*`, `read_makefile_var`, the toolchain's declared versions, `NCPUS`, ...)
@@ -142,7 +142,7 @@ If you only read one thing, read this. The details are in the dated log below.
       x64-7.1 from the natives to the first compile 10.2-11.9 s -> 6.6-7.4 s; armv7-7.1
       with its toolchain cold 11.3-13.0 s -> 8.0-8.4 s. `make check` and
       `dependency-list` give the same output.
-    - **PR:** _pending_
+    - **PR:** [#7887](https://github.com/SynoCommunity/spksrc/pull/7887)
 
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
