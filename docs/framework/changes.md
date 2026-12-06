@@ -126,6 +126,24 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 6th 2026 — A cold start spends less before the first compile"
+
+    - **What:** shell lookups that common.mk repeats at each of its four reads per parse
+      (`version_*`, `read_makefile_var`, the toolchain's declared versions, `NCPUS`, ...)
+      are kept per make process. Every dependency walk of a run, the pre-check and each
+      `$(call depend,a|b)` candidate's, shares one result per package (`DEP_WALK_MEMO`,
+      `work-<arch>-<vers>/.walk-*`), cycles cut as the stamp did, and the candidates walk
+      in the root's work directory, without a `tc_vars.mk` of their own. A toolchain
+      bootstrap runs the rustup installer only when rustup is missing, and
+      `rustup self update` otherwise.
+    - **Why:** a cold synocli-file parse ran about 700 make processes for 82 packages
+      (cross/zlib 61 times), and each toolchain fetched sh.rustup.rs to be told Rust is
+      installed. On a cold tree: tvheadend's first parse 3.6-5.0 s -> 1.5 s; synocli-file
+      x64-7.1 from the natives to the first compile 10.2-11.9 s -> 6.6-7.4 s; armv7-7.1
+      with its toolchain cold 11.3-13.0 s -> 8.0-8.4 s. `make check` and
+      `dependency-list` give the same output.
+    - **PR:** _pending_
+
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
     - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships
