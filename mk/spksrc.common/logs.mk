@@ -12,7 +12,7 @@
 #  RED            : terminal escape sequence for red text
 #  GREEN          : terminal escape sequence for green text
 #  NC             : terminal escape sequence to reset formatting
-#  C_BOLD C_DIM C_RED C_GREEN C_YELLOW C_CYAN C_RESET
+#  C_BOLD C_DIM C_RED C_GREEN C_YELLOW C_ORANGE C_CYAN C_RESET
 #                 : report colours for printf "%s" arguments, empty when
 #                   SPKSRC_COLOR is 0 (no terminal, NO_COLOR)
 #
@@ -50,6 +50,7 @@ C_DIM    = $(call _c,2)
 C_RED    = $(call _c,31)
 C_GREEN  = $(call _c,32)
 C_YELLOW = $(call _c,33)
+C_ORANGE = $(call _c,38;5;208)
 C_CYAN   = $(call _c,36)
 C_RESET  = $(call _c,0)
 

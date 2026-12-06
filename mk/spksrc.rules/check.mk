@@ -52,6 +52,13 @@ _gate_opt_mine = $(strip $(filter-out $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPEND
 _gate_metas    = $(foreach n,$(sort $(META_NAMESPACES)),$($(n)_PACKAGE))
 _gate_meta_of  = $(or $(patsubst cross/%,%,$(sort $($(1)_DEPENDS))),nothing on this arch)
 
+# A mark before each dependency: obtained, blocking, optional not obtained. $(call
+# _gate_marked,<mark>,<names>) spaces them two apart.
+_mk_ok       = $(C_GREEN)✓$(C_RESET)
+_mk_bad      = $(C_RED)✗$(C_RESET)
+_mk_opt      = $(C_ORANGE)○$(C_RESET)
+_gate_marked = $(strip $(foreach p,$(2),$(1) $(p) ))
+
 # Every capability gate in the dependency tree that this arch fails, or nothing when it
 # builds. Pure diagnostic: reads the declared floors across the tree, extracts no toolchain.
 .PHONY: check
@@ -59,20 +66,20 @@ check: SHELL:=/bin/bash
 check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arch>-<vers>)
 	@$(_gate_walks) ; \
 	if [ $$nreq -gt 0 ] ; then \
-	   v="$(C_RED)REFUSED$(C_RESET) ($$nreq required gate$$([ $$nreq -gt 1 ] && echo s))" ; \
+	   v="$(_mk_bad) $(C_RED)REFUSED$(C_RESET) ($$nreq required gate$$([ $$nreq -gt 1 ] && echo s))" ; \
 	else \
-	   v="$(C_GREEN)OK$(C_RESET)" ; \
+	   v="$(_mk_ok) $(C_GREEN)OK$(C_RESET)" ; \
 	fi ; \
 	printf "===>  %s%s%s · %s · check: %s\n" "$(C_BOLD)" "$(NAME)" "$(C_RESET)" "$(ARCH)-$(TCVERSION)" "$$v" ; \
 	printf "      %-11s %s\n" "toolchain" "$(_gate_toolchain)" ; \
 	if [ $$nreq -gt 0 ] ; then \
-	   echo "$$req" | { lbl=required ; $(call _gate_fmt,$(C_RED)✗$(C_RESET) ) ; } ; \
+	   echo "$$req" | { lbl=required ; $(call _gate_fmt,$(_mk_bad) ) ; } ; \
 	else \
-	   printf "      %-11s %s\n" "required" "all met" ; \
+	   printf "      %-11s %s all met\n" "required" "$(_mk_ok)" ; \
 	fi ; \
 	$(if $(_gate_opt_mine),\
-	   printf "      %-11s %-10s %s\n" "optional" "in use" "$(or $(_gate_opt_used),-)" ; \
-	   $(if $(_gate_refused),printf "      %-11s %-10s %s%s%s\n" "" "refused" "$(C_YELLOW)" "$(_gate_refused)" "$(C_RESET)" ;) \
+	   printf "      %-11s %-10s %s\n" "optional" "in use" "$(or $(call _gate_marked,$(_mk_ok),$(_gate_opt_used)),-)" ; \
+	   $(if $(_gate_refused),printf "      %-11s %-10s %s\n" "" "refused" "$(call _gate_marked,$(_mk_opt),$(_gate_refused))" ;) \
 	   $(if $(_gate_unpicked),printf "      %-11s %-10s %s%s%s\n" "" "not picked" "$(C_DIM)" "$(_gate_unpicked)   (another alternative is)" "$(C_RESET)" ;) \
 	   absent= ; \
 	   for p in $(_gate_nothere) ; do \
@@ -81,10 +88,10 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	   [ -z "$$absent" ] || printf "      %-11s %-10s %s%s%s\n" "" "not here" "$(C_DIM)" "$${absent# }   (declared for other archs)" "$(C_RESET)" ;) \
 	if [ $$nopt -gt 0 ] ; then \
 	   printf "      %-11s %s%s%s\n" "$(if $(_gate_opt_mine),,optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
-	   echo "$$opt" | { lbl= ; $(call _gate_fmt,) ; } ; \
+	   echo "$$opt" | { lbl= ; $(call _gate_fmt,$(_mk_opt) ) ; } ; \
 	fi ; \
 	$(foreach n,$(sort $(META_NAMESPACES)),\
-	   printf "      %-11s %s%-20s%s %s%s%s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(C_DIM)" "$(call _gate_meta_of,$(n))" "$(C_RESET)" ;) true
+	   printf "      %-11s %s%-20s%s %s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(if $($(n)_DEPENDS),$(call _gate_marked,$(_mk_ok),$(patsubst cross/%,%,$(sort $($(n)_DEPENDS)))),$(C_DIM)nothing on this arch$(C_RESET))" ;) true
 
 # The goal-shaped form, for symmetry with arch-<arch>-<vers>. Carries the pair in the goal
 # rather than in variables, so the parse it runs under has no ARCH to be refused for.
@@ -101,10 +108,10 @@ check-brief:
 	@req=$$($(_gate_walk)) ; nreq=$$(echo "$$req" | grep -c .) ; \
 	left="$(_gate_refused)" ; \
 	if [ $$nreq -gt 0 ] ; then \
-	   printf "===>  %-10s %sREFUSED%s · %s required gate%s   %sdetails: make check-%s%s\n" "check" "$(C_RED)" "$(C_RESET)" "$$nreq" "$$([ $$nreq -gt 1 ] && echo s)" "$(C_DIM)" "$(ARCH)-$(TCVERSION)" "$(C_RESET)" ; \
-	   echo "$$req" | { lbl= ; $(call _gate_fmt,$(C_RED)✗$(C_RESET) ) ; } ; \
+	   printf "===>  %-10s %s %sREFUSED%s · %s required gate%s   %sdetails: make check-%s%s\n" "check" "$(_mk_bad)" "$(C_RED)" "$(C_RESET)" "$$nreq" "$$([ $$nreq -gt 1 ] && echo s)" "$(C_DIM)" "$(ARCH)-$(TCVERSION)" "$(C_RESET)" ; \
+	   echo "$$req" | { lbl= ; $(call _gate_fmt,$(_mk_bad) ) ; } ; \
 	else \
-	   printf "===>  %-10s %sOK%s%s   %sdetails: make check-%s%s\n" "check" "$(C_GREEN)" "$(C_RESET)" \
-	      "$${left:+ · $(C_YELLOW)$$(echo $$left | wc -w) optional refused ($$(echo $$left | sed 's/ /, /g'))$(C_RESET)}" \
+	   printf "===>  %-10s %s %sOK%s%s   %sdetails: make check-%s%s\n" "check" "$(_mk_ok)" "$(C_GREEN)" "$(C_RESET)" \
+	      "$${left:+ · $(_mk_opt) $(C_ORANGE)$$(echo $$left | wc -w) optional refused ($$(echo $$left | sed 's/ /, /g'))$(C_RESET)}" \
 	      "$(C_DIM)" "$(ARCH)-$(TCVERSION)" "$(C_RESET)" ; \
 	fi
