@@ -445,9 +445,11 @@ $ make check-88f6281-6.2.4
       toolchain   gcc 4.6.4 · glibc 2.15 · kernel 2.6.32 · binutils 2.30 · rustc 1.82.0
       required    ✗ cross/harfbuzz             gcc 4.6.4 < 4.8
                   ✗ cross/ntopng               glibc 2.15 < 2.25 (runtime floor), gcc 4.6.4 < 7
-      optional    ○ gnutls-latest   gcc 4.6.4 < 4.9
+      optional    cross/curl
+                    ○ nghttp3       gcc 4.6.4 < 4.9
+                    ○ ngtcp2        gcc 4.6.4 < 4.9
+                  ○ gnutls-latest   gcc 4.6.4 < 4.9
                   ○ nettle-latest   gcc 4.6.4 < 4.9
-                  ...
       versions    c-ares    ✓ c-ares-latest     over c-ares-1.28
                   cairo     ✓ cairo-1.16        over cairo-latest (gcc 4.6.4 < 4.8)
                   ...
@@ -461,14 +463,15 @@ compared against.
 `OPTIONAL_DEPENDS` of every package in the tree as this arch resolved them: the package's
 own first, then each other package's under its name (`cross/ffmpeg8` for `spk/ffmpeg8`).
 ✓ in use; ○ refused, with the gate its tree fails here; unmarked and noted, not picked --
-supported, another alternative taken. The gates of an optional branch that no line
-explains are listed with them, ○ and the reason: what turning that branch on would
-demand, never a reason to refuse the build. An entry declared for other archs (a list's
-superset for arch-less discovery) has no line of its own. **versions** are the required
+supported, another alternative taken. An entry not declared for this arch (a list's
+superset for arch-less discovery) is shown, ○, only when a gate explains it. The gates
+no line explains come last, ○ and the reason: what turning that branch on would demand,
+never a reason to refuse the build. **versions** are the required
 alternatives (a virtual package, `a|b` with no switch): the version picked, ✗ when it
-refuses the build itself, and those passed over with their gate. What a meta spk adds to
-`OPTIONAL_DEPENDS` comes last, under `from metas`, with what the meta provides on this
-arch; its whole-arch superset is not walked as the package's own. A **runtime floor**
+refuses the build itself, and those passed over with their gate. A meta spk the package
+depends on (what it adds to `OPTIONAL_DEPENDS`) comes last, under `from metas`: the
+meta's own optional section, gates included, under `spk/<name>`; its whole-arch
+superset is not walked as the package's own. A **runtime floor**
 (glibc, kernel) is one no
 toolchain can lift. A package under both a required and an optional parent counts as
 required.

@@ -17,7 +17,7 @@
 # Disabled for dependency targets, for the check and overlay reports -- whose whole job is to
 # REPORT, a refused arch included, which a fatal pre-check would cut short -- and for
 # download-wheels, which only downloads wheel sources and runs without an arch.
-ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter check check-brief overlay overlay-brief download-wheels,$(MAKECMDGOALS))),)
+ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter check check-brief check-as-meta overlay overlay-brief download-wheels,$(MAKECMDGOALS))),)
 
 # SPK_FOLDER    
 # name of the spk package folder
