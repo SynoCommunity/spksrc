@@ -551,7 +551,32 @@ TC_OVERLAY_RUSTC_DIR := …/syno-qoriq-6.2.4_rust-1.82_gcc-4.9.3
 
 `TC_OVERLAY_<c>_ON` says whether the build uses an overlay; `TC_OVERLAY_<c>`, `_DIR` and `_PATH` (its version, consumer dir and bin dir) are filled wherever the arch ships it, used or not, and `$(call tc,…)` takes a `_PATH` only when `_ON` is `TRUE`. The tree computes none of these names -- it keeps its own in `_OVERLAY_<c>_DIR` and `OVERLAY_<c>_ON` -- so the file, included at parse, never shadows a decision. Its flags are fixed with the overlays it records, though: a run whose switches resolve otherwise -- `OVERLAY_BINUTILS=1` on a work dir built without it -- stops with *tc_vars.mk was generated with the BINUTILS overlay OFF and this run has it ON: run make clean first*. The rule is the same for a work dir a `check` or an `overlay` report created: the optional dependencies resolved there depend on the overlays too.
 
-`make overlay-<arch>-<tcvers>` shows, with this run's switches, what each overlay resolves to -- `ON`/`OFF`, the consumer taken, those the arch ships, what degrades -- and whether the work dir agrees. `make help-<arch>-<tcvers>`, the same as `make help ARCH=<arch> TCVERSION=<tcvers>`, adds it and `check` to the package's help. Every `arch-<arch>-<tcvers>` build prints the same report, then `check`, right after its `[BEGIN]` line, so a log always says what the build started with.
+Every `arch-<arch>-<tcvers>` build starts, right after its `[BEGIN]` line, with three lines: the toolchain, each overlay in use (green when on, grey when off, yellow for a fallback, red when the work dir would stop the build) and the `check` verdict -- so a log always says what the build started with:
+
+```
+===>  synocli-file 88f6281-6.2.4   gcc 4.6.4 · glibc 2.15 · kernel 2.6.32
+===>  overlays   binutils 2.30 · gcc off · rustc 1.82   details: make overlay-88f6281-6.2.4
+===>  check      ✓ OK · ○ 3 optional refused (ms-edit, rnm, xstow)   details: make check-88f6281-6.2.4
+```
+
+`make overlay-<arch>-<tcvers>` gives the details, with this run's switches: each overlay's state, the version used and how it was chosen (the newest shipped unless `OVERLAY_<C>_VERSION` names one), the switch, the versions the arch ships, what degrades, and whether the work dir agrees:
+
+```
+===>  synocli-file · 88f6281-6.2.4 · overlays
+      work dir   work-88f6281-6.2.4    tc_vars.overlay.mk matches this run
+      toolchain  gcc 4.6.4 · glibc 2.15 · kernel 2.6.32
+
+      component  state  used    switch                   shipped for this arch
+      binutils   ON     2.30    OVERLAY_BINUTILS=1       2.30
+                        version: newest shipped (OVERLAY_BINUTILS_VERSION not set)
+      gcc        off    -       OVERLAY_GCC=0            8.5
+      rustc      ON     1.82    OVERLAY_RUSTC=1          built with gcc 4.6.4: 1.82 ◄ used
+                                                         built with gcc 8.5: 1.82 1.98
+                        version: newest built with gcc 4.6.4, the gcc in use (OVERLAY_RUSTC_VERSION not set)
+                        link:    binutils 2.30 overlay (RUSTC_LINK_VIA_BINUTILS_OVERLAY=1)
+```
+
+`make help-<arch>-<tcvers>`, the same as `make help ARCH=<arch> TCVERSION=<tcvers>`, adds it and `check` to the package's help. Colours are on in a terminal and in CI, off with `NO_COLOR` or `SPKSRC_COLOR ?= 0` in `local.mk` (see [local.mk](../reference/makefile-reference.md#localmk-configuration)).
 
 ## Custom From-Source Rust Toolchains
 

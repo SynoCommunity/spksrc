@@ -179,31 +179,28 @@ include ../../mk/spksrc.cross-virtual.mk
 picked:
 
 ```
-===>  libaom-virtual: x64-6.2.4 check: 0 failed, 1 more behind an optional dependency
-       optional
-         cross/libaom-latest        gcc 4.9.3 < 7.5
-       optional in use : cross/libaom-3.8
-       optional unused : cross/libaom-latest
+===>  libaom-virtual · x64-6.2.4 · check: ✓ OK
+      toolchain   gcc 4.9.3 · glibc 2.20 · kernel 3.10.105 · binutils 2.30
+      required    ✓ all met
+      versions    libaom  ✓ libaom-3.8   over libaom-latest (gcc 4.9.3 < 7.5)
 ```
 
 `make check-x64-7.1` -- the first version is supported:
 
 ```
-===>  libaom-virtual: x64-7.1 check: OK
-       optional in use : cross/libaom-latest
-       optional unused : cross/libaom-3.8
+===>  libaom-virtual · x64-7.1 · check: ✓ OK
+      toolchain   gcc 8.5.0 · glibc 2.26 · kernel 4.4.180 · binutils 2.30
+      required    ✓ all met
+      versions    libaom  ✓ libaom-latest   over libaom-3.8
 ```
 
 `make check-x86-5.2` -- neither is: the last one is kept, and refuses the build by name:
 
 ```
-===>  libaom-virtual: x86-5.2 check: 1 failed, 1 more behind an optional dependency
-       required
-         cross/libaom-3.8           gcc 4.7.3 < 4.8
-       optional
-         cross/libaom-latest        gcc 4.7.3 < 7.5
-       optional in use : cross/libaom-3.8
-       optional unused : cross/libaom-latest
+===>  libaom-virtual · x86-5.2 · check: ✗ REFUSED (1 required gate)
+      toolchain   gcc 4.7.3 · glibc 2.17 · kernel 3.2.40 · binutils 2.30 · rustc 1.82.0
+      required    ✗ cross/libaom-3.8           gcc 4.7.3 < 4.8
+      versions    libaom  ✗ libaom-3.8   over libaom-latest (gcc 4.7.3 < 7.5)
 ```
 
 How the framework processes both lists, in a build, a walk and without an `ARCH`:
