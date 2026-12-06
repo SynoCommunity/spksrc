@@ -79,8 +79,17 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	fi ; \
 	$(_gate_optional) ; \
 	$(foreach n,$(sort $(META_NAMESPACES)),\
-	   printf "      %-11s %s%s%s%s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(if $($(n)_DEPENDS),,   $(C_DIM)nothing on this arch$(C_RESET))" ; \
-	   $(call _gate_lines,,$(_mk_ok),$(patsubst cross/%,%,$(sort $($(n)_DEPENDS))))) true
+	   printf "      %-11s %s%s%s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "spk/$($(n)_PACKAGE)" "$(C_RESET)" ; \
+	   out=$$(env -u RUN_ID -u DEP_FLAT_STAMP_DIR -u SPK_LIST_STAMP_DIR -u EXCLUDE_DEPENDS \
+	          $(MAKE) --no-print-directory -s -C $(BASEDIR)/spk/$($(n)_PACKAGE) check-as-meta \
+	          ARCH=$(ARCH) TCVERSION=$(TCVERSION) WORK_DIR=$(BASEDIR)/spk/$($(n)_PACKAGE)/work-$(ARCH)-$(TCVERSION) 2>/dev/null) ; \
+	   if [ -n "$$out" ] ; then echo "$$out" ; else printf "      %-11s   %s%s%s\n" "" "$(C_DIM)" "nothing on this arch" "$(C_RESET)" ; fi ;) true
+
+# A meta spk's own optional section, as another package's check shows it under "from metas".
+.PHONY: check-as-meta
+check-as-meta: SHELL:=/bin/bash
+check-as-meta:
+	@$(_gate_walks) ; $(_gate_optional) -v meta=1
 
 # The goal-shaped form, for symmetry with arch-<arch>-<vers>. Carries the pair in the goal
 # rather than in variables, so the parse it runs under has no ARCH to be refused for.
