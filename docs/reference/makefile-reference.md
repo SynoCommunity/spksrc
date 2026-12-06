@@ -345,6 +345,10 @@ VIDEODRV ?= 0
 # Skip GitHub maintainer API lookups (e.g. offline builds)
 DISABLE_GITHUB_MAINTAINER = 1
 
+# Report colours (build start, make overlay/check/help): on in a terminal or CI.
+# 0 turns them off, as the standard NO_COLOR does; 1 forces them, into logs too.
+SPKSRC_COLOR ?= 0
+
 # Proxy settings (the downloader uses wget, which honours these standard
 # environment variables)
 export http_proxy = http://proxy:3128
