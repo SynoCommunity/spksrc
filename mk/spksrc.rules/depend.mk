@@ -8,10 +8,10 @@
 # The verdict is the one `make check` gives: `dependency-unsupported` run in the
 # dependency, its required tree included, empty when every gate is met. One sub-make per
 # candidate, run in parallel once per WORK_DIR and kept in $(_ODEP_CACHE); every later
-# parse into that WORK_DIR includes the file instead. Each walk runs in the dependency's
-# own work-<arch>-<vers> -- the depth env-default.mk expects of a WORK_DIR to find the
-# toolchain -- and with its own stamp directory: inherited from a parent make, one shared
-# stamp directory would let a walk skip what another visited, and hide its gates.
+# parse into that WORK_DIR includes the file instead. Each walk runs in this WORK_DIR, as
+# the pre-check walk does, so it reads the root's tc_vars.mk rather than writing one per
+# candidate. Its own stamp directory, but the run's DEP_WALK_MEMO: every walk of the run
+# replays a node another walk already answered, its whole subtree included.
 #
 # A dependency walk computes verdicts only for required alternatives (a|b with no switch,
 # a virtual package): the tree it walks must hold the one that is picked. Optional ones it
@@ -24,6 +24,17 @@
 # outcome takes the place its call left in DEPENDS and CONFIGURE_ARGS, so the order is the
 # order of the Makefile.
 ###############################################################################
+
+# DEP_WALK_MEMO: where dependency-tree.mk keeps what each node of a walk printed, for the
+# walks of THIS parse -- the probes below, the pre-check walk, and the walks under them, each
+# handed it explicitly. Not exported: a later make (stage2, a dependency's build, spk-meta's
+# dependency-list once the meta is built) walks a tree that builds have changed, and starts
+# its own. Created on first use, in WORK_DIR; older ones are pruned then.
+ifndef DEP_WALK_MEMO
+ifneq ($(and $(ARCH),$(TCVERSION)),)
+DEP_WALK_MEMO := $(WORK_DIR)/.walk-$(shell echo $$$$-$$(date +%s%N))
+endif
+endif
 
 ifneq ($(strip $(_ODEP_LIST)),)
 ifneq ($(and $(ARCH),$(TCVERSION)),)
@@ -43,9 +54,9 @@ ifneq ($(_ODEP_MISSING),)
 _ODEP_NEW := $(shell mkdir -p $(WORK_DIR) && \
     printf '%s\n' $(_ODEP_MISSING) | xargs -P $$(nproc) -I{} sh -c ' \
       v=_ODEP_OK_$$(echo {} | sed "s|/|__|g") ; \
-      out=$$(env -u RUN_ID -u DEP_FLAT_STAMP_DIR -u SPK_LIST_STAMP_DIR DEPENDENCY_WALK=1 \
+      out=$$(env -u RUN_ID -u DEP_FLAT_STAMP_DIR -u SPK_LIST_STAMP_DIR -u DEP_WALK_PATH DEPENDENCY_WALK=1 DEP_WALK_MEMO=$(DEP_WALK_MEMO) \
                  $(MAKE) -s --no-print-directory -C $(BASEDIR)/{} dependency-unsupported \
-                 ARCH=$(ARCH) TCVERSION=$(TCVERSION) WORK_DIR=$(BASEDIR)/{}/work-$(ARCH)-$(TCVERSION) 2>/dev/null \
+                 ARCH=$(ARCH) TCVERSION=$(TCVERSION) WORK_DIR=$(WORK_DIR) 2>/dev/null \
              | grep -E "^(cross|driver|spk|diyspk|native|python|kernel)/") ; \
       if [ -z "$$out" ] ; then echo "$$v~:=~1" ; else echo "$$v~:=~0" ; fi' | sort)
 $(foreach l,$(_ODEP_NEW),$(eval $(subst ~, ,$(l))))
