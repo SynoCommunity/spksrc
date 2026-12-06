@@ -10,12 +10,33 @@ Continuation of upstream PRs:
 This is now maintained as a single consolidated patch (100-transcoding-2117.patch)
 generated from the local working branch rather than from the upstream PR .patch files.
 
-Package base: master 15068a978 (Nov 15th 2026).  100 is the diff
-88b1293e6..dbffe9fb3 -- uknunknown's dev_transcoding_2026 head.  He rebases
-now, but on his own schedule: 88b1293e6 is one commit behind this base, and
-that commit touches only src/parsers/message.c, which this patch does not,
-so the diff applies to the tarball unchanged (earlier heads needed one: f4a501933 as 8dad33a74, d68b98abb on
-547f8bfae, 601ba8246 on 13cd6820b, 400658886 on 5ce3ff63c).  Regenerate
+Package base: master 80f4b3a4f (Dec 3rd 2026).  100 is uknunknown's
+dev_transcoding_2026 head, 7e63fddfa (one commit on 19548e2d4), rebased onto
+this base as c453086a2 -- a local branch, rb-2117-80f4b3a4f; nothing is pushed to
+his.  7e63fddfa is 264945687 without the Fedora --ffmpeg=7 pin in the CI.
+src/plumbing/tsfix.c conflicts: master's 249864fcf and 1b8826058 (chewitt's
+DTS normalisation across the 33 bit wrap) rework the code his commit
+reindents and documents.  The package takes master's tsfix.c and leaves out
+his changes to it: the reworded log messages and the reindentation, the
+recover_pts() fix, which is tvheadend#2491 on its own, and his removal of
+master's AIT handling (1aca6a8d9, "the AIT comes with large time gaps too"),
+which looks like the leftover of an earlier rebase and which 264945687
+carried too.  The rest of his change is the same, file by file.
+Before: 264945687 was one commit on 19548e2d4, the patch his commit as it is.  It is his own rebase of 8c10d5cf9, which we had
+rebased the same way (4a6090b7a, the same tree).  8c10d5cf9 adds
+to f56c3c304 globalheaders' shorter waits outside transcoding (and the
+transcode flag globalheaders_create() now takes) and changes in tsfix.c and
+profile.c.
+His branch now sits on a master recent enough to carry 0c42643d0 and the rpm
+CI build moved into support/ci-rpm-build.sh, and resolves both himself, so the
+rebase is clean: his commit's change is the same, file by file, as on his
+branch.  It carries what was our patch 104.
+f56c3c304 was his commit as it is on d9c2c884d, and is 73ef0453a rebased by him, its change the same file by file; 73ef0453a
+was 0ed95cb1a on c9e4baba5 and 47dc0a174 on 06e7cd76b.
+Earlier heads needed more: d0cb51f50 as 8b210bfb7 on 083bf459a, its codec.c
+conflicts taking master's side and his --ffmpeg=7 for Fedora 37-43 carried
+into support/ci-rpm-build.sh; dbffe9fb3 as de447370a on 083bf459a and as 248e3bf99 on 2ad574993, f4a501933 as 8dad33a74, d68b98abb on 547f8bfae,
+601ba8246 on 13cd6820b, 400658886 on 5ce3ff63c.  Regenerate
 whenever his head moves, and note that he force-pushes -- a plain
 `git fetch` is then rejected as non-fast-forward, so fetch with +refs or -f.
 
@@ -59,6 +80,11 @@ generated from its own commit on a local branch over his:
        config_migrate_v26 to rewrite the stored zeros, and drops the two aac
        profiles the native encoder cannot open.  Full analysis in the patch
        header; offered to uknunknown for #2117, drop it once it is upstream.
+
+  104  (gone) gave the encoded stream the frame duration of its encoder, so
+       that field-rate deinterlacing was announced at the rate it had;
+       uknunknown took it into d0cb51f50 (now 73ef0453a), so it arrives
+       with 100.
 
 (the numbers below are the older, now dropped, set)
 
