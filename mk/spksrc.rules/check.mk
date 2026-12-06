@@ -47,12 +47,13 @@ _gate_opt_mine = $(strip $(filter-out $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPEND
 _gate_metas    = $(foreach n,$(sort $(META_NAMESPACES)),$($(n)_PACKAGE))
 _gate_meta_of  = $(or $(patsubst cross/%,%,$(sort $($(1)_DEPENDS))),nothing on this arch)
 
-# A mark before each dependency: obtained, blocking, optional not obtained. $(call
-# _gate_marked,<mark>,<names>) spaces them two apart.
+# A mark before each dependency: obtained, blocking, optional not obtained.
 _mk_ok       = $(C_GREEN)✓$(C_RESET)
 _mk_bad      = $(C_RED)✗$(C_RESET)
 _mk_opt      = $(C_ORANGE)○$(C_RESET)
-_gate_marked = $(strip $(foreach p,$(2),$(1) $(p) ))
+# One dependency per line, its mark before it: $(call _gate_lines,<label>,<mark>,<names>,<note>),
+# the label on the first line only, the note after each name.
+_gate_lines  = $(foreach p,$(3),printf "      %-11s %s %s%s\n" "$(if $(filter $(p),$(firstword $(3))),$(1))" "$(2)" "$(p)" "$(if $(4),   $(C_DIM)$(4)$(C_RESET))" ;)
 
 # Every capability gate in the dependency tree that this arch fails, or nothing when it
 # builds. Pure diagnostic: reads the declared floors across the tree, extracts no toolchain.
@@ -72,16 +73,16 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	else \
 	   printf "      %-11s %s all met\n" "required" "$(_mk_ok)" ; \
 	fi ; \
-	$(if $(_gate_opt_mine),\
-	   printf "      %-11s %-10s %s\n" "optional" "in use" "$(or $(call _gate_marked,$(_mk_ok),$(_gate_opt_used)),-)" ; \
-	   $(if $(_gate_refused),printf "      %-11s %-10s %s\n" "" "refused" "$(call _gate_marked,$(_mk_opt),$(_gate_refused))" ;) \
-	   $(if $(_gate_unpicked),printf "      %-11s %-10s %s%s%s\n" "" "not picked" "$(C_DIM)" "$(_gate_unpicked)   (another alternative is)" "$(C_RESET)" ;)) \
+	$(call _gate_lines,optional,$(_mk_ok),$(_gate_opt_used)) \
+	$(call _gate_lines,$(if $(_gate_opt_used),,optional),$(_mk_opt),$(_gate_refused)) \
+	$(call _gate_lines,$(if $(_gate_opt_used)$(_gate_refused),,optional), ,$(_gate_unpicked),(not picked: another alternative is)) \
 	if [ $$nopt -gt 0 ] ; then \
-	   printf "      %-11s %s%s%s\n" "$(if $(_gate_opt_mine),,optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
+	   printf "      %-11s %s%s%s\n" "$(if $(_gate_opt_used)$(_gate_refused)$(_gate_unpicked),,optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
 	   echo "$$opt" | { lbl= ; $(call _gate_fmt,$(_mk_opt) ) ; } ; \
 	fi ; \
 	$(foreach n,$(sort $(META_NAMESPACES)),\
-	   printf "      %-11s %s%-20s%s %s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(if $($(n)_DEPENDS),$(call _gate_marked,$(_mk_ok),$(patsubst cross/%,%,$(sort $($(n)_DEPENDS)))),$(C_DIM)nothing on this arch$(C_RESET))" ;) true
+	   printf "      %-11s %s%s%s%s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(if $($(n)_DEPENDS),,   $(C_DIM)nothing on this arch$(C_RESET))" ; \
+	   $(call _gate_lines,,$(_mk_ok),$(patsubst cross/%,%,$(sort $($(n)_DEPENDS))))) true
 
 # The goal-shaped form, for symmetry with arch-<arch>-<vers>. Carries the pair in the goal
 # rather than in variables, so the parse it runs under has no ARCH to be refused for.
