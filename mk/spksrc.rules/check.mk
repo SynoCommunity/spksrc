@@ -47,7 +47,8 @@ _gate_opt_used = $(patsubst cross/%,%,$(sort $(filter $(OPTIONAL_DEPENDS),$(DEPE
 _gate_opt_left = $(sort $(filter-out $(DEPENDS) $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS)))
 # Why one is left out, from depend.mk's verdict (_ODEP_OK_<pkg>): its tree refuses the arch
 # (0), another alternative was taken (1), or no verdict -- an entry for other archs, such as
-# the superset a list declares for arch-less discovery.
+# the superset a list declares for arch-less discovery. One the tree builds anyway, as
+# another package's dependency, is not left out and goes unmentioned.
 _gate_left_by  = $(patsubst cross/%,%,$(foreach p,$(_gate_opt_left),$(if $(filter $(1),$(if $(filter undefined,$(origin _ODEP_OK_$(subst /,__,$(p)))),n,$(_ODEP_OK_$(subst /,__,$(p))))),$(p))))
 _gate_refused  = $(call _gate_left_by,0)
 _gate_unpicked = $(call _gate_left_by,1)
@@ -78,11 +79,10 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	   printf "      %-11s %-10s %s\n" "optional" "in use" "$(or $(_gate_opt_used),-)" ; \
 	   $(if $(_gate_refused),printf "      %-11s %-10s %s%s%s\n" "" "refused" "$(C_YELLOW)" "$(_gate_refused)" "$(C_RESET)" ;) \
 	   $(if $(_gate_unpicked),printf "      %-11s %-10s %s%s%s\n" "" "not picked" "$(C_DIM)" "$(_gate_unpicked)   (another alternative is)" "$(C_RESET)" ;) \
-	   pulled= ; absent= ; \
+	   absent= ; \
 	   for p in $(_gate_nothere) ; do \
-	      case "$$tree" in (*" cross/$$p "*) pulled="$$pulled $$p" ;; (*) absent="$$absent $$p" ;; esac ; \
+	      case "$$tree" in (*" cross/$$p "*) ;; (*) absent="$$absent $$p" ;; esac ; \
 	   done ; \
-	   [ -z "$$pulled" ] || printf "      %-11s %-10s %s%s%s\n" "" "pulled in" "$(C_DIM)" "$${pulled# }   (by another dependency)" "$(C_RESET)" ; \
 	   [ -z "$$absent" ] || printf "      %-11s %-10s %s%s%s\n" "" "not here" "$(C_DIM)" "$${absent# }   (declared for other archs)" "$(C_RESET)" ;) \
 	$(foreach n,$(sort $(META_NAMESPACES)),\
 	   printf "      %-11s %s%-20s%s %s%s%s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(C_DIM)" "$(call _gate_meta_of,$(n))" "$(C_RESET)" ;) \
