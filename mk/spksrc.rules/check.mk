@@ -15,19 +15,14 @@ _gate_walk = DEPENDENCY_WALK=1 $(MAKE) --no-print-directory -s dependency-unsupp
 # Required is the walk an arch context already defines -- read raw, so the same walk gives
 # the tree it went through (TYPE dep lines) beside the verdicts. Optional is what a second
 # walk adds when OPTIONAL_DEPENDS are followed too. A set difference, not a label carried
-# down the walk: a package under both a required and an optional parent is required. A
-# bare "unsupported arch" below an optional dependency -- an arch list, often a whole branch
-# meant for other archs -- is counted rather than listed.
+# down the walk: a package under both a required and an optional parent is required.
 _gate_walks = raw=$$(DEPENDENCY_WALK=1 REPORT_UNSUPPORTED=1 $(MAKE) --no-print-directory -s dependency-flat-raw \
 	                 ARCH=$(ARCH) TCVERSION=$(TCVERSION) 2>/dev/null) ; \
 	req=$$(echo "$$raw" | sed -n 's/^UNSUPPORTED //p' | grep -E '^(cross|driver|spk|diyspk|native|python|kernel)/' | sort -u) ; \
 	tree=" $$(echo "$$raw" | awk '$$1 ~ /DEPENDS$$/ { print $$2 }' | sort -u | tr '\n' ' ') " ; \
 	all=$$(WALK_OPTIONAL_DEPENDS=1 $(_gate_walk)) ; \
 	opt=$$(comm -13 <(echo "$$req") <(echo "$$all")) ; \
-	nreq=$$(echo "$$req" | grep -c .) ; \
-	noarch=$$(echo "$$opt" | awk '{ p = $$1 ; $$1 = "" } substr($$0, 2) == "unsupported arch"' | grep -c .) ; \
-	opt=$$(echo "$$opt" | awk '{ l = $$0 ; p = $$1 ; $$1 = "" } substr($$0, 2) != "unsupported arch" { print l }') ; \
-	nopt=$$(echo "$$opt" | grep -c .)
+	nreq=$$(echo "$$req" | grep -c .) ; nopt=$$(echo "$$opt" | grep -c .)
 
 # Package in a column of its own, reason after it, the runtime-floor remark shortened and dimmed.
 # $(1) the mark before each package; the shell's lbl names the first row.
@@ -84,13 +79,12 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	      case "$$tree" in (*" cross/$$p "*) ;; (*) absent="$$absent $$p" ;; esac ; \
 	   done ; \
 	   [ -z "$$absent" ] || printf "      %-11s %-10s %s%s%s\n" "" "not here" "$(C_DIM)" "$${absent# }   (declared for other archs)" "$(C_RESET)" ;) \
-	$(foreach n,$(sort $(META_NAMESPACES)),\
-	   printf "      %-11s %s%-20s%s %s%s%s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(C_DIM)" "$(call _gate_meta_of,$(n))" "$(C_RESET)" ;) \
 	if [ $$nopt -gt 0 ] ; then \
-	   printf "      %-11s %s%s%s\n" "$(if $(_gate_opt_mine)$(META_NAMESPACES),,optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
+	   printf "      %-11s %s%s%s\n" "$(if $(_gate_opt_mine),,optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
 	   echo "$$opt" | { lbl= ; $(call _gate_fmt,) ; } ; \
 	fi ; \
-	[ $$noarch -eq 0 ] || printf "      %-11s %s%s%s\n" "" "$(C_DIM)" "and $$noarch below them not built for this arch at all (unsupported arch)" "$(C_RESET)"
+	$(foreach n,$(sort $(META_NAMESPACES)),\
+	   printf "      %-11s %s%-20s%s %s%s%s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(C_DIM)" "$(call _gate_meta_of,$(n))" "$(C_RESET)" ;) true
 
 # The goal-shaped form, for symmetry with arch-<arch>-<vers>. Carries the pair in the goal
 # rather than in variables, so the parse it runs under has no ARCH to be refused for.

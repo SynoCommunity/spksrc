@@ -460,8 +460,7 @@ archs (a list's superset for arch-less discovery) and not in the tree at all -- 
 tree builds anyway, as another package's dependency, goes unmentioned. What a meta spk adds there is listed as
 `from metas`, with what the meta provides on this arch. The gates below are what an
 `OPTIONAL_DEPENDS` branch would demand -- worth knowing before turning it on, and never a
-reason to refuse the build; a bare `unsupported arch` there, an arch list, is counted
-rather than listed. A **runtime floor** (glibc, kernel) is one no
+reason to refuse the build. `from metas` comes last, apart from them. A **runtime floor** (glibc, kernel) is one no
 toolchain can lift. A package under both a required and an optional parent counts as
 required.
 
