@@ -44,7 +44,9 @@ _TC_CAP_MK := $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile
 # kernel one, for instance, for an API that appeared in a given release).
 # Read as "KEY=value" words in one pass and split here, rather than one sed apiece
 # over the same file, on every parse the framework goes through.
-_TC_CAP_DECL := $(shell sed -n 's/^\(TC_GCC\|TC_GLIBC\|TC_KERNEL\|TC_BINUTILS\) *= *\(.*\)/\1=\2/p' $(_TC_CAP_MK) 2>/dev/null)
+_tc_cap_read = $(shell sed -n 's/^\(TC_GCC\|TC_GLIBC\|TC_KERNEL\|TC_BINUTILS\) *= *\(.*\)/\1=\2/p' $(1) 2>/dev/null)
+_tc_cap_key  = _TCCAP_$(subst /,_,$(1))
+_TC_CAP_DECL := $(if $(filter undefined,$(origin $(call _tc_cap_key,$(_TC_CAP_MK)))),$(eval $(call _tc_cap_key,$(_TC_CAP_MK)) := $$(call _tc_cap_read,$(_TC_CAP_MK))))$($(call _tc_cap_key,$(_TC_CAP_MK)))
 _tc_cap_of    = $(patsubst $(1)=%,%,$(filter $(1)=%,$(_TC_CAP_DECL)))
 TC_GCC      := $(call _tc_cap_of,TC_GCC)
 TC_GLIBC    := $(call _tc_cap_of,TC_GLIBC)
