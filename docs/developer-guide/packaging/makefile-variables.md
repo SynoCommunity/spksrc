@@ -441,18 +441,20 @@ levels down is visible without starting a build:
 
 ```
 $ make check-88f6281-6.2.4
-===>  ntopng · 88f6281-6.2.4 · check: REFUSED (2 required gates)
+===>  ntopng · 88f6281-6.2.4 · check: ✗ REFUSED (2 required gates)
       toolchain   gcc 4.6.4 · glibc 2.15 · kernel 2.6.32 · binutils 2.30 · rustc 1.82.0
       required    ✗ cross/harfbuzz             gcc 4.6.4 < 4.8
                   ✗ cross/ntopng               glibc 2.15 < 2.25 (runtime floor), gcc 4.6.4 < 7
       optional    gates below the optional dependencies:
-                  cross/cairo-latest         gcc 4.6.4 < 4.8
-                  cross/gnutls-latest        gcc 4.6.4 < 4.9
+                  ○ cross/cairo-latest         gcc 4.6.4 < 4.8
+                  ○ cross/gnutls-latest        gcc 4.6.4 < 4.9
                   ...
 ```
 
 `make ARCH=88f6281 TCVERSION=6.2.4 check` is the same with the pair in variables, and a clear
-architecture answers `check: OK`. **toolchain** is what the floors were compared against.
+architecture answers `check: ✓ OK`. Each dependency carries a mark: ✓ obtained, ✗ a gate that
+blocks the build, ○ an optional one not obtained. **toolchain** is what the floors were
+compared against.
 **required** is what the build actually needs. Under **optional** are the package's own
 `OPTIONAL_DEPENDS` as this arch resolved them: `in use`; `refused`, whose tree fails here;
 `not picked`, supported but another alternative taken; `not here`, declared for other

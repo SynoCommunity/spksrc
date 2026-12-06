@@ -556,7 +556,7 @@ Every `arch-<arch>-<tcvers>` build starts, right after its `[BEGIN]` line, with 
 ```
 ===>  synocli-file 88f6281-6.2.4   gcc 4.6.4 · glibc 2.15 · kernel 2.6.32
 ===>  overlays   binutils 2.30 · gcc off · rustc 1.82   details: make overlay-88f6281-6.2.4
-===>  check      OK · 3 optional refused (ms-edit, rnm, xstow)   details: make check-88f6281-6.2.4
+===>  check      ✓ OK · ○ 3 optional refused (ms-edit, rnm, xstow)   details: make check-88f6281-6.2.4
 ```
 
 `make overlay-<arch>-<tcvers>` gives the details, with this run's switches: each overlay's state, the version used and how it was chosen (the newest shipped unless `OVERLAY_<C>_VERSION` names one), the switch, the versions the arch ships, what degrades, and whether the work dir agrees:
