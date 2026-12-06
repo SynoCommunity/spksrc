@@ -126,6 +126,21 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 6th 2026 — A build starts with three lines; make overlay and check explain"
+
+    - **What:** an arch build starts with the toolchain, the overlays in use and the `check`
+      verdict, one line each, instead of both full reports. `make overlay-<arch>` names its
+      columns and says how each version was chosen (the newest shipped unless
+      `OVERLAY_<C>_VERSION` names one) where it printed `default`; `make check-<arch>` gives
+      the verdict, the toolchain the floors were compared against, required gates and the
+      optional dependencies (`in use`, `left out`, the gates below them). Both run for a
+      refused arch too. Colours from one palette in `logs.mk` (`C_BOLD`, `C_RED`, ...),
+      which `make help` uses as well: on in a terminal or CI, off with `NO_COLOR` or
+      `SPKSRC_COLOR=0`.
+    - **Why:** fifteen lines at every build start to say the overlays are on, and a
+      `default` that never said what it defaulted to.
+    - **PR:** _pending_
+
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
     - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships
