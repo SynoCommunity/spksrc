@@ -12,14 +12,10 @@ _gate_walk = DEPENDENCY_WALK=1 $(MAKE) --no-print-directory -s dependency-unsupp
                  ARCH=$(ARCH) TCVERSION=$(TCVERSION) 2>/dev/null \
                  | grep -E '^(cross|driver|spk|diyspk|native|python|kernel)/'
 
-# Required is the walk an arch context already defines -- read raw, so the same walk gives
-# the tree it went through (TYPE dep lines) beside the verdicts. Optional is what a second
-# walk adds when OPTIONAL_DEPENDS are followed too. A set difference, not a label carried
-# down the walk: a package under both a required and an optional parent is required.
-_gate_walks = raw=$$(DEPENDENCY_WALK=1 REPORT_UNSUPPORTED=1 $(MAKE) --no-print-directory -s dependency-flat-raw \
-	                 ARCH=$(ARCH) TCVERSION=$(TCVERSION) 2>/dev/null) ; \
-	req=$$(echo "$$raw" | sed -n 's/^UNSUPPORTED //p' | grep -E '^(cross|driver|spk|diyspk|native|python|kernel)/' | sort -u) ; \
-	tree=" $$(echo "$$raw" | awk '$$1 ~ /DEPENDS$$/ { print $$2 }' | sort -u | tr '\n' ' ') " ; \
+# Required is the walk an arch context already defines; optional is what a second walk adds
+# when OPTIONAL_DEPENDS are followed too. A set difference, not a label carried down the
+# walk: a package under both a required and an optional parent is required.
+_gate_walks = req=$$($(_gate_walk)) ; \
 	all=$$(WALK_OPTIONAL_DEPENDS=1 $(_gate_walk)) ; \
 	opt=$$(comm -13 <(echo "$$req") <(echo "$$all")) ; \
 	nreq=$$(echo "$$req" | grep -c .) ; nopt=$$(echo "$$opt" | grep -c .)
@@ -41,13 +37,12 @@ _gate_toolchain = gcc $(TC_GCC)$(if $(_OVERLAY_GCC_ON),$(if $(TC_GCC_VENDOR), (o
 _gate_opt_used = $(patsubst cross/%,%,$(sort $(filter $(OPTIONAL_DEPENDS),$(DEPENDS))))
 _gate_opt_left = $(sort $(filter-out $(DEPENDS) $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS)))
 # Why one is left out, from depend.mk's verdict (_ODEP_OK_<pkg>): its tree refuses the arch
-# (0), another alternative was taken (1), or no verdict -- an entry for other archs, such as
-# the superset a list declares for arch-less discovery. One the tree builds anyway, as
-# another package's dependency, is not left out and goes unmentioned.
-_gate_left_by  = $(patsubst cross/%,%,$(foreach p,$(_gate_opt_left),$(if $(filter $(1),$(if $(filter undefined,$(origin _ODEP_OK_$(subst /,__,$(p)))),n,$(_ODEP_OK_$(subst /,__,$(p))))),$(p))))
+# (0), or another alternative was taken (1). One with no verdict -- an entry for other archs,
+# such as the superset a list declares for arch-less discovery -- goes unmentioned: the gates
+# below say what the arch does not build.
+_gate_left_by  = $(patsubst cross/%,%,$(foreach p,$(_gate_opt_left),$(if $(filter $(1),$(_ODEP_OK_$(subst /,__,$(p)))),$(p))))
 _gate_refused  = $(call _gate_left_by,0)
 _gate_unpicked = $(call _gate_left_by,1)
-_gate_nothere  = $(call _gate_left_by,n)
 _gate_opt_mine = $(strip $(filter-out $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS)))
 _gate_metas    = $(foreach n,$(sort $(META_NAMESPACES)),$($(n)_PACKAGE))
 _gate_meta_of  = $(or $(patsubst cross/%,%,$(sort $($(1)_DEPENDS))),nothing on this arch)
@@ -80,12 +75,7 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	$(if $(_gate_opt_mine),\
 	   printf "      %-11s %-10s %s\n" "optional" "in use" "$(or $(call _gate_marked,$(_mk_ok),$(_gate_opt_used)),-)" ; \
 	   $(if $(_gate_refused),printf "      %-11s %-10s %s\n" "" "refused" "$(call _gate_marked,$(_mk_opt),$(_gate_refused))" ;) \
-	   $(if $(_gate_unpicked),printf "      %-11s %-10s %s%s%s\n" "" "not picked" "$(C_DIM)" "$(_gate_unpicked)   (another alternative is)" "$(C_RESET)" ;) \
-	   absent= ; \
-	   for p in $(_gate_nothere) ; do \
-	      case "$$tree" in (*" cross/$$p "*) ;; (*) absent="$$absent $$p" ;; esac ; \
-	   done ; \
-	   [ -z "$$absent" ] || printf "      %-11s %-10s %s%s%s\n" "" "not here" "$(C_DIM)" "$${absent# }   (declared for other archs)" "$(C_RESET)" ;) \
+	   $(if $(_gate_unpicked),printf "      %-11s %-10s %s%s%s\n" "" "not picked" "$(C_DIM)" "$(_gate_unpicked)   (another alternative is)" "$(C_RESET)" ;)) \
 	if [ $$nopt -gt 0 ] ; then \
 	   printf "      %-11s %s%s%s\n" "$(if $(_gate_opt_mine),,optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
 	   echo "$$opt" | { lbl= ; $(call _gate_fmt,$(_mk_opt) ) ; } ; \
