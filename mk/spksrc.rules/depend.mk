@@ -25,14 +25,14 @@
 # order of the Makefile.
 ###############################################################################
 
-# DEP_WALK_MEMO: one directory per run and WORK_DIR, where dependency-tree.mk keeps what
-# each node of a walk printed. Exported, so the probes below, the pre-check walk and the
-# walks under them all share it; older runs' directories are pruned after a day.
+# DEP_WALK_MEMO: where dependency-tree.mk keeps what each node of a walk printed, for the
+# walks of THIS parse -- the probes below, the pre-check walk, and the walks under them, each
+# handed it explicitly. Not exported: a later make (stage2, a dependency's build, spk-meta's
+# dependency-list once the meta is built) walks a tree that builds have changed, and starts
+# its own. Created on first use, in WORK_DIR; older ones are pruned then.
 ifndef DEP_WALK_MEMO
 ifneq ($(and $(ARCH),$(TCVERSION)),)
-DEP_WALK_MEMO := $(WORK_DIR)/.walk-$(shell date +%s)-$(shell echo $$$$)
-$(shell find $(WORK_DIR) -maxdepth 1 -name '.walk-*' -mmin +1440 -exec rm -rf {} + 2>/dev/null)
-export DEP_WALK_MEMO
+DEP_WALK_MEMO := $(WORK_DIR)/.walk-$(shell echo $$$$-$$(date +%s%N))
 endif
 endif
 
