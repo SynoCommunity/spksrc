@@ -25,34 +25,17 @@ _gate_walks = raw=$$(DEPENDENCY_WALK=1 $(MAKE) --no-print-directory -s dependenc
 	         ARCH=$(ARCH) TCVERSION=$(TCVERSION) $(if $(strip $(META_OPTIONAL_DEPENDS)),EXCLUDE_DEPENDS="$(strip $(META_OPTIONAL_DEPENDS))") 2>/dev/null \
 	       | grep -E '^(cross|driver|spk|diyspk|native|python|kernel)/') ; \
 	opt=$$(comm -13 <(echo "$$req") <(echo "$$all")) ; \
-	nreq=$$(echo "$$req" | grep -c .) ; nopt=$$(echo "$$opt" | grep -c .)
+	nreq=$$(echo "$$req" | grep -c .)
 
 # The meta spks a package builds first: their own lists are what "from metas" shows.
 _gate_meta_spks = $(foreach n,$(META_NAMESPACES),spk/$($(n)_PACKAGE))
 
-# The required alternatives (virtual packages), one line each: the version picked -- ✗ when
-# it is a required gate itself, no alternative being left -- and those passed over.
-_gate_versions = awk '$$5 == "req" { v = $$2 ; sub(/^[a-z]+\//, "", v) ; d = $$3 ; sub(/^cross\//, "", d) ; \
-	   if ($$4 == "used") pick[v] = d ; else over[v] = over[v] (over[v] ? ", " : "") d } \
-	 END { for (v in pick) printf "%s\t%s\t%s\n", v, pick[v], over[v] }' | sort \
-	| awk -F '\t' -v ok='$(_mk_ok)' -v bad='$(_mk_bad)' -v gates=" $$(echo $$req | tr ' ' '\n' | grep '/') " \
-	         -v dim='$(C_DIM)' -v rst='$(C_RESET)' \
-	'{ gsub(/\n/, " ", gates) ; m = (index(gates " ", " cross/" $$2 " ") ? bad : ok) ; \
-	   printf "      %-11s %-16s %s %-22s%s\n", (NR == 1 ? "versions" : ""), $$1, m, $$2, ($$3 ? " " dim "over " $$3 rst : "") }'
-
-# What each package's optional dependencies came to, one per line: the package's own under
-# "optional", every other package's under its name; ✓ used, ○ refused, unmarked when another
-# alternative was picked. Required alternatives go to "versions", meta spks to "from metas".
-_gate_optl = awk '$$5 == "opt"' | grep -v -E ' ($(subst $(space),|,$(strip $(_gate_meta_spks) _none_))) ' \
-	| awk -v root='$(_SPKSRC_TREE)/$(notdir $(CURDIR))' '{ d = $$3 ; sub(/^cross\//, "", d) ; \
-	   printf "%s\t%d\t%s\t%s\t%s\n", ($$2 == root ? "0" : "1" $$2), ($$4 == "used" ? 1 : ($$4 == "refused" ? 2 : 3)), $$2, d, $$4 }' \
-	| sort | awk -F '\t' -v root='$(_SPKSRC_TREE)/$(notdir $(CURDIR))' -v ok='$(_mk_ok)' -v op='$(_mk_opt)' \
-	         -v dim='$(C_DIM)' -v cy='$(C_CYAN)' -v rst='$(C_RESET)' \
-	'{ if ($$3 != cur) { cur = $$3 ; ind = "" ; \
-	      if ($$3 != root) { printf "      %-11s %s%s%s\n", (n++ ? "" : "optional"), cy, $$3, rst ; ind = "  " } } \
-	   m = ($$5 == "used" ? ok : ($$5 == "refused" ? op : " ")) ; \
-	   note = ($$5 == "unpicked" ? "   " dim "(not picked: another alternative is)" rst : "") ; \
-	   printf "      %-11s %s%s %s%s\n", (n++ ? "" : "optional"), ind, m, $$4, note }'
+# The optional and versions sections (check-optional.awk): what each package's optional
+# dependencies came to, the required alternatives picked, every gate beside what it explains.
+_gate_optional = { echo "$$optl" ; echo "$$opt" | sed 's/^/GATE /' ; echo "$$req" | sed 's/^/REQ /' ; } \
+	| awk -f $(BASEDIR)/mk/spksrc.rules/check-optional.awk -v root='$(_SPKSRC_TREE)/$(notdir $(CURDIR))' \
+	      -v metas='$(_gate_meta_spks)' -v ok='$(_mk_ok)' -v bad='$(_mk_bad)' -v op='$(_mk_opt)' \
+	      -v dim='$(C_DIM)' -v cy='$(C_CYAN)' -v rst='$(C_RESET)'
 
 # Package in a column of its own, reason after it, the runtime-floor remark shortened and dimmed.
 # $(1) the mark before each package; the shell's lbl names the first row.
@@ -94,13 +77,7 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	else \
 	   printf "      %-11s %s all met\n" "required" "$(_mk_ok)" ; \
 	fi ; \
-	optout=$$(echo "$$optl" | $(_gate_optl)) ; \
-	[ -z "$$optout" ] || echo "$$optout" ; \
-	if [ $$nopt -gt 0 ] ; then \
-	   printf "      %-11s %s%s%s\n" "$$([ -n "$$optout" ] || echo optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
-	   echo "$$opt" | { lbl= ; $(call _gate_fmt,$(_mk_opt) ) ; } ; \
-	fi ; \
-	echo "$$optl" | $(_gate_versions) ; \
+	$(_gate_optional) ; \
 	$(foreach n,$(sort $(META_NAMESPACES)),\
 	   printf "      %-11s %s%s%s%s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(if $($(n)_DEPENDS),,   $(C_DIM)nothing on this arch$(C_RESET))" ; \
 	   $(call _gate_lines,,$(_mk_ok),$(patsubst cross/%,%,$(sort $($(n)_DEPENDS))))) true
