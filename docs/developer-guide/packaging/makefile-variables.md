@@ -210,7 +210,7 @@ which runs exactly there -- a dependency named only under a condition, and not i
 built only when it also reached `DEPENDS`. `WALK_OPTIONAL_DEPENDS=1` makes a walk follow it
 anyway, for reporting -- the **optional** section of `make check` -- and changes nothing
 about what gets built. `make check` also says which of the package's own optional
-dependencies this arch ended up with (`optional`: `in use`, `refused`, `not picked`, `not here`).
+dependencies this arch ended up with (`optional`: `in use`, `refused`, `not picked`).
 
 **Capability gates.** The pre-check walks the required tree (`DEPENDS`, recursively) and
 refuses the arch if any package in it fails a floor (`MIN_GCC_VERSION`,
@@ -457,9 +457,9 @@ blocks the build, ○ an optional one not obtained. **toolchain** is what the fl
 compared against.
 **required** is what the build actually needs. Under **optional** are the package's own
 `OPTIONAL_DEPENDS` as this arch resolved them: `in use`; `refused`, whose tree fails here;
-`not picked`, supported but another alternative taken; `not here`, declared for other
-archs (a list's superset for arch-less discovery) and not in the tree at all -- one the
-tree builds anyway, as another package's dependency, goes unmentioned. What a meta spk adds there is listed as
+`not picked`, supported but another alternative taken. An entry declared for other archs
+(a list's superset for arch-less discovery) is not listed: the gates below say what this
+arch does not build. What a meta spk adds there is listed as
 `from metas`, with what the meta provides on this arch. The gates below are what an
 `OPTIONAL_DEPENDS` branch would demand -- worth knowing before turning it on, and never a
 reason to refuse the build. `from metas` comes last, apart from them. A **runtime floor** (glibc, kernel) is one no
