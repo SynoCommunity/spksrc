@@ -72,11 +72,16 @@ rustc_msg:
 	@$(MSG) "- cargo installation PATH: $(CARGO_HOME)"
 	@$(MSG) "- default PATH: $(PATH)"
 
-# The installer only when rustup is missing: run again it fetches itself to say Rust is
-# installed, and rustc_target's toolchain install below does the update it would have done.
+# The installer only when rustup is missing; otherwise rustup updates itself, which only
+# downloads when a newer one exists, and rustc_target's toolchain install updates the rest.
 pre_rustc_target: rustc_msg
 	@if [ -x "$(CARGO_HOME)/bin/rustup" ] ; then \
-	   $(MSG) "rustup already installed in $(CARGO_HOME)" ; exit 0 ; \
+	   $(MSG) "rustup self update" ; \
+	   exec 5> /tmp/tc-rustc.lock ; \
+	   flock --timeout $(FLOCK_TIMEOUT) --exclusive 5 || exit 1 ; \
+	   rustup -q self update || $(MSG) "rustup self update failed -- keeping the installed rustup" ; \
+	   flock -u 5 ; \
+	   exit 0 ; \
 	fi ; \
 	$(MSG) "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --default-toolchain $(TC_RUSTC)" ; \
 	exec 5> /tmp/tc-rustc.lock ; \
