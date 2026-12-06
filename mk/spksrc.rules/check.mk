@@ -31,9 +31,21 @@ _gate_fmt = awk -v mark='$(1)' -v lbl="$$lbl" -v dim='$(C_DIM)' -v rst='$(C_RESE
 _gate_toolchain = gcc $(TC_GCC)$(if $(_OVERLAY_GCC_ON),$(if $(TC_GCC_VENDOR), (overlay; vendor $(TC_GCC_VENDOR)), (overlay))) · glibc $(TC_GLIBC) · kernel $(TC_KERNEL)$(if $(TC_BINUTILS), · binutils $(TC_BINUTILS))$(if $(filter-out stable,$(TC_RUSTC)), · rustc $(TC_RUSTC))
 
 # This package's own OPTIONAL_DEPENDS, as the arch resolved them: those that reached
-# DEPENDS are in use, the rest are left out. Read from the two variables, no third walk.
+# DEPENDS are in use, the rest are left out -- but for what a meta spk adds there
+# (META_OPTIONAL_DEPENDS), which the meta provides and the package never builds: those are
+# listed per meta, with what it provides on this arch. Read from variables, no third walk.
 _gate_opt_used = $(patsubst cross/%,%,$(sort $(filter $(OPTIONAL_DEPENDS),$(DEPENDS))))
-_gate_opt_left = $(patsubst cross/%,%,$(sort $(filter-out $(DEPENDS),$(OPTIONAL_DEPENDS))))
+_gate_opt_left = $(sort $(filter-out $(DEPENDS) $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS)))
+# Why one is left out, from depend.mk's verdict (_ODEP_OK_<pkg>): its tree refuses the arch
+# (0), another alternative was taken (1), or no verdict -- an entry for other archs, such as
+# the superset a list declares for arch-less discovery.
+_gate_left_by  = $(patsubst cross/%,%,$(foreach p,$(_gate_opt_left),$(if $(filter $(1),$(if $(filter undefined,$(origin _ODEP_OK_$(subst /,__,$(p)))),n,$(_ODEP_OK_$(subst /,__,$(p))))),$(p))))
+_gate_refused  = $(call _gate_left_by,0)
+_gate_unpicked = $(call _gate_left_by,1)
+_gate_nothere  = $(call _gate_left_by,n)
+_gate_opt_mine = $(strip $(filter-out $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS)))
+_gate_metas    = $(foreach n,$(sort $(META_NAMESPACES)),$($(n)_PACKAGE))
+_gate_meta_of  = $(or $(patsubst cross/%,%,$(sort $($(1)_DEPENDS))),nothing on this arch)
 
 # Every capability gate in the dependency tree that this arch fails, or nothing when it
 # builds. Pure diagnostic: reads the declared floors across the tree, extracts no toolchain.
@@ -53,11 +65,15 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	else \
 	   printf "      %-11s %s\n" "required" "all met" ; \
 	fi ; \
-	$(if $(strip $(OPTIONAL_DEPENDS)),\
+	$(if $(_gate_opt_mine),\
 	   printf "      %-11s %-10s %s\n" "optional" "in use" "$(or $(_gate_opt_used),-)" ; \
-	   printf "      %-11s %-10s %s%s%s\n" "" "left out" "$(if $(_gate_opt_left),$(C_YELLOW))" "$(or $(_gate_opt_left),-)" "$(C_RESET)" ;) \
+	   $(if $(_gate_refused),printf "      %-11s %-10s %s%s%s\n" "" "refused" "$(C_YELLOW)" "$(_gate_refused)" "$(C_RESET)" ;) \
+	   $(if $(_gate_unpicked),printf "      %-11s %-10s %s%s%s\n" "" "not picked" "$(C_DIM)" "$(_gate_unpicked)   (another alternative is)" "$(C_RESET)" ;) \
+	   $(if $(_gate_nothere),printf "      %-11s %-10s %s%s%s\n" "" "not here" "$(C_DIM)" "$(_gate_nothere)   (declared for other archs)" "$(C_RESET)" ;)) \
+	$(foreach n,$(sort $(META_NAMESPACES)),\
+	   printf "      %-11s %s%-20s%s %s%s%s\n" "$(if $(filter $(n),$(firstword $(sort $(META_NAMESPACES)))),from metas)" "$(C_CYAN)" "$($(n)_PACKAGE)" "$(C_RESET)" "$(C_DIM)" "$(call _gate_meta_of,$(n))" "$(C_RESET)" ;) \
 	if [ $$nopt -gt 0 ] ; then \
-	   printf "      %-11s %s%s%s\n" "$(if $(strip $(OPTIONAL_DEPENDS)),,optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
+	   printf "      %-11s %s%s%s\n" "$(if $(_gate_opt_mine)$(META_NAMESPACES),,optional)" "$(C_DIM)" "gates below the optional dependencies:" "$(C_RESET)" ; \
 	   echo "$$opt" | { lbl= ; $(call _gate_fmt,) ; } ; \
 	fi
 
@@ -67,18 +83,19 @@ check-%:
 	@$(MAKE) --no-print-directory check \
 	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*))
 
-# The verdict line an arch build starts with: OK and what was left out, or the gates that
-# refuse it, which the build is about to stop on. Only the required walk: one tree, not two.
+# The verdict line an arch build starts with: OK and the optional dependencies its tree
+# refuses, or the gates that refuse the build, which it is about to stop on. Only the
+# required walk: one tree, not two.
 .PHONY: check-brief
 check-brief: SHELL:=/bin/bash
 check-brief:
 	@req=$$($(_gate_walk)) ; nreq=$$(echo "$$req" | grep -c .) ; \
-	left="$(_gate_opt_left)" ; \
+	left="$(_gate_refused)" ; \
 	if [ $$nreq -gt 0 ] ; then \
 	   printf "===>  %-10s %sREFUSED%s · %s required gate%s   %sdetails: make check-%s%s\n" "check" "$(C_RED)" "$(C_RESET)" "$$nreq" "$$([ $$nreq -gt 1 ] && echo s)" "$(C_DIM)" "$(ARCH)-$(TCVERSION)" "$(C_RESET)" ; \
 	   echo "$$req" | { lbl= ; $(call _gate_fmt,$(C_RED)✗$(C_RESET) ) ; } ; \
 	else \
 	   printf "===>  %-10s %sOK%s%s   %sdetails: make check-%s%s\n" "check" "$(C_GREEN)" "$(C_RESET)" \
-	      "$${left:+ · $(C_YELLOW)$$(echo $$left | wc -w) optional left out ($$(echo $$left | sed 's/ /, /g'))$(C_RESET)}" \
+	      "$${left:+ · $(C_YELLOW)$$(echo $$left | wc -w) optional refused ($$(echo $$left | sed 's/ /, /g'))$(C_RESET)}" \
 	      "$(C_DIM)" "$(ARCH)-$(TCVERSION)" "$(C_RESET)" ; \
 	fi
