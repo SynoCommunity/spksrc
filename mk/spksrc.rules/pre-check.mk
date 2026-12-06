@@ -73,7 +73,7 @@ endif
 # version is known: an ARCH the package forces (noarch) would be walked with none.
 ifneq ($(strip $(TCVERSION)),)
 ifneq ($(PRECHECK_TREE_DONE),$(WORK_DIR))
-_TREE_GATES := $(shell DEPENDENCY_WALK=1 $(MAKE) -s --no-print-directory dependency-unsupported \
+_TREE_GATES := $(shell DEPENDENCY_WALK=1 DEP_WALK_MEMO=$(DEP_WALK_MEMO) $(MAKE) -s --no-print-directory dependency-unsupported \
                    ARCH=$(ARCH) TCVERSION=$(TCVERSION) 2>/dev/null \
                    | grep -E '^(cross|driver|spk|diyspk|native|python|kernel)/' | sed 's/ /~/g')
 endif
