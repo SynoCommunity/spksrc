@@ -167,7 +167,7 @@ If you only read one thing, read this. The details are in the dated log below.
     - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
     - **PR:** [#7899](https://github.com/SynoCommunity/spksrc/pull/7899)
 
-??? note "December 6th 2026 — A build starts with three lines; make overlay and check explain"
+??? note "December 6th 2026 — A build starts with three lines; make overlay and check explain (#7888)"
 
     - **What:** an arch build starts with the toolchain, the overlays in use and the `check`
       verdict, one line each, instead of both full reports. `make overlay-<arch>` names its
@@ -180,7 +180,7 @@ If you only read one thing, read this. The details are in the dated log below.
       `SPKSRC_COLOR=0`.
     - **Why:** fifteen lines at every build start to say the overlays are on, and a
       `default` that never said what it defaulted to.
-    - **PR:** _pending_
+    - **PR:** [#7888](https://github.com/SynoCommunity/spksrc/pull/7888)
 
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
