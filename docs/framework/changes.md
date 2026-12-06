@@ -191,8 +191,12 @@ If you only read one thing, read this. The details are in the dated log below.
       columns and says how each version was chosen (the newest shipped unless
       `OVERLAY_<C>_VERSION` names one) where it printed `default`; `make check-<arch>` gives
       the verdict, the toolchain the floors were compared against, required gates and the
-      optional dependencies (`in use`, `left out`, the gates below them). Both run for a
-      refused arch too. Colours from one palette in `logs.mk` (`C_BOLD`, `C_RED`, ...),
+      optional dependencies of every package in the tree one per line, each gate beside
+      what it explains, the required alternatives picked (`versions`) and, under
+      `from metas`, each meta spk's whole tree, nested,
+      each marked: ✓ obtained, ✗ blocking (red), ✗ optional not obtained (grey). Both run for a
+      refused arch too; `check` then exits 2, as the build would, except under `make help`
+      (`CHECK_INFO=1`). Colours from one palette in `logs.mk` (`C_BOLD`, `C_RED`, ...),
       which `make help` uses as well: on in a terminal or CI, off with `NO_COLOR` or
       `SPKSRC_COLOR=0`.
     - **Why:** fifteen lines at every build start to say the overlays are on, and a

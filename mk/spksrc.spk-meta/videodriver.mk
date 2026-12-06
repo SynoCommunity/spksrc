@@ -38,6 +38,9 @@ include ../../mk/spksrc.spk-meta/videodriver-depends.mk
 # all-toolchains superset, for arch-less dependency discovery.
 META_DEPENDS += $(VIDEODRV_DEPENDS)
 OPTIONAL_DEPENDS += $(VIDEODRV_OPTIONAL_DEPENDS)
+# For make check: these come from the meta, not left out by the consumer.
+META_NAMESPACES += VIDEODRV
+META_OPTIONAL_DEPENDS += $(VIDEODRV_OPTIONAL_DEPENDS)
 
 # Ship the GPU diagnostic tools with every DIRECT videodriver consumer
 # (x64, DSM 6.2.4+ — where the tools package exists; on 6.2.4 it provides

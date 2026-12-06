@@ -118,7 +118,7 @@ ifneq ($(filter $(call tree),cross spk diyspk),)
 	  printf "\n$(C_BOLD)%s$(C_RESET)\n" "$(ARCH)-$(TCVERSION)" ; \
 	  env $(foreach c,BINUTILS GCC RUSTC,$(if $(_OVERLAY_$(c)_VERSION_DEFAULTED),-u OVERLAY_$(c)_VERSION)) \
 	    $(MAKE) --no-print-directory overlay ; \
-	  $(MAKE) --no-print-directory check ; \
+	  $(MAKE) --no-print-directory check CHECK_INFO=1 ; \
 	fi
 endif
 	@printf "\nRun $(C_CYAN)make help$(C_RESET) at the spksrc root for repo-wide targets (setup, ...)\n\n"
