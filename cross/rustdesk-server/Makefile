@@ -40,3 +40,6 @@ rustdesk-server_install:
 	@install -m 755 $(WORK_DIR)/$(PKG_DIR)/hbbs $(STAGING_INSTALL_PREFIX)/bin/
 	@install -m 755 $(WORK_DIR)/$(PKG_DIR)/hbbr $(STAGING_INSTALL_PREFIX)/bin/
 	@install -m 755 $(WORK_DIR)/$(PKG_DIR)/rustdesk-utils $(STAGING_INSTALL_PREFIX)/bin/
+ifneq ($(filter armv7 i386,$(PKG_DIST_ARCH)),)
+	@python3 $(CURDIR)/src/patch_legacy_kernel_syscalls.py $(PKG_DIST_ARCH) $(addprefix $(STAGING_INSTALL_PREFIX)/bin/,hbbs hbbr rustdesk-utils)
+endif
