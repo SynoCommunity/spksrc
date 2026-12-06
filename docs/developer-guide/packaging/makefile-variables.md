@@ -210,7 +210,7 @@ which runs exactly there -- a dependency named only under a condition, and not i
 built only when it also reached `DEPENDS`. `WALK_OPTIONAL_DEPENDS=1` makes a walk follow it
 anyway, for reporting -- the **optional** section of `make check` -- and changes nothing
 about what gets built. `make check` also says which of the package's own optional
-dependencies this arch ended up with (`optional in use` / `optional unused`).
+dependencies this arch ended up with (`optional` / `in use`, `left out`).
 
 **Capability gates.** The pre-check walks the required tree (`DEPENDS`, recursively) and
 refuses the arch if any package in it fails a floor (`MIN_GCC_VERSION`,
@@ -440,23 +440,25 @@ package's whole dependency tree fails for that architecture, so a floor declared
 levels down is visible without starting a build:
 
 ```
-$ make check-x86-5.2
-===>  tvheadend: x86-5.2 check: 17 failed, 14 more behind an optional dependency
-       required
-         cross/ffmpeg8              gcc 4.7.3 < 4.9
-         cross/python314            gcc 4.7.3 < 4.8
-         ...
-       optional
-         cross/frei0r               gcc 4.7.3 < 7.5
-         cross/openexr              gcc 4.7.3 < 4.8
-         ...
+$ make check-88f6281-6.2.4
+===>  ntopng · 88f6281-6.2.4 · check: REFUSED (2 required gates)
+      toolchain   gcc 4.6.4 · glibc 2.15 · kernel 2.6.32 · binutils 2.30 · rustc 1.82.0
+      required    ✗ cross/harfbuzz             gcc 4.6.4 < 4.8
+                  ✗ cross/ntopng               glibc 2.15 < 2.25 (runtime floor), gcc 4.6.4 < 7
+      optional    gates below the optional dependencies:
+                  cross/cairo-latest         gcc 4.6.4 < 4.8
+                  cross/gnutls-latest        gcc 4.6.4 < 4.9
+                  ...
 ```
 
-`make ARCH=x86 TCVERSION=5.2 check` is the same with the pair in variables, and a clear
-architecture answers `x86-5.2 check: OK`. **required** is what the build actually needs;
-**optional** is what an `OPTIONAL_DEPENDS` branch would demand if that option were turned
-on -- worth knowing before turning it on, and never a reason to refuse the build. A
-package under both a required and an optional parent counts as required.
+`make ARCH=88f6281 TCVERSION=6.2.4 check` is the same with the pair in variables, and a clear
+architecture answers `check: OK`. **toolchain** is what the floors were compared against.
+**required** is what the build actually needs; under **optional**, `in use` and `left out`
+are the package's own `OPTIONAL_DEPENDS` as this arch resolved them, and the gates below
+are what an `OPTIONAL_DEPENDS` branch would demand -- worth knowing before turning it on,
+and never a reason to refuse the build. A **runtime floor** (glibc, kernel) is one no
+toolchain can lift. A package under both a required and an optional parent counts as
+required.
 
 The pre-check runs the same walk on the required set, so a refused build names every
 blocker at once instead of stopping at the first.
