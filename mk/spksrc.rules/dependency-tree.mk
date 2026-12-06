@@ -305,7 +305,7 @@ dependency-tree:
 # -------------------------------------------------------------------
 .PHONY: dependency-flat-raw
 dependency-flat-raw:
-	@PARALLEL_MAKE=max $(MAKE) -j $(nproc) --output-sync=target --silent --no-print-directory \
+	@PARALLEL_MAKE=max $(if $(DEP_WALK_MEMO),DEP_WALK_MEMO=$(DEP_WALK_MEMO)) $(MAKE) -j $(nproc) --output-sync=target --silent --no-print-directory \
 		$(if $(ARCH),ARCH=$(ARCH)) \
 		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
 		$(if $(REPORT_UNSUPPORTED),REPORT_UNSUPPORTED=1) \
@@ -417,10 +417,14 @@ _dep_walk_child = DEPENDENCY_WALK=1 DEP_WALK_PATH="$(strip $(DEP_WALK_PATH) $(_d
 		$(if $(ARCH),ARCH=$(ARCH)) \
 		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
 		dependency-flat-mk
-_dep_walk_tag = $(ARCH)-$(TCVERSION)$(if $(REPORT_UNSUPPORTED),-r)$(if $(WALK_OPTIONAL_DEPENDS),-o)
+# Everything a node's output depends on beyond its own Makefile: the walk's switches, and the
+# EXCLUDE_DEPENDS a caller hands down (spk-meta drops what the meta spk already provides).
+_dep_walk_tag = $(ARCH)-$(TCVERSION)$(if $(REPORT_UNSUPPORTED),-r)$(if $(WALK_OPTIONAL_DEPENDS),-o)$(if $(strip $(EXCLUDE_DEPENDS)),-x$(_dep_walk_xhash))
+_dep_walk_xhash = $(firstword $(shell printf '%s' '$(sort $(EXCLUDE_DEPENDS))' | md5sum))
 ifneq ($(and $(strip $(DEP_WALK_MEMO)),$(ARCH),$(TCVERSION)),)
 _dep_walk_visit = case " $(DEP_WALK_PATH) $(_dep_walk_self) " in *" $$dep "*) echo "CYCLECUT $$dep"; exit 0 ;; esac; \
 	m="$(DEP_WALK_MEMO)/$$(echo $$dep | sed 's|/|__|g')~$(_dep_walk_tag)"; t="$$m.tmp.$$$$"; \
+	[ -d "$(DEP_WALK_MEMO)" ] || find "$(dir $(DEP_WALK_MEMO))" -maxdepth 1 -name '.walk-*' -mmin +1440 -exec rm -rf {} + 2>/dev/null; \
 	mkdir -p "$(DEP_WALK_MEMO)" && exec 9>"$$m.lock" || exit 1; \
 	flock -w 20 9 || true; \
 	if [ ! -f "$$m" ]; then \

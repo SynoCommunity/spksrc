@@ -130,7 +130,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
     - **What:** shell lookups that common.mk repeats at each of its four reads per parse
       (`version_*`, `read_makefile_var`, the toolchain's declared versions, `NCPUS`, ...)
-      are kept per make process. Every dependency walk of a run, the pre-check and each
+      are kept per make process. Every dependency walk of a parse, the pre-check and each
       `$(call depend,a|b)` candidate's, shares one result per package (`DEP_WALK_MEMO`,
       `work-<arch>-<vers>/.walk-*`), cycles cut as the stamp did, and the candidates walk
       in the root's work directory, without a `tc_vars.mk` of their own. A toolchain
