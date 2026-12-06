@@ -1,60 +1,82 @@
 ###############################################################################
 # spksrc.rules/overlay.mk
 #
-# make overlay / overlay-<arch>-<tcvers>: the report of what each overlay resolves to,
-# also printed at the start of every arch build. The decisions themselves are in
-# spksrc.common/overlay.mk; this file only reports them. Included by supported.mk.
+# make overlay / overlay-<arch>-<tcvers>: what each overlay resolves to, in detail.
+# overlay-brief: the same in two lines, which an arch build starts with (supported.mk).
+# The decisions themselves are in spksrc.common/overlay.mk; this file only reports them.
+# Included by supported.mk.
 ###############################################################################
 
-# What each overlay resolves to for ARCH/TCVERSION with this run's switches -- ON/OFF, the
-# consumer taken, those the arch ships -- what degrades, and whether the work dir's
-# tc_vars.overlay.mk agrees (stage0.mk stops a build that does not).
-# Pure diagnostic, like check: parses, builds nothing.
-# A component's shipped versions ($(1) BINUTILS/GCC, $(2) its dir name); what was asked of
-# it -- "default" unless OVERLAY_<C>_VERSION was set; rust's, per gcc it was built with.
+# A component's shipped versions ($(1) BINUTILS/GCC, $(2) its dir name); rust's, per gcc it
+# was built with; the gcc the selected rust was built with, and the one this build uses.
 _ovl_versions  = $(patsubst $(_OVERLAY_TC)_$(2)-%,%,$(notdir $(_OVERLAY_$(1)_ANY)))
-_ovl_asked     = $(if $(_OVERLAY_$(1)_VERSION_DEFAULTED),default,$(OVERLAY_$(1)_VERSION))
 _ovl_rust_gccs = $(sort $(foreach d,$(notdir $(_OVERLAY_RUSTC_ANY)),$(lastword $(subst _gcc-, ,$(d)))))
 _ovl_rust_vers = $(sort $(foreach d,$(filter %_gcc-$(1),$(notdir $(_OVERLAY_RUSTC_ANY))),$(firstword $(subst _gcc-, ,$(patsubst $(_OVERLAY_TC)_rust-%,%,$(d))))))
 _ovl_rust_gcc  = $(lastword $(subst _gcc-, ,$(notdir $(firstword $(_OVERLAY_RUSTC_DIR)))))
 _ovl_rust_pool = $(if $(_OVERLAY_GCC_ON),$(OVERLAY_GCC_VERSION),$(TC_GCC))
-_ovl_rule      = ======================================================================
-_ovl_line      = printf "         %s\n"
-# One versions row: switch (or blank), what the versions are, them, the default, a marker.
-_ovl_vers      = printf "         %-34s %-15s %-12s default: %s%s\n"
-_ovl_pair      = printf "         %-34s %s\n"
-_ovl_none      = printf "         %-34s %-15s %s\n"
+_ovl_any       = $(strip $(_OVERLAY_BINUTILS_ANY)$(_OVERLAY_GCC_ANY)$(_OVERLAY_RUSTC_ANY))
 
-# binutils and gcc: the state, the switch, the version asked against those shipped.
-define _overlay_report_component
-@printf "       %s: %s\n" "$(2)" "$(if $(_OVERLAY_$(1)_ON),ON ($(OVERLAY_$(1)_VERSION)),OFF)"
-@$(_ovl_line) "OVERLAY_$(1)=$(strip $(OVERLAY_$(1)))"
-@$(if $(call _ovl_versions,$(1),$(2)),$(_ovl_vers) "OVERLAY_$(1)_VERSION=$(call _ovl_asked,$(1))" "available:" "$(call _ovl_versions,$(1),$(2))" "$(call _overlay_newest,$(call _ovl_versions,$(1),$(2)))" "",$(_ovl_none) "OVERLAY_$(1)_VERSION=$(call _ovl_asked,$(1))" "available:" "none")
+# How the version came about: the newest shipped unless OVERLAY_<C>_VERSION names one.
+_ovl_how       = $(if $(_OVERLAY_$(1)_VERSION_DEFAULTED),newest shipped (OVERLAY_$(1)_VERSION not set),asked by OVERLAY_$(1)_VERSION=$(OVERLAY_$(1)_VERSION))
+
+# The work dir's tc_vars.overlay.mk against this run: stage0.mk stops a build that differs.
+_ovl_workdir   = $(if $(_TC_VARS_OVERLAY_EXISTED),$(if $(_TC_VARS_OVERLAY_CHANGED),$(C_RED)tc_vars.overlay.mk was made with $(foreach c,$(_TC_VARS_OVERLAY_CHANGED),$(call lower,$(c)) $(if $(filter TRUE,$(TC_OVERLAY_$(c)_ON)),ON,OFF)) -- this run differs: make clean first$(C_RESET),$(C_GREEN)tc_vars.overlay.mk matches this run$(C_RESET)),$(C_DIM)no tc_vars.overlay.mk yet: written by the first build$(C_RESET))
+
+# The toolchain a build compiles with, as the floors see it.
+_ovl_toolchain = gcc $(TC_GCC)$(if $(_OVERLAY_GCC_ON),$(if $(TC_GCC_VENDOR), (overlay$(,) vendor $(TC_GCC_VENDOR)), (overlay))) · glibc $(TC_GLIBC) · kernel $(TC_KERNEL)
+
+# Rows of the detailed report. $(1) component, $(2) state, $(3) colour, $(4) version used,
+# $(5) switch, $(6) shipped. A note under a component; an indented detail line.
+_ovl_row       = printf "      %-10s %s%-5s%s  %-7s %-24s %s\n" "$(1)" "$(3)" "$(2)" "$(C_RESET)" "$(4)" "$(5)" "$(6)"
+_ovl_detail    = printf "                        %s\n"
+_ovl_note      = printf "                        %s! %s%s\n" "$(C_YELLOW)" "$(1)" "$(C_RESET)"
+
+define _overlay_component
+@$(call _ovl_row,$(2),$(if $(_OVERLAY_$(1)_ON),ON,off),$(if $(_OVERLAY_$(1)_ON),$(C_GREEN),$(C_DIM)),$(if $(_OVERLAY_$(1)_ON),$(OVERLAY_$(1)_VERSION),-),OVERLAY_$(1)=$(strip $(OVERLAY_$(1))),$(or $(call _ovl_versions,$(1),$(2)),none))
+@$(if $(_OVERLAY_$(1)_ON),$(_ovl_detail) "version: $(call _ovl_how,$(1))" ;)
 endef
 
-# An arch that ships none -- most of them -- gets one line.
 .PHONY: overlay
 overlay:
-ifeq ($(strip $(_OVERLAY_BINUTILS_ANY)$(_OVERLAY_GCC_ANY)$(_OVERLAY_RUSTC_ANY)),)
-	@$(MSG) "$(NAME): $(ARCH)-$(TCVERSION) overlays: none shipped for this arch"
+	@printf "===>  %s%s%s · %s · overlays\n" "$(C_BOLD)" "$(NAME)" "$(C_RESET)" "$(ARCH)-$(TCVERSION)"
+ifeq ($(_ovl_any),)
+	@printf "      %snone shipped for this arch%s\n" "$(C_DIM)" "$(C_RESET)"
 else
-	@$(MSG) "$(NAME): $(ARCH)-$(TCVERSION) overlays"
-	@printf "       %s\n" "WORK_DIR: $(notdir $(WORK_DIR)) (tc_vars.overlay.mk: $(if $(_TC_VARS_OVERLAY_EXISTED),$(if $(_TC_VARS_OVERLAY_CHANGED),ERROR -> $(foreach c,$(_TC_VARS_OVERLAY_CHANGED),$(call lower,$(c)) $(if $(filter TRUE,$(TC_OVERLAY_$(c)_ON)),ON,OFF)$(,) this run $(if $(_OVERLAY_$(c)_ON),ON,OFF)): make clean first,OK),n/a))"
-	$(call _overlay_report_component,BINUTILS,binutils)
-	@$(if $(_OVERLAY_BINUTILS_ON),$(if $(call is_true,$(OVERLAY_BINUTILS)),,$(_ovl_line) "note: ON for the gcc overlay (it drives as/ld)" ;))
-	@$(if $(OVERLAY_BINUTILS_MISSING),$(_ovl_line) "note: requested but the arch ships none" ;)
-	@$(if $(OVERLAY_BINUTILS_VERSION_MISSING),$(_ovl_line) "note: binutils $(OVERLAY_BINUTILS_VERSION) is not shipped here" ;)
-	$(call _overlay_report_component,GCC,gcc)
-	@$(if $(OVERLAY_GCC_VERSION_MISSING),$(_ovl_line) "note: gcc $(OVERLAY_GCC_VERSION) is not shipped here" ;)
-	@$(if $(OVERLAY_GCC_NO_BINUTILS),$(_ovl_line) "note: asked without a binutils overlay to drive: vendor gcc kept" ;)
-	@printf "       %s: %s\n" "rustc" "$(if $(_OVERLAY_RUSTC_ON),ON ($(OVERLAY_RUSTC_VERSION) built with gcc $(_ovl_rust_gcc)),OFF)"
-	@$(_ovl_pair) "RUSTC_LINK_VIA_BINUTILS_OVERLAY=$(or $(strip $(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),0)" "with binutils $(if $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(OVERLAY_BINUTILS_VERSION) from overlay,$(call read_makefile_var,$(_TC_CAP_MK),TC_BINUTILS) from vendor)"
-	@$(_ovl_line) "OVERLAY_RUSTC=$(strip $(OVERLAY_RUSTC))"
-	@$(if $(_ovl_rust_gccs),$(foreach g,$(_ovl_rust_gccs),$(_ovl_vers) "$(if $(filter $(g),$(firstword $(_ovl_rust_gccs))),OVERLAY_RUSTC_VERSION=$(call _ovl_asked,RUSTC))" "with gcc $(g):" "$(call _ovl_rust_vers,$(g))" "$(call _overlay_newest,$(call _ovl_rust_vers,$(g)))" "$(if $(_OVERLAY_RUSTC_ON),$(if $(filter $(g),$(_ovl_rust_gcc)),   <- this build))" ;),$(_ovl_none) "OVERLAY_RUSTC_VERSION=$(call _ovl_asked,RUSTC)" "available:" "none" ;)
-	@$(if $(OVERLAY_RUSTC_VERSION_MISSING),$(_ovl_line) "note: no rust $(OVERLAY_RUSTC_VERSION) built with gcc $(_ovl_rust_pool) (the gcc this build uses)" ;)
-	@$(if $(OVERLAY_RUSTC_GCC_FALLBACK),$(_ovl_line) "note: none built with the gcc overlay: the vendor-gcc one is taken" ;)
+	@printf "      %-10s %-21s %s\n" "work dir" "$(notdir $(WORK_DIR))" "$(_ovl_workdir)"
+	@printf "      %-10s %s\n" "toolchain" "$(_ovl_toolchain)"
+	@echo
+	@printf "      %s%-10s %-5s  %-7s %-24s %s%s\n" "$(C_DIM)" "component" "state" "used" "switch" "shipped for this arch" "$(C_RESET)"
+	$(call _overlay_component,BINUTILS,binutils)
+	@$(if $(_OVERLAY_BINUTILS_ON),$(if $(call is_true,$(OVERLAY_BINUTILS)),,$(call _ovl_note,ON for the gcc overlay: gcc 8.5 drives its as/ld) ;))
+	@$(if $(OVERLAY_BINUTILS_MISSING),$(call _ovl_note,requested but this arch ships none) ;)
+	@$(if $(OVERLAY_BINUTILS_VERSION_MISSING),$(call _ovl_note,binutils $(OVERLAY_BINUTILS_VERSION) is not shipped here) ;)
+	$(call _overlay_component,GCC,gcc)
+	@$(if $(OVERLAY_GCC_VERSION_MISSING),$(call _ovl_note,gcc $(OVERLAY_GCC_VERSION) is not shipped here) ;)
+	@$(if $(OVERLAY_GCC_NO_BINUTILS),$(call _ovl_note,asked without a binutils overlay to drive it: vendor gcc kept) ;)
+	@$(call _ovl_row,rustc,$(if $(_OVERLAY_RUSTC_ON),ON,off),$(if $(_OVERLAY_RUSTC_ON),$(C_GREEN),$(C_DIM)),$(if $(_OVERLAY_RUSTC_ON),$(OVERLAY_RUSTC_VERSION),-),OVERLAY_RUSTC=$(strip $(OVERLAY_RUSTC)),$(if $(_ovl_rust_gccs),built with gcc $(firstword $(_ovl_rust_gccs)): $(call _ovl_rust_vers,$(firstword $(_ovl_rust_gccs)))$(if $(_OVERLAY_RUSTC_ON),$(if $(filter $(firstword $(_ovl_rust_gccs)),$(_ovl_rust_gcc)), ◄ used)),none))
+	@$(foreach g,$(wordlist 2,9,$(_ovl_rust_gccs)),printf "      %-10s %-5s  %-7s %-24s %s\n" "" "" "" "" "built with gcc $(g): $(call _ovl_rust_vers,$(g))$(if $(_OVERLAY_RUSTC_ON),$(if $(filter $(g),$(_ovl_rust_gcc)), ◄ used))" ;) true
+	@$(if $(_OVERLAY_RUSTC_ON),$(_ovl_detail) "version: $(if $(_OVERLAY_RUSTC_VERSION_DEFAULTED),newest built with gcc $(_ovl_rust_pool)$(,) the gcc in use (OVERLAY_RUSTC_VERSION not set),asked by OVERLAY_RUSTC_VERSION=$(OVERLAY_RUSTC_VERSION))" ;)
+	@$(_ovl_detail) "link:    binutils $(if $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(OVERLAY_BINUTILS_VERSION) overlay,$(call read_makefile_var,$(_TC_CAP_MK),TC_BINUTILS) vendor) (RUSTC_LINK_VIA_BINUTILS_OVERLAY=$(or $(strip $(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),0))"
+	@$(if $(OVERLAY_RUSTC_VERSION_MISSING),$(call _ovl_note,no rust $(OVERLAY_RUSTC_VERSION) built with gcc $(_ovl_rust_pool)$(,) the gcc this build uses) ;)
+	@$(if $(OVERLAY_RUSTC_GCC_FALLBACK),$(call _ovl_note,none built with the gcc overlay: the one built with the vendor gcc is taken) ;)
 endif
 
 overlay-%:
 	@$(MAKE) --no-print-directory overlay \
 	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*))
+
+# The two lines an arch build starts with: the toolchain, then each overlay -- green when on,
+# grey when off, yellow for a fallback, red when the work dir would stop the build.
+_ovl_brief_c   = $(if $(_OVERLAY_$(1)_ANY),$(if $(_OVERLAY_$(1)_ON),$(C_GREEN)$(2)~$(OVERLAY_$(1)_VERSION)$(C_RESET),$(C_DIM)$(2)~off$(C_RESET)))
+_ovl_brief_r   = $(if $(_OVERLAY_RUSTC_ANY),$(if $(_OVERLAY_RUSTC_ON),$(if $(OVERLAY_RUSTC_GCC_FALLBACK),$(C_YELLOW)rustc~$(OVERLAY_RUSTC_VERSION)~(built~with~vendor~gcc~$(_ovl_rust_gcc))$(C_RESET),$(C_GREEN)rustc~$(OVERLAY_RUSTC_VERSION)$(C_RESET)),$(C_DIM)rustc~off$(C_RESET)))
+_ovl_brief_x   = $(if $(_TC_VARS_OVERLAY_CHANGED),$(C_RED)work~dir~made~with~other~overlays:~make~clean$(C_RESET)) $(if $(OVERLAY_BINUTILS_MISSING)$(OVERLAY_BINUTILS_VERSION_MISSING)$(OVERLAY_GCC_VERSION_MISSING)$(OVERLAY_GCC_NO_BINUTILS)$(OVERLAY_RUSTC_VERSION_MISSING),$(C_YELLOW)!~a~requested~overlay~is~not~shipped$(C_RESET))
+_ovl_brief    = $(subst ~, ,$(subst $(space), · ,$(strip $(call _ovl_brief_c,BINUTILS,binutils) $(call _ovl_brief_c,GCC,gcc) $(_ovl_brief_r) $(_ovl_brief_x))))
+
+.PHONY: overlay-brief
+overlay-brief:
+	@printf "===>  %s%s%s %s   %s\n" "$(C_BOLD)" "$(NAME)" "$(C_RESET)" "$(ARCH)-$(TCVERSION)" "$(_ovl_toolchain)"
+ifeq ($(_ovl_any),)
+	@printf "===>  %-10s %snone for this arch%s\n" "overlays" "$(C_DIM)" "$(C_RESET)"
+else
+	@printf "===>  %-10s %s   %sdetails: make overlay-%s%s\n" "overlays" "$(_ovl_brief)" "$(C_DIM)" "$(ARCH)-$(TCVERSION)" "$(C_RESET)"
+endif
