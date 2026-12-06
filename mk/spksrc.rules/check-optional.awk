@@ -50,15 +50,24 @@ function line(ind, m, d, note) {
 	if (note == "") printf "      %-11s %s%s%s %s\n", label(), ind0, ind, m, d
 	else printf "      %-11s %s%s%s %-" (wn - length(ind)) "s   %s%s%s\n", label(), ind0, ind, m, d, dim, note, rst
 }
-# Shown: used (1), refused (2), unpicked (3), absent (4) only when a gate explains it.
-function shown(k, d) { return k != 4 || has_gate(d) }
+# An entry not declared for this arch (absent) is not taken here whatever the toolchain: shown
+# only when the package refuses the arch itself, with those reasons alone -- the clauses that
+# are not a floor ("unsupported arch", "requires a 64-bit architecture"). mesa, which the
+# videodriver meta takes on x64 only, then goes unlisted on aarch64 with or without gcc 7.5.
+function archwhy(d,   r, c, cl, j) {
+	c = split(why(d), cl, ", ")
+	for (j = 1 ; j <= c ; j++) if (index(cl[j], " < ") == 0) r = r (r != "" ? ", " : "") cl[j]
+	return r
+}
+# Shown: used (1), refused (2), unpicked (3), absent (4) when the package refuses the arch.
+function shown(k, d) { return k != 4 || archwhy(d) != "" }
 function group(p, ind,   k, s, d, i) {
 	for (k = 1 ; k <= 3 ; k++)
 		for (i = 1 ; i <= n[p] ; i++) {
 			split(ent[p, i], s, SUBSEP) ; d = s[1]
-			if (s[2] != k && !(k == 2 && s[2] == 4 && has_gate(d))) continue
+			if (s[2] != k && !(k == 2 && s[2] == 4 && shown(4, d))) continue
 			if (k == 1) line(ind, ok, short(d), "")
-			else if (k == 2) line(ind, op, short(d), or_tree(why(d)))
+			else if (k == 2) line(ind, op, short(d), (s[2] == 4 ? archwhy(d) : or_tree(why(d))))
 			else line(ind, " ", short(d), "(not picked: another alternative is)")
 		}
 }

@@ -463,8 +463,10 @@ compared against.
 own first, then each other package's under its name (`cross/ffmpeg8` for `spk/ffmpeg8`).
 ✓ in use; ○ refused, with the gate its tree fails here; unmarked and noted, not picked --
 supported, another alternative taken. An entry not declared for this arch (a list's
-superset for arch-less discovery) is shown, ○, only when a gate explains it; a virtual
-package takes its versions' gates, the lowest floor of each. A gate is what turning that
+superset for arch-less discovery) is not taken here whatever the toolchain: it is shown,
+○, only when the package refuses the arch itself, with those reasons alone (`unsupported
+arch`, not a gcc floor). A virtual package takes its versions' gates, the lowest floor of
+each. A gate is what turning that
 branch on would demand, never a reason to refuse the build; one no line explains lies
 below an entry for other archs and is not shown. **versions** are the required
 alternatives (a virtual package, `a|b` with no switch): the version picked, ✗ when it
