@@ -1,5 +1,5 @@
 SPK_NAME = njmule
-SPK_VERS = 0.5.1
+SPK_VERS = 0.5.2
 SPK_REV = 1
 SPK_ICON = src/njmule.png
 
@@ -12,7 +12,7 @@ REQUIRED_MIN_DSM = 7.0
 MAINTAINER = SynoCommunity
 DESCRIPTION = njMule is an independent, open-source eD2K and Kad 2 file-sharing client written in Rust, wire-compatible with eMule, with a password-protected web interface.
 DISPLAY_NAME = njMule
-CHANGELOG = "Initial release of njMule 0.5.1."
+CHANGELOG = "Initial release of njMule 0.5.2."
 
 HOMEPAGE = https://njmule.github.io/njMule/
 LICENSE  = GPLv3
