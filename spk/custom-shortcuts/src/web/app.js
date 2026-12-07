@@ -212,6 +212,121 @@
     }).catch(function (e) { $('proxyError').hidden = false; $('proxyError').textContent = e.message; $('proxyGo').disabled = false; });
   };
 
+  // ---- import from Docker containers (read-only): the address is the reverse proxy rule that leads to the port, else this NAS -----------
+  // Ports that are almost never a web page: shown only under "Show ports that are not web ports", unless a reverse proxy rule leads to them.
+  var NOT_WEB = [20, 21, 22, 23, 25, 53, 67, 110, 123, 143, 389, 445, 465, 514, 587, 636, 993, 995, 1433, 1521, 1883, 2049, 2222, 3306, 4222, 5060, 5432, 5671, 5672, 6379, 8883, 9092, 11211, 27017];
+  function nasHost() { var n = location.hostname; return n.indexOf(':') >= 0 ? '[' + n + ']' : n; }
+  function friendlyName(name) { var t = String(name).replace(/[_-](server|web|app|main)$/i, '').replace(/[_.-]+/g, ' ').trim(); return t.replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }) || name; }
+  var dockerRows = [];
+  // one row per container and port: addresses to choose from (reverse proxy rules first, then the NAS and the port)
+  function dockerBuildRows(list) {
+    var rows = [];
+    list.forEach(function (c) {
+      var web = c.ports.filter(function (p) { return p.proxy.length || NOT_WEB.indexOf(p.port) < 0; });
+      var shown = c.ports.map(function (p) { return { c: c, p: p, web: web.indexOf(p) >= 0 }; });
+      if (!shown.length) { rows.push({ c: c, p: null, web: false, options: [] }); return; }
+      shown.forEach(function (x) {
+        var options = x.p.proxy.map(function (r) { return { url: r.url, label: T('docker.via.proxy', { url: r.url, name: r.description }) }; });
+        var direct = 'http://' + nasHost() + ':' + x.p.port + '/';
+        options.push({ url: direct, label: T('docker.via.direct', { url: direct, port: x.p.port }) });
+        rows.push({ c: c, p: x.p, web: x.web, many: c.ports.length > 1, options: options });
+      });
+    });
+    rows.forEach(function (r) { r.added = dockerAdded(r); });
+    return rows;
+  }
+  // already has a shortcut: one remembers this container (when it has one port, or the shortcut's address is one of its addresses), or one opens one of its addresses
+  function dockerAdded(r) {
+    var keys = r.options.map(function (o) { return Rules.urlKey(o.url); });
+    return state.items.some(function (it) {
+      var k = Rules.urlKey(it.url);
+      return keys.indexOf(k) >= 0 || (it.container === r.c.name && r.c.ports.length <= 1);
+    });
+  }
+  function dockerShown() {
+    var all = $('dockerShowAll').checked, added = $('dockerShowAdded').checked;
+    return dockerRows.filter(function (r) { return (all || r.web) && (added || !r.added); });
+  }
+  function dockerSync() {
+    var boxes = [].slice.call($('dockerList').querySelectorAll('input[type=checkbox]:not(:disabled)')), on = boxes.filter(function (b) { return b.checked; }).length;
+    $('dockerGo').disabled = on === 0; $('dockerAll').checked = boxes.length > 0 && on === boxes.length; $('dockerAll').indeterminate = on > 0 && on < boxes.length;
+    $('dockerAllRow').hidden = boxes.length < 2;
+  }
+  function dockerRender() {
+    var box = $('dockerList'), keep = {};
+    [].forEach.call(box.querySelectorAll('input[type=checkbox]:checked'), function (b) { keep[b.getAttribute('data-k')] = true; });
+    box.textContent = '';
+    var hiddenAdded = dockerRows.filter(function (r) { return r.added && (r.web || $('dockerShowAll').checked); }).length;
+    $('dockerShowAddedText').textContent = T('docker.showadded', { n: hiddenAdded });
+    var rows = dockerShown();
+    if (!rows.length) box.appendChild(h('span', { 'class': 'none', text: T('docker.none') }));
+    rows.forEach(function (r) {
+      var key = r.c.name + ':' + (r.p ? r.p.port : '');
+      var title = friendlyName(r.c.name) + (r.many && r.p ? ' (' + r.p.port + ')' : '');
+      var cb = h('input', { type: 'checkbox', 'data-k': key });
+      cb.checked = !!keep[key]; cb.disabled = !r.p || r.added; cb.onchange = dockerSync;
+      var meta = [T(r.c.running ? 'docker.running' : 'docker.stopped')];
+      if (r.c.image) meta.push(r.c.image);
+      if (!r.p) meta.push(T(r.c.hostNetwork ? 'docker.hostnet' : 'docker.noport'));
+      var line = h('small', { text: meta.join(' · ') });
+      var kids = [document.createTextNode(title)];
+      if (r.added) kids.push(h('span', { 'class': 'badge', text: T('docker.badge.added') }));
+      var choose = null;
+      if (r.p && r.options.length > 1 && !r.added) {
+        choose = h('select', { 'aria-label': T('docker.address', { name: title }), 'data-k': key });
+        r.options.forEach(function (o, i) { var op = h('option', { value: String(i), text: o.label }); choose.appendChild(op); });
+        choose.onchange = function () { r.pick = Number(choose.value); };
+        choose.value = String(r.pick || 0);
+      } else if (r.p) {
+        line.textContent += ' · ' + r.options[0].url;
+      }
+      box.appendChild(h('label', { 'class': 'check dockerrow' + (r.added ? ' added' : '') }, cb, h('span', {}, h('b', {}, ...kids), line, choose)));
+    });
+    dockerSync();
+  }
+  function openDockerImport() {
+    $('dockerError').hidden = true; $('dockerProgress').textContent = ''; $('dockerNote').hidden = true;
+    $('dockerList').textContent = ''; $('dockerGo').disabled = true; $('dockerAllRow').hidden = true;
+    $('dockerShowAdded').checked = false; $('dockerShowAll').checked = false;
+    $('dockerList').appendChild(h('span', { 'class': 'none', text: '…' }));
+    $('dockerDlg').showModal();
+    api('GET', 'docker').then(function (r) {
+      if (!r.available) { $('dockerList').textContent = ''; $('dockerList').appendChild(h('span', { 'class': 'none', text: T('docker.missing') })); return; }
+      if (!r.proxyOk) { $('dockerNote').textContent = T('docker.noproxy'); $('dockerNote').hidden = false; }
+      dockerRows = dockerBuildRows(r.containers); dockerRender();
+    }).catch(function (e) { $('dockerList').textContent = ''; $('dockerError').hidden = false; $('dockerError').textContent = T('docker.fail', { why: e.message }); });
+  }
+  $('dockerCancel').onclick = function () { $('dockerDlg').close(); };
+  $('dockerAll').onchange = function () { var on = this.checked; [].forEach.call($('dockerList').querySelectorAll('input[type=checkbox]:not(:disabled)'), function (b) { b.checked = on; }); dockerSync(); };
+  $('dockerShowAdded').onchange = dockerRender; $('dockerShowAll').onchange = dockerRender;
+  $('dockerForm').onsubmit = function (ev) {
+    ev.preventDefault();
+    var picked = [].slice.call($('dockerList').querySelectorAll('input[type=checkbox]:checked')).map(function (c) { return c.getAttribute('data-k'); })
+      .map(function (k) { return dockerRows.filter(function (r) { return r.p && r.c.name + ':' + r.p.port === k; })[0]; }).filter(Boolean);
+    if (!picked.length) return;
+    var fetchIt = $('dockerFetch').checked, out = [];
+    $('dockerGo').disabled = true; $('dockerError').hidden = true;
+    picked.reduce(function (chain, r, i) {
+      return chain.then(function () {
+        $('dockerProgress').textContent = T(fetchIt ? 'proxy.reading' : 'proxy.preparing', { i: i + 1, n: picked.length });
+        var url = r.options[r.pick || 0].url, name = friendlyName(r.c.name) + (r.many ? ' (' + r.p.port + ')' : '');
+        var sc = { title: Rules.title(name) ? r.c.name.slice(0, 60) : name, comment: '', url: url, audience: 'admins', container: r.c.name };
+        var tile = function () { sc.icons = sizedFrom(masterFromTile(Array.from(sc.title)[0] || '?', colorFor(r.c.name))); };
+        if (!fetchIt) { tile(); out.push(sc); return; }
+        // the page is read on the container's own port from the NAS itself: the published address may not be reachable from here
+        return api('POST', 'fetch', { url: url, via: 'http://127.0.0.1:' + r.p.port + '/' }).then(function (f) {
+          if (f.title && !Rules.title(f.title)) sc.title = f.title;
+          if (f.comment && !Rules.comment(f.comment)) sc.comment = f.comment;
+          return f.icon ? masterFromDataUrl(f.icon.dataUrl).then(function (m) { sc.icons = sizedFrom(m.master); }, tile) : tile();
+        }).catch(tile).then(function () { out.push(sc); });
+      });
+    }, Promise.resolve()).then(function () {
+      return api('POST', 'import', { format: 'custom-shortcuts', schemaVersion: 3, mode: 'add', shortcuts: out });
+    }).then(function (r) {
+      $('dockerDlg').close(); return afterChange(TN('docker.added', r.new.length));
+    }).catch(function (e) { $('dockerError').hidden = false; $('dockerError').textContent = e.message; $('dockerGo').disabled = false; });
+  };
+
   // ---- fetch title, comment and icon from the address (one button press, suggestions only) -------------------
   // fetched text is cut to the field's limit (on a word where possible) so "Use selected" can never overflow it
   function clip(text, max) { var t = String(text).trim(); if (t.length <= max) return t; t = t.slice(0, max - 1); var sp = t.lastIndexOf(' '); if (sp > max * 0.6) t = t.slice(0, sp); return t.trimEnd() + '…'; }
@@ -513,6 +628,7 @@
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeMenus(); });
   $('importFileBtn').onclick = function () { closeMenus(); $('importFile').click(); };
   $('importProxyBtn').onclick = function () { closeMenus(); openProxyImport(); };
+  $('importDockerBtn').onclick = function () { closeMenus(); openDockerImport(); };
   $('importFile').onchange = function () {
     var f = this.files[0]; this.value = '';
     if (!f) return;

@@ -23,7 +23,7 @@ const MAX_SHORTCUTS = 500;
 const MARKER = ' *';   // appended to the menu title when "mark custom shortcuts" is on
 const DEFAULT_SETTINGS = { enabled: true, mark: false };
 // Version of the export/import file layout. Bump it when the layout changes and keep reading every older number.
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'],
                  '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/validate.js': ['validate.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'],
@@ -55,12 +55,13 @@ function createApp(opts) {
   const have = db.prepare('PRAGMA table_info(shortcuts)').all().map(c => c.name);
   if (!have.includes('audience')) db.exec("ALTER TABLE shortcuts ADD COLUMN audience TEXT NOT NULL DEFAULT 'admins'");
   if (!have.includes('hidden')) db.exec('ALTER TABLE shortcuts ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');          // hidden by the administrator
+  if (!have.includes('container')) db.exec("ALTER TABLE shortcuts ADD COLUMN container TEXT NOT NULL DEFAULT ''");   // the Docker container it was added from
   const q = {
-    list: db.prepare('SELECT id,title,descr,url,audience,hidden FROM shortcuts ORDER BY title COLLATE NOCASE,id'),
-    one: db.prepare('SELECT id,title,descr,url,audience,hidden FROM shortcuts WHERE id=?'),
+    list: db.prepare('SELECT id,title,descr,url,audience,hidden,container FROM shortcuts ORDER BY title COLLATE NOCASE,id'),
+    one: db.prepare('SELECT id,title,descr,url,audience,hidden,container FROM shortcuts WHERE id=?'),
     count: db.prepare('SELECT COUNT(*) n FROM shortcuts'),
-    ins: db.prepare('INSERT INTO shortcuts(title,descr,url,audience,hidden) VALUES(?,?,?,?,?)'),
-    upd: db.prepare('UPDATE shortcuts SET title=?,descr=?,url=?,audience=?,hidden=? WHERE id=?'),
+    ins: db.prepare('INSERT INTO shortcuts(title,descr,url,audience,hidden,container) VALUES(?,?,?,?,?,?)'),
+    upd: db.prepare('UPDATE shortcuts SET title=?,descr=?,url=?,audience=?,hidden=?,container=? WHERE id=?'),
     setHidden: db.prepare('UPDATE shortcuts SET hidden=? WHERE id=?'),
     delAll: db.prepare('DELETE FROM shortcuts'),
     getSet: db.prepare('SELECT value FROM settings WHERE key=?'),
@@ -153,7 +154,8 @@ function createApp(opts) {
     }
     return out;
   }
-  const SHORTCUT_FIELDS = ['title', 'comment', 'url', 'audience', 'hidden', 'icons'];
+  const SHORTCUT_FIELDS = ['title', 'comment', 'url', 'audience', 'hidden', 'icons', 'container'];
+  const CONTAINER = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;   // what Docker accepts as a container name
   // strict: a field the server does not know is an error, not silently dropped (a misspelled "icon" for "icons" once
   // created a shortcut without its icon). Files being imported stay lenient so a newer export still loads.
   function parseShortcut(b, strict) {
@@ -167,17 +169,18 @@ function createApp(opts) {
     const title = b.title.trim(), url = b.url.trim(), comment = typeof b.comment === 'string' ? b.comment.trim() : '';
     if (b.audience !== undefined && b.audience !== 'admins' && b.audience !== 'everyone') throw new HttpError(400, 'audience must be admins or everyone');
     if (b.hidden !== undefined && typeof b.hidden !== 'boolean') throw new HttpError(400, 'hidden must be true or false');
-    return { title, comment: comment.trim(), url, audience: b.audience, hidden: b.hidden, icons: decodeIcons(b.icons) };
+    if (b.container !== undefined && b.container !== '' && !(typeof b.container === 'string' && CONTAINER.test(b.container))) throw new HttpError(400, 'container must be a Docker container name');
+    return { title, comment: comment.trim(), url, audience: b.audience, hidden: b.hidden, container: b.container, icons: decodeIcons(b.icons) };
   }
   const storeIcons = (id, icons) => { q.delIcons.run(id); for (const [s, png] of icons) q.putIcon.run(id, s, png); };
   const dataUrl = (png) => 'data:image/png;base64,' + Buffer.from(png).toString('base64');
   function view(r) {
     const p = q.icon.get(r.id, 48);
-    return { id: r.id, title: r.title, comment: r.descr, url: r.url, audience: r.audience, hidden: !!r.hidden, icon: p ? dataUrl(p.png) : null };
+    return { id: r.id, title: r.title, comment: r.descr, url: r.url, audience: r.audience, hidden: !!r.hidden, container: r.container || '', icon: p ? dataUrl(p.png) : null };
   }
   function create(sc) {
     if (q.count.get().n >= MAX_SHORTCUTS) throw new HttpError(400, `at most ${MAX_SHORTCUTS} shortcuts`);
-    const id = Number(q.ins.run(sc.title, sc.comment, sc.url, sc.audience || 'admins', sc.hidden ? 1 : 0).lastInsertRowid);
+    const id = Number(q.ins.run(sc.title, sc.comment, sc.url, sc.audience || 'admins', sc.hidden ? 1 : 0, sc.container || '').lastInsertRowid);
     if (sc.icons) storeIcons(id, sc.icons);
     return id;
   }
@@ -230,7 +233,7 @@ function createApp(opts) {
   function exportFile(rows) {
     const out = rows.map(r => {
       const icons = {}; for (const i of q.icons.all(r.id)) icons[String(i.size)] = dataUrl(i.png);
-      return { title: r.title, comment: r.descr, url: r.url, audience: r.audience, hidden: r.hidden ? true : undefined, icons: Object.keys(icons).length === ICON_SIZES.length ? icons : undefined };
+      return { title: r.title, comment: r.descr, url: r.url, audience: r.audience, hidden: r.hidden ? true : undefined, container: r.container || undefined, icons: Object.keys(icons).length === ICON_SIZES.length ? icons : undefined };
     });
     return { format: 'custom-shortcuts', schemaVersion: SCHEMA_VERSION, shortcuts: out };
   }
@@ -246,7 +249,7 @@ function createApp(opts) {
       if (!row) { items.push({ sc, action: 'new' }); continue; }
       if (mode === 'add') { items.push({ sc, action: 'skip', why: 'already exists' }); continue; }
       const sameIcons = !sc.icons || [...sc.icons].every(([s, png]) => { const c = q.icon.get(row.id, s); return c && Buffer.from(c.png).equals(png); });
-      const same = row.title === sc.title && row.descr === sc.comment && (sc.audience === undefined || row.audience === sc.audience) && (sc.hidden === undefined || !!row.hidden === sc.hidden) && sameIcons;
+      const same = row.title === sc.title && row.descr === sc.comment && (sc.audience === undefined || row.audience === sc.audience) && (sc.hidden === undefined || !!row.hidden === sc.hidden) && (sc.container === undefined || row.container === sc.container) && sameIcons;
       items.push({ sc, row, action: same ? 'same' : 'update' });
     }
     const finalCount = (mode === 'replace' ? 0 : q.count.get().n) + items.filter(i => i.action === 'new').length;
@@ -256,6 +259,55 @@ function createApp(opts) {
   function summary(plan, dryRun) {
     const t = (a) => plan.items.filter(i => i.action === a).map(i => i.sc.title);
     return { dryRun, mode: plan.mode, new: t('new'), updated: t('update'), unchanged: t('same'), skipped: plan.items.filter(i => i.action === 'skip').map(i => ({ title: i.sc.title, why: i.why })), removed: plan.removed };
+  }
+
+  // ---- what DSM already knows: reverse proxy rules and Docker containers (read-only) -------------------------------
+  async function proxyRules(creds) {
+    const r = await dsmPost(creds, { api: 'SYNO.Core.AppPortal.ReverseProxy', method: 'list', version: '1' });
+    if (!r || r.success !== true || !r.data || !Array.isArray(r.data.entries)) throw new HttpError(502, 'DSM refused to list its reverse proxy rules');
+    return r.data.entries.filter(e => e && e.frontend && e.frontend.fqdn).map(e => {
+      const https = e.frontend.protocol === 1, port = Number(e.frontend.port) || (https ? 443 : 80);
+      const host = String(e.frontend.fqdn).toLowerCase();
+      const out = { id: String(e.UUID || ''), description: String(e.description || host), scheme: https ? 'https' : 'http', host, port, url: `${https ? 'https' : 'http'}://${host}${port === (https ? 443 : 80) ? '' : ':' + port}/` };
+      // where the rule sends the traffic: a rule that points at this NAS (localhost) and a port is how a container is published
+      if (e.backend && e.backend.fqdn) out.backend = { host: String(e.backend.fqdn).toLowerCase(), port: Number(e.backend.port) || 0 };
+      return out;
+    });
+  }
+  const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
+  // Docker containers and the ports they publish, each with the reverse proxy addresses that lead to that port. The list call
+  // says nothing about ports, so every container is read once more (a few at a time).
+  async function dockerServices(creds) {
+    const listed = await dsmPost(creds, { api: 'SYNO.Docker.Container', method: 'list', version: '1', limit: '-1', offset: '0', type: 'all' });
+    if (!listed || listed.success !== true || !listed.data || !Array.isArray(listed.data.containers)) return { available: false };
+    let rules = [], proxyOk = true;
+    try { rules = await proxyRules(creds); } catch { proxyOk = false; }
+    const named = listed.data.containers.filter(c => c && typeof c.name === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(c.name));
+    const out = new Array(named.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < named.length) {
+        const i = next++, c = named[i];
+        let bindings = [], host = false;
+        try {
+          const d = await dsmPost(creds, { api: 'SYNO.Docker.Container', method: 'get', version: '1', name: c.name });
+          const prof = (d && d.success === true && d.data && d.data.profile) || {};
+          bindings = Array.isArray(prof.port_bindings) ? prof.port_bindings : [];
+          host = prof.use_host_network === true || prof.network_mode === 'host';
+        } catch { /* the container is listed without ports */ }
+        const seen = new Set(), ports = [];
+        for (const b of bindings) {
+          const port = Number(b && b.host_port);
+          if (!Number.isInteger(port) || port < 1 || port > 65535 || (b.type && b.type !== 'tcp') || seen.has(port)) continue;
+          seen.add(port);
+          const proxy = rules.filter(r => r.backend && r.backend.port === port && LOOPBACK.has(r.backend.host)).map(r => ({ url: r.url, description: r.description }));
+          ports.push({ port, container: Number(b.container_port) || 0, proxy });
+        }
+        out[i] = { name: c.name, image: String(c.image || c.Image || ''), running: c.status === 'running', hostNetwork: host, ports };
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    return { available: true, proxyOk, containers: out };
   }
 
   // ---- who may launch each shortcut -------------------------------------------------------------------------------
@@ -385,7 +437,7 @@ function createApp(opts) {
       if (req.method === 'PUT') {
         const sc = parseShortcut(await readBody(req), true);
         const cur = q.one.get(id);
-        tx(() => { q.upd.run(sc.title, sc.comment, sc.url, sc.audience || cur.audience, sc.hidden === undefined ? cur.hidden : (sc.hidden ? 1 : 0), id); if (sc.icons) storeIcons(id, sc.icons); }); regenerate();
+        tx(() => { q.upd.run(sc.title, sc.comment, sc.url, sc.audience || cur.audience, sc.hidden === undefined ? cur.hidden : (sc.hidden ? 1 : 0), sc.container === undefined ? cur.container : sc.container, id); if (sc.icons) storeIcons(id, sc.icons); }); regenerate();
         await applyPrivileges(sess, grantsFor([id]));
         return json(res, 200, { id });
       }
@@ -407,21 +459,15 @@ function createApp(opts) {
     }
     if (p === '/api/fetch' && req.method === 'POST') {   // read a page for a title, a comment and an icon; only when the administrator asks
       const b = await readBody(req);
-      const bad = b && Rules.url(b.url);
+      const bad = b && (Rules.url(b.url) || (b.via !== undefined && Rules.url(b.via)));
       if (!b || bad) throw new HttpError(400, bad || 'address expected');
-      try { return json(res, 200, await Promise.race([Net.fetchFromAddress(b.url.trim()), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 20000).unref())])); }
+      // via: where the NAS reads the page from when the address itself is not reachable from the NAS (a docker service is
+      // read on its own port, whatever domain it is published under)
+      try { return json(res, 200, await Promise.race([Net.fetchFromAddress((b.via || b.url).trim()), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 20000).unref())])); }
       catch (e) { throw new HttpError(502, `could not read ${b.url.trim()} (${e && (e.code || e.message) || 'no answer'})`); }
     }
-    if (p === '/api/proxy' && req.method === 'GET') {    // DSM's own reverse proxy rules, read-only
-      const r = await dsmPost(sess, { api: 'SYNO.Core.AppPortal.ReverseProxy', method: 'list', version: '1' });
-      if (!r || r.success !== true || !r.data || !Array.isArray(r.data.entries)) throw new HttpError(502, 'DSM refused to list its reverse proxy rules');
-      const rules = r.data.entries.filter(e => e && e.frontend && e.frontend.fqdn).map(e => {
-        const https = e.frontend.protocol === 1, port = Number(e.frontend.port) || (https ? 443 : 80);
-        const host = String(e.frontend.fqdn).toLowerCase();
-        return { id: String(e.UUID || ''), description: String(e.description || host), scheme: https ? 'https' : 'http', host, port, url: `${https ? 'https' : 'http'}://${host}${port === (https ? 443 : 80) ? '' : ':' + port}/` };
-      });
-      return json(res, 200, { rules });
-    }
+    if (p === '/api/proxy' && req.method === 'GET') return json(res, 200, { rules: await proxyRules(sess) });    // DSM's own reverse proxy rules, read-only
+    if (p === '/api/docker' && req.method === 'GET') return json(res, 200, await dockerServices(sess));
     if (p === '/api/menu' && req.method === 'GET') { const d = pendingDiff(); return json(res, 200, { pending: d.count, fresh: d.added }); }   // changes saved but not yet in DSM's menu
     if (p === '/api/visibility' && req.method === 'POST') {   // show all / hide all (or a chosen set) in one step
       const b = await readBody(req);
@@ -454,7 +500,7 @@ function createApp(opts) {
         const touched = [];
         for (const it of plan.items) {
           if (it.action === 'new') { touched.push(create(it.sc)); }
-          else if (it.action === 'update') { const c = it.row; q.upd.run(it.sc.title, it.sc.comment, c.url, it.sc.audience || c.audience, it.sc.hidden === undefined ? c.hidden : (it.sc.hidden ? 1 : 0), c.id); if (it.sc.icons) storeIcons(c.id, it.sc.icons); touched.push(c.id); }
+          else if (it.action === 'update') { const c = it.row; q.upd.run(it.sc.title, it.sc.comment, c.url, it.sc.audience || c.audience, it.sc.hidden === undefined ? c.hidden : (it.sc.hidden ? 1 : 0), it.sc.container === undefined ? c.container : it.sc.container, c.id); if (it.sc.icons) storeIcons(c.id, it.sc.icons); touched.push(c.id); }
         }
         return touched;
       });

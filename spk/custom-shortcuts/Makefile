@@ -1,5 +1,5 @@
 SPK_NAME = custom-shortcuts
-SPK_VERS = 1.2.0
+SPK_VERS = 1.3.0
 SPK_REV = 1
 SPK_ICON = src/custom-shortcuts.png
 
@@ -24,7 +24,7 @@ DESCRIPTION_RUS = Добавляйте собственные ярлыки в г
 DESCRIPTION_SPN = Añada sus propios accesos directos al menú principal de DSM. Una ventana de gestión permite a los administradores añadir, editar, ocultar y eliminar accesos directos, asignar un icono a cada uno y compartirlos como archivos. Al desinstalar se eliminan las entradas del menú. Usted elige si conserva o borra los accesos directos guardados.
 HOMEPAGE = https://github.com/mattcarvercom/custom-shortcuts-spk
 LICENSE = MIT
-CHANGELOG = "The management window now follows the DSM language: English, Chinese (Simplified), French, German, Italian, Japanese, Portuguese (Brazil), Russian and Spanish. Other languages show English. The translations are machine-made starting points; corrections are welcome."
+CHANGELOG = "New: Import > From Docker containers lists your Container Manager containers and offers the reverse proxy address that leads to each port, or this NAS and the port, with the title and icon read from the page. Containers that already have a shortcut are hidden. The file format is schema 3 (an optional container name)."
 
 STARTABLE = yes
 SERVICE_USER = auto

@@ -153,3 +153,10 @@ input.letter { width:44px; text-align:center; padding:7px 4px; }
 input[type=checkbox], input[type=radio], input[type=color], input[type=file], select, summary,
 label:has(> input[type=checkbox]), label:has(> input[type=radio]), .checkrow, .item .pick { cursor:pointer; }
 input:disabled, select:disabled, label:has(> input:disabled) { cursor:default; }
+
+/* Docker import: one row per container and port, with a choice of addresses */
+#dockerList { max-height:300px; }
+.dockerrow > span { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.dockerrow select { max-width:100%; margin-top:4px; }
+.dockerrow.added { opacity:.65; }
+.dockerrow .badge { margin-left:8px; }
