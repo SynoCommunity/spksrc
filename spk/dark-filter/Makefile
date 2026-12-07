@@ -1,5 +1,5 @@
 SPK_NAME = dark-filter
-SPK_VERS = 0.1.0
+SPK_VERS = 0.1.1
 SPK_REV = 1
 SPK_ICON = src/dark-filter.png
 
@@ -13,7 +13,7 @@ MAINTAINER_URL = https://github.com/mattcarvercom
 DISPLAY_NAME = Dark Filter
 DESCRIPTION = A dark theme for the DSM desktop. It darkens windows and text while keeping pictures, icons and the wallpaper as they are. Each person can turn it off for their own account and add their own rules.
 DESCRIPTION_CHS = DSM 桌面的深色主题。它会将窗口和文字变暗，同时保留图片、图标和壁纸的原有外观。每位用户都可以为自己的帐户关闭它，并添加自己的规则。
-DESCRIPTION_FRE = Un thème sombre pour le bureau DSM. Il assombrit les fenêtres et le texte tout en conservant les images, les icônes et le fond d écran tels quels. Chaque personne peut le désactiver pour son propre compte et ajouter ses propres règles.
+DESCRIPTION_FRE = Un thème sombre pour le bureau DSM. Il assombrit les fenêtres et le texte tout en conservant les images, les icônes et le fond d’écran tels quels. Chaque personne peut le désactiver pour son propre compte et ajouter ses propres règles.
 DESCRIPTION_GER = Ein dunkles Design für den DSM-Desktop. Es dunkelt Fenster und Text ab, lässt Bilder, Symbole und den Hintergrund aber unverändert. Jede Person kann es für das eigene Konto ausschalten und eigene Regeln hinzufügen.
 DESCRIPTION_ITA = Un tema scuro per il desktop DSM. Scurisce finestre e testo lasciando invariati immagini, icone e sfondo. Ogni persona può disattivarlo per il proprio account e aggiungere le proprie regole.
 DESCRIPTION_JPN = DSM デスクトップ用のダークテーマです。ウィンドウと文字を暗くし、画像・アイコン・壁紙はそのまま表示します。各ユーザーが自分のアカウントでオフにしたり、独自のルールを追加したりできます。
@@ -22,7 +22,7 @@ DESCRIPTION_RUS = Тёмная тема для рабочего стола DSM. 
 DESCRIPTION_SPN = Un tema oscuro para el escritorio de DSM. Oscurece las ventanas y el texto y deja las imágenes, los iconos y el fondo como están. Cada persona puede desactivarlo en su propia cuenta y añadir sus propias reglas.
 HOMEPAGE = https://github.com/mattcarvercom/dark-filter-spk
 LICENSE = MIT
-CHANGELOG = "Preview release."
+CHANGELOG = "Fixed a missing apostrophe in the French description."
 
 STARTABLE = no
 
