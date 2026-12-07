@@ -1,5 +1,5 @@
 SPK_NAME = custom-shortcuts
-SPK_VERS = 1.1.0
+SPK_VERS = 1.1.1
 SPK_REV = 1
 SPK_ICON = src/custom-shortcuts.png
 
@@ -15,16 +15,16 @@ MAINTAINER_URL = https://github.com/mattcarvercom
 DISPLAY_NAME = Custom Shortcuts
 DESCRIPTION = Add your own shortcuts to the DSM main menu. A management window lets administrators add, edit, hide and remove shortcuts, give each one an icon, and share them as files. Uninstalling removes the menu entries; you choose whether to keep or erase the saved shortcuts.
 DESCRIPTION_CHS = 在 DSM 主菜单中添加您自己的快捷方式。管理员可在管理窗口中添加、编辑、隐藏和删除快捷方式，为每个快捷方式设置图标，并以文件形式分享。卸载套件会移除菜单项；您可以选择保留或清除已保存的快捷方式。
-DESCRIPTION_FRE = Ajoutez vos propres raccourcis au menu principal de DSM. Une fenêtre de gestion permet aux administrateurs d ajouter, modifier, masquer et supprimer des raccourcis, de donner une icône à chacun et de les partager sous forme de fichiers. La désinstallation retire les entrées du menu ; vous choisissez de conserver ou d effacer les raccourcis enregistrés.
-DESCRIPTION_GER = Fügen Sie dem DSM-Hauptmenü eigene Verknüpfungen hinzu. In einem Verwaltungsfenster können Administratoren Verknüpfungen hinzufügen, bearbeiten, ausblenden und entfernen, jeder ein Symbol zuweisen und sie als Dateien weitergeben. Beim Deinstallieren verschwinden die Menüeinträge; Sie wählen, ob die gespeicherten Verknüpfungen behalten oder gelöscht werden.
-DESCRIPTION_ITA = Aggiungi i tuoi collegamenti al menu principale di DSM. Una finestra di gestione consente agli amministratori di aggiungere, modificare, nascondere e rimuovere collegamenti, di assegnare un icona a ciascuno e di condividerli come file. La disinstallazione rimuove le voci del menu; scegli tu se conservare o cancellare i collegamenti salvati.
+DESCRIPTION_FRE = Ajoutez vos propres raccourcis au menu principal de DSM. Une fenêtre de gestion permet aux administrateurs d’ajouter, modifier, masquer et supprimer des raccourcis, de donner une icône à chacun et de les partager sous forme de fichiers. La désinstallation retire les entrées du menu. Vous choisissez de conserver ou d’effacer les raccourcis enregistrés.
+DESCRIPTION_GER = Fügen Sie dem DSM-Hauptmenü eigene Verknüpfungen hinzu. In einem Verwaltungsfenster können Administratoren Verknüpfungen hinzufügen, bearbeiten, ausblenden und entfernen, jeder ein Symbol zuweisen und sie als Dateien weitergeben. Beim Deinstallieren verschwinden die Menüeinträge. Sie wählen, ob die gespeicherten Verknüpfungen behalten oder gelöscht werden.
+DESCRIPTION_ITA = Aggiungi i tuoi collegamenti al menu principale di DSM. Una finestra di gestione consente agli amministratori di aggiungere, modificare, nascondere e rimuovere collegamenti, di assegnare un’icona a ciascuno e di condividerli come file. La disinstallazione rimuove le voci del menu. Scegli tu se conservare o cancellare i collegamenti salvati.
 DESCRIPTION_JPN = DSM のメインメニューに独自のショートカットを追加します。管理ウィンドウで、管理者はショートカットの追加・編集・非表示・削除、アイコンの設定、ファイルとしての共有ができます。アンインストールするとメニュー項目は削除されます。保存したショートカットを残すか消去するかは選択できます。
-DESCRIPTION_PTB = Adicione seus próprios atalhos ao menu principal do DSM. Uma janela de gerenciamento permite que os administradores adicionem, editem, ocultem e removam atalhos, definam um ícone para cada um e os compartilhem como arquivos. Desinstalar remove as entradas do menu; você escolhe se mantém ou apaga os atalhos salvos.
-DESCRIPTION_RUS = Добавляйте собственные ярлыки в главное меню DSM. В окне управления администраторы могут добавлять, изменять, скрывать и удалять ярлыки, задавать для каждого значок и делиться ими в виде файлов. При удалении пакета пункты меню исчезают; сохранённые ярлыки можно оставить или стереть по вашему выбору.
-DESCRIPTION_SPN = Añada sus propios accesos directos al menú principal de DSM. Una ventana de gestión permite a los administradores añadir, editar, ocultar y eliminar accesos directos, asignar un icono a cada uno y compartirlos como archivos. Al desinstalar se eliminan las entradas del menú; usted elige si conserva o borra los accesos directos guardados.
+DESCRIPTION_PTB = Adicione seus próprios atalhos ao menu principal do DSM. Uma janela de gerenciamento permite que os administradores adicionem, editem, ocultem e removam atalhos, definam um ícone para cada um e os compartilhem como arquivos. Desinstalar remove as entradas do menu. Você escolhe se mantém ou apaga os atalhos salvos.
+DESCRIPTION_RUS = Добавляйте собственные ярлыки в главное меню DSM. В окне управления администраторы могут добавлять, изменять, скрывать и удалять ярлыки, задавать для каждого значок и делиться ими в виде файлов. При удалении пакета пункты меню исчезают. Сохранённые ярлыки можно оставить или стереть по вашему выбору.
+DESCRIPTION_SPN = Añada sus propios accesos directos al menú principal de DSM. Una ventana de gestión permite a los administradores añadir, editar, ocultar y eliminar accesos directos, asignar un icono a cada uno y compartirlos como archivos. Al desinstalar se eliminan las entradas del menú. Usted elige si conserva o borra los accesos directos guardados.
 HOMEPAGE = https://github.com/mattcarvercom/custom-shortcuts-spk
 LICENSE = MIT
-CHANGELOG = "Initial release."
+CHANGELOG = "Package Center now shows the description in all eight DSM languages. The translated descriptions were in the recipe but never reached the package (a semicolon in them cut the build's INFO generation short); they are fixed and the build checks for them."
 
 STARTABLE = yes
 SERVICE_USER = auto
