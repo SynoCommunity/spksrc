@@ -90,9 +90,10 @@
         return r.name + (text ? " - " + text : "") + (r.pinned ? " - pinned" : "") + (r.update ? " - image update available" : "");
     };
 
-    // "repo:tag" the way Container Manager's image list writes it; a bare name is :latest, a digest is dropped
+    // "repo:tag" the way Container Manager's image list writes it; a bare name is :latest, a digest is dropped, and Docker Hub's own
+    // address (docker.io, index.docker.io, registry-1.docker.io, registry.hub.docker.com, with or without library/) is dropped because the image list leaves it off while the container list keeps it; other registries (ghcr.io, a LAN registry) are written with their host in both lists
     CW.imageKey = function (ref) {
-        ref = String(ref || "").replace(/@.*$/, "");
+        ref = String(ref || "").replace(/@.*$/, "").replace(/^(?:(?:[a-z0-9-]+\.)?docker\.io|registry\.hub\.docker\.com)\/(?:library\/)?/i, "");
         return ref && !/:[^\/]*$/.test(ref) ? ref + ":latest" : ref;
     };
     // the set of image keys Container Manager says have an update (Image list: upgradable)
@@ -145,6 +146,15 @@
         out.hotRows.sort(prefs.sort === "name" ? CW.comparator("cpu", "desc", out_now) : CW.comparator(prefs.sort, prefs.dir, out_now));   // by name, the hot ones go by CPU
         out.updateRows.sort(function (a, b) { return a.name.localeCompare(b.name); });
         out.updates = Object.keys(upImages).length;
+        // images no container uses, running or stopped, muted or hidden (by name or by image id): what could be removed to free space.
+        // Images share layers, so the size is the most it could free, not what it will.
+        var usedKey = {}, usedId = {};
+        (containers || []).forEach(function (c) { usedKey[CW.imageKey(c.image)] = true; usedKey[CW.imageKey(c.Image)] = true; if (c.ImageID) { usedId[c.ImageID] = true; } });
+        out.unused = 0; out.unusedBytes = 0;
+        (images || []).forEach(function (im) {
+            if (!im || usedId[im.id] || (im.tags || []).some(function (t) { return usedKey[CW.imageKey(im.repository + ":" + t)]; })) { return; }
+            out.unused++; out.unusedBytes += im.virtual_size || im.size || 0;
+        });
         out.busiest.sort(CW.comparator(prefs.sort, prefs.dir, out_now));
         // pinned ones first, in the order they were pinned, whatever they are doing; then what needs attention; then what runs hot; then the ones with an image update; then the busiest
         prefs.pinned.forEach(function (n) { if (byName[n]) { out.rows.push(byName[n]); } });
@@ -161,6 +171,8 @@
     };
     // the blue note beside the headline: an update is not a problem, so the status color stays as it is
     CW.updateText = function (s) { return s && s.updates ? "\u2191 " + s.updates + (s.updates === 1 ? " update" : " updates") : ""; };
+    // the gray note beside the update note: unused images and the most their removal could free
+    CW.unusedText = function (s) { return s && s.unused ? s.unused + " unused \u00b7 " + CW.memory(s.unusedBytes) : ""; };
     CW.memory = function (bytes) {
         var mb = bytes / 1048576;
         return mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + " MB";
@@ -265,7 +277,8 @@
         var t = TONES[s.tone];
         var html = "<div style=\"" + head + "background:" + t.bg + ";color:" + t.fg + ";\">" +
             "<span" + open + " style=\"flex:none;width:9px;height:9px;border-radius:50%;background:" + t.dot + ";\"></span><b" + open + ">" + esc(CW.headline(s)) + "</b>" +
-            (s.updates ? "<span ext:qtip=\"Image updates available in Container Manager\" style=\"flex:none;color:" + UPDATE + ";font-weight:bold;\">" + esc(CW.updateText(s)) + "</span>" : "") + GEAR + "</div>";
+            (s.updates ? "<span ext:qtip=\"Image updates available in Container Manager\" style=\"flex:none;color:" + UPDATE + ";font-weight:bold;\">" + esc(CW.updateText(s)) + "</span>" : "") +
+            (s.unused ? "<span ext:qtip=\"" + esc(s.unused + (s.unused === 1 ? " image is" : " images are") + " not used by any container: up to " + CW.memory(s.unusedBytes) + " could be freed (images share layers, so the real figure is lower). Remove them on Container Manager's Image page.") + "\" style=\"flex:none;opacity:.7;\">" + esc(CW.unusedText(s)) + "</span>" : "") + GEAR + "</div>";
         if (compact) { return html; }
         var pr = CW.prefs(prefs);
         return html + "<div style=\"margin-top:6px;\">" + s.rows.map(function (r) { return rowHtml(r, pr, s.now); }).join("") + "</div>";
@@ -537,7 +550,7 @@ if (typeof Ext !== "undefined" && Ext.define) {
                 if (this.isDestroyed || !this.rendered) { return; }
                 var CW = window.ContainerWidget, tip = "Containers", dot = "";
                 if (s) {
-                    tip += " - " + CW.headline(s) + (s.updates ? ", " + s.updates + (s.updates === 1 ? " image update" : " image updates") + " available" : "");
+                    tip += " - " + CW.headline(s) + (s.updates ? ", " + s.updates + (s.updates === 1 ? " image update" : " image updates") + " available" : "") + (s.unused ? ", " + s.unused + (s.unused === 1 ? " unused image" : " unused images") : "");
                     dot = "<span style=\"position:absolute;right:2px;bottom:3px;width:9px;height:9px;border-radius:50%;background:" + CW.TONES[s.tone].dot +
                         ";box-shadow:0 0 0 1.5px rgba(0,0,0,.4);\"></span>";
                 }
