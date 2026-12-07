@@ -6,7 +6,10 @@
 // down) before any of this package's own code runs, and its error page says nothing useful. So the window first asks the
 // package's API whether it is reachable (any answer from it counts, even "not signed in") and shows its own page if not.
 window.CustomShortcutsOpenPage = function (frame, token) {
-    var t = encodeURIComponent(token || "");
+    // the window shows its text in the DSM user's language: the language code (enu, fre, ger, ...) goes along in the address
+    var lang = "enu";
+    try { if (/^[a-z]{3}$/.test(_S("lang"))) { lang = _S("lang"); } } catch (e) { /* keep English */ }
+    var t = encodeURIComponent(token || "") + "&l=" + lang;
     function help(code) { frame.src = "/webman/3rdparty/custom-shortcuts/unavailable.html?code=" + code + "#t=" + t; }
     fetch("/custom-shortcuts/api/me", {credentials: "same-origin", cache: "no-store"}).then(function (r) {
         if (r.status === 404 || r.status >= 500) { help(r.status); } else { frame.src = "/custom-shortcuts/#t=" + t; }
@@ -61,7 +64,7 @@ window.CustomShortcutsOpenPage = function (frame, token) {
             })
             .catch(function () {
                 busy = false; window.CustomShortcutsBusy = false;
-                Ext.MessageBox.alert("Custom Shortcuts", "The package could not be restarted automatically. Start Custom Shortcuts in Package Center, then reload this page.");
+                Ext.MessageBox.alert("Custom Shortcuts", words("restart_failed", "The package could not be restarted automatically. Start Custom Shortcuts in Package Center, then reload this page."));
                 return false;
             });
     }
@@ -126,6 +129,13 @@ window.CustomShortcutsOpenPage = function (frame, token) {
     };
 })();
 
+// DSM's own text mechanism (texts/<language>/strings, section [cs]); the English text given here is the fallback when a
+// language has none, or when DSM's internals are not as expected.
+function words(key, fallback) {
+    try { var s = _T("cs", key); if (s && s !== key && String(s).indexOf("cs:") !== 0) { return s; } } catch (e) { /* use the fallback */ }
+    return fallback;
+}
+
 Ext.define("SYNO.SDS.CustomShortcuts.Application", {
     extend: "SYNO.SDS.AppInstance",
     appWindowName: "SYNO.SDS.CustomShortcuts.MainWindow"
@@ -155,7 +165,10 @@ Ext.define("SYNO.SDS.CustomShortcuts.MainWindow", {
         this.on("beforeclose", function () {
             var n = window.CustomShortcutsPending || 0;
             if (!n || window.CustomShortcutsBusy) { return true; }
-            return window.confirm(n + (n === 1 ? " change is" : " changes are") + " not in the DSM menu yet. Close anyway?\n\nThe changes stay saved. Use Update menu in the status bar to apply them.");
+            var cat = "other";
+            try { cat = new Intl.PluralRules(String(_S("lang")).slice(0, 2) === "ru" ? "ru" : "en").select(n); } catch (e) { /* English rule */ }
+            var ask = words("close_" + cat, null) || words("close_other", n === 1 ? "{n} change is not in the DSM menu yet. Close anyway?" : "{n} changes are not in the DSM menu yet. Close anyway?");
+            return window.confirm(ask.replace("{n}", n) + "\n\n" + words("close_hint", "The changes stay saved. Use Update menu in the status bar to apply them."));
         }, this);
     }
 });

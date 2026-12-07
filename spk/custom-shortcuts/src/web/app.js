@@ -6,6 +6,16 @@
   var token = hash.get('t') || '';
   if (token) history.replaceState(null, '', location.pathname);       // keep the token out of the address bar
   var $ = function (id) { return document.getElementById(id); };
+  // the DSM desktop passes its language in the address (l=fre); text the window shows comes from lang/<code>.js
+  I18N.use(hash.get('l') || 'enu'); I18N.apply();
+  var T = I18N.t, TN = I18N.tn;
+  Rules.translate(T);
+  // messages that come from the package's own service in English are shown in the window's language when known
+  var KNOWN = { 'same address twice in the file': 'why.twice', 'already exists': 'why.exists',
+    'The address leads to a sign-in page, so no title was suggested.': 'note.signin', 'The icon took too long to load.': 'note.slow',
+    'No usable icon was found at this address.': 'note.noicon' };
+  function local(msg) { return KNOWN[msg] ? T(KNOWN[msg]) : msg; }
+  var FAILS = { 401: 'err.401', 403: 'err.403', 503: 'err.503' };
   var state = { items: [], editing: null, icons: null, iconTouched: false, selected: {}, pending: 0, settings: {}, importFile: null };
 
   function h(tag, props) {
@@ -21,14 +31,13 @@
     s.hidden = !msg; s.textContent = msg || ''; s.className = isError ? 'error' : ''; s.title = msg || '';
     if (msg && !isError) sayTimer = setTimeout(function () { s.hidden = true; s.textContent = ''; }, 8000);
   }
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
   function api(method, path, body) {
     var opts = { method: method, headers: { 'X-SYNO-TOKEN': token }, credentials: 'same-origin' };
     if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
-    return fetch(BASE + 'api/' + path, opts).then(function (r) {
+    return fetch(BASE + 'api/' + path, opts).catch(function () { throw new Error(T('err.net')); }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+        if (!r.ok) { var e = new Error(FAILS[r.status] ? T(FAILS[r.status]) : (j.error || ('HTTP ' + r.status))); e.status = r.status; throw e; }
         return j;
       });
     });
@@ -52,16 +61,16 @@
   function showPending(n, fresh) {
     state.pending = n;
     $('pending').hidden = n === 0;
-    $('pendingText').textContent = plural(n, 'change', 'changes') + ' not in the DSM menu yet';
+    $('pendingText').textContent = TN('pending', n);
     if (window.parent !== window) { try { window.parent.postMessage({ type: 'custom-shortcuts:pending', pending: n, fresh: fresh || [] }, location.origin); } catch (e) { /* no parent */ } }
   }
   function refreshPending() { return api('GET', 'menu').then(function (m) { showPending(m.pending, m.fresh); }).catch(function () {}); }
   $('applyMenu').onclick = function () {
-    enable(false); say('Updating the DSM menu…');
+    enable(false); say(T('apply.busy'));
     applyMenu().then(function (ok) {
       enable(true);
       return load().then(refreshPending).catch(function () {}).then(function () {
-        say(ok ? '' : 'Could not update the menu automatically. Restart Custom Shortcuts in Package Center.', !ok);
+        say(ok ? '' : T('apply.fail'), !ok);
       });
     });
   };
@@ -72,19 +81,19 @@
 
     // put shortcuts on the DSM desktop (the DSM window around this page does it, like "Add to desktop" in the menu)
   function toDesktop(ids) {
-    if (window.parent === window) { say('Open Custom Shortcuts from the DSM menu to use this.', true); return; }
+    if (window.parent === window) { say(T('desk.open'), true); return; }
     var timer;
     function onMsg(ev) {
       if (ev.source !== window.parent || ev.origin !== location.origin || !ev.data || ev.data.type !== 'custom-shortcuts:desktopped') { return; }
       clearTimeout(timer); window.removeEventListener('message', onMsg);
       var d = ev.data, parts = [];
-      if (d.added) { parts.push(plural(d.added, 'shortcut', 'shortcuts') + ' added to the desktop'); }
-      if (d.already) { parts.push(d.already + ' already there'); }
-      if (d.missing) { parts.push(d.missing + ' not in the DSM menu yet (use Update menu first)'); }
-      say(d.ok ? (parts.join('; ') || 'Nothing to add.') + '.' : 'Could not save the desktop. Try again.', !d.ok);
+      if (d.added) { parts.push(TN('desk.added', d.added)); }
+      if (d.already) { parts.push(T('desk.already', { n: d.already })); }
+      if (d.missing) { parts.push(T('desk.missing', { n: d.missing })); }
+      say(d.ok ? (parts.length ? parts.join(T('join')) + T('dot') : T('desk.nothing')) : T('desk.fail'), !d.ok);
     }
     window.addEventListener('message', onMsg);
-    timer = setTimeout(function () { window.removeEventListener('message', onMsg); say('DSM did not answer.', true); }, 8000);
+    timer = setTimeout(function () { window.removeEventListener('message', onMsg); say(T('desk.silent'), true); }, 8000);
     window.parent.postMessage({ type: 'custom-shortcuts:desktop', ids: ids }, location.origin);
   }
   $('toDesktop').onclick = function () { toDesktop(null); };
@@ -108,30 +117,30 @@
   // the selection controls sit in the toolbar and only appear while something is selected
   function renderSelection() {
     var ids = selectedIds(); $('bulk').hidden = ids.length === 0;
-    $('selCount').textContent = ids.length ? ids.length + ' selected' : '';
+    $('selCount').textContent = ids.length ? T('selected', { n: ids.length }) : '';
     var all = shownItems.length > 0 && shownItems.every(function (it) { return state.selected[it.id]; });
     $('selAll').checked = all; $('selAll').indeterminate = !all && shownItems.some(function (it) { return state.selected[it.id]; });
   }
   function row(it) {
     var cover = it.icon ? h('img', { src: it.icon, alt: '' }) : h('div', { 'class': 'noicon' });
-    var pick = h('input', { type: 'checkbox', 'class': 'pick', 'aria-label': 'Select ' + it.title });
+    var pick = h('input', { type: 'checkbox', 'class': 'pick', 'aria-label': T('row.select', { title: it.title }) });
     pick.checked = !!state.selected[it.id];
     pick.onchange = function () { if (pick.checked) state.selected[it.id] = true; else delete state.selected[it.id]; renderSelection(); };
     var everyone = it.audience === 'everyone';
     var meta = (it.comment ? it.comment + ' · ' : '') + it.url;
     return h('li', { 'class': 'item' + (it.hidden ? ' hidden' : '') }, pick, cover,
-      h('div', { 'class': 'text' }, h('div', { 'class': 'name' }, document.createTextNode(it.title), h('span', { 'class': 'badge' + (everyone ? ' everyone' : ''), text: everyone ? 'Everyone' : 'Administrators', title: everyone ? 'Every DSM user sees this in the menu.' : 'Only DSM administrators see this in the menu.' }), it.hidden ? h('span', { 'class': 'badge', text: 'Hidden', title: 'Not in the DSM menu. Select it and use Show to bring it back.' }) : null), h('div', { 'class': 'meta', text: meta })),
+      h('div', { 'class': 'text' }, h('div', { 'class': 'name' }, document.createTextNode(it.title), h('span', { 'class': 'badge' + (everyone ? ' everyone' : ''), text: everyone ? T('aud.everyone') : T('aud.admins.badge'), title: everyone ? T('aud.everyone.badge.tip') : T('aud.admins.badge.tip') }), it.hidden ? h('span', { 'class': 'badge', text: T('hidden.badge'), title: T('hidden.badge.tip') }) : null), h('div', { 'class': 'meta', text: meta })),
       h('div', { 'class': 'btns' },
-        iconButton('edit', 'Edit', function () { openEditor(it); }),
-        iconButton('copy', 'Clone: start a new shortcut from a copy of this one', function () { openClone(it); }),
-        iconButton('delete', 'Delete', function () { remove(it); }, 'danger')));
+        iconButton('edit', T('row.edit'), function () { openEditor(it); }),
+        iconButton('copy', T('row.clone'), function () { openClone(it); }),
+        iconButton('delete', T('row.delete'), function () { remove(it); }, 'danger')));
   }
   function render() {
     var ul = $('list'); ul.textContent = '';
     var total = state.items.length, needle = $('filter').value.trim().toLowerCase();
     shownItems = state.items.filter(function (it) { return !needle || (it.title + '\n' + it.url + '\n' + it.comment).toLowerCase().indexOf(needle) !== -1; });
     var hiddenCount = state.items.filter(function (it) { return it.hidden; }).length;
-    $('count').textContent = total === 0 ? '' : (needle ? shownItems.length + ' of ' + total + (total === 1 ? ' shortcut' : ' shortcuts') : total + (total === 1 ? ' shortcut total' : ' shortcuts total')) + (hiddenCount ? ' · ' + hiddenCount + ' hidden' : '');
+    $('count').textContent = total === 0 ? '' : (needle ? TN('count.of', total, { shown: shownItems.length }) : TN('count.total', total)) + (hiddenCount ? ' · ' + T('count.hidden', { n: hiddenCount }) : '');
     shownItems.forEach(function (it) { ul.appendChild(row(it)); });
     $('empty').hidden = total > 0;
     $('nomatch').hidden = total === 0 || shownItems.length > 0;
@@ -167,7 +176,7 @@
       var known = {}; state.items.forEach(function (it) { var a = hostOf(it.url); if (a) known[a.scheme + '|' + a.host + '|' + a.port] = true; });
       var fresh = r.rules.filter(function (x) { return !known[x.scheme + '|' + x.host + '|' + x.port]; });
       var box = $('proxyList'); box.textContent = '';
-      if (!fresh.length) { box.appendChild(h('span', { 'class': 'none', text: r.rules.length ? 'Every reverse proxy rule already has a shortcut.' : 'DSM has no reverse proxy rules yet. Add them in Control Panel › Login Portal › Advanced › Reverse Proxy.' })); }
+      if (!fresh.length) { box.appendChild(h('span', { 'class': 'none', text: r.rules.length ? T('proxy.allhave') : T('proxy.norules') })); }
       fresh.forEach(function (x, i) {
         var cb = h('input', { type: 'checkbox', 'data-i': String(i) }); cb.checked = true; cb.onchange = proxySync;
         box.appendChild(h('label', { 'class': 'check' }, cb, h('span', {}, document.createTextNode(titleFromRule(x)), h('small', { text: x.url }))));
@@ -175,7 +184,7 @@
       state.freshRules = fresh;
       $('proxyAllRow').hidden = fresh.length < 2; proxySync();
       $('proxyDlg').showModal();
-    }).catch(function (e) { say('Could not read the reverse proxy rules: ' + e.message, true); });
+    }).catch(function (e) { say(T('proxy.fail', { why: e.message }), true); });
   }
   $('proxyCancel').onclick = function () { $('proxyDlg').close(); };
   $('proxyForm').onsubmit = function (ev) {
@@ -186,7 +195,7 @@
     $('proxyGo').disabled = true; $('proxyError').hidden = true;
     picked.reduce(function (chain, rule, i) {
       return chain.then(function () {
-        $('proxyProgress').textContent = (fetchIt ? 'Reading ' : 'Preparing ') + (i + 1) + ' of ' + picked.length + '…';
+        $('proxyProgress').textContent = T(fetchIt ? 'proxy.reading' : 'proxy.preparing', { i: i + 1, n: picked.length });
         var sc = { title: titleFromRule(rule), comment: '', url: rule.url, audience: 'admins' };
         var tile = function () { sc.icons = sizedFrom(masterFromTile(Array.from(sc.title)[0] || '?', colorFor(rule.host))); };
         if (!fetchIt) { tile(); out.push(sc); return; }
@@ -199,7 +208,7 @@
     }, Promise.resolve()).then(function () {
       return api('POST', 'import', { format: 'custom-shortcuts', schemaVersion: 2, mode: 'add', shortcuts: out });
     }).then(function (r) {
-      $('proxyDlg').close(); return afterChange('Added ' + plural(r.new.length, 'shortcut', 'shortcuts') + ' from the reverse proxy rules.');
+      $('proxyDlg').close(); return afterChange(TN('proxy.added', r.new.length));
     }).catch(function (e) { $('proxyError').hidden = false; $('proxyError').textContent = e.message; $('proxyGo').disabled = false; });
   };
 
@@ -210,21 +219,21 @@
   function fetchMessage(t, isErr) { $('fetchMsg').hidden = !t; $('fetchMsg').textContent = t || ''; $('fetchMsg').className = 'hint small' + (isErr ? ' error' : ''); }
   $('fetchBtn').onclick = function () {
     var u = $('fUrl').value.trim();
-    if (Rules.url(u)) { fetchMessage('Type a valid address first.', true); return; }
-    $('fetchBtn').disabled = true; $('fetchBox').hidden = true; fetchMessage('Reading ' + u + '…');
+    if (Rules.url(u)) { fetchMessage(T('fetch.valid'), true); return; }
+    $('fetchBtn').disabled = true; $('fetchBox').hidden = true; fetchMessage(T('fetch.reading', { url: u }));
     api('POST', 'fetch', { url: u }).then(function (f) {
       var iconP = f.icon ? masterFromDataUrl(f.icon.dataUrl).catch(function () { return null; }) : Promise.resolve(null);
       return iconP.then(function (m) {
         suggestion = { title: f.title, comment: f.comment, icon: m };
-        if (!f.title && !f.comment && !m) { fetchMessage((f.notes && f.notes.join(' ')) || 'Nothing useful was found at this address.'); return; }
-        fetchMessage((f.notes || []).join(' '));
+        if (!f.title && !f.comment && !m) { fetchMessage((f.notes && f.notes.map(local).join(' ')) || T('fetch.nothing')); return; }
+        fetchMessage((f.notes || []).map(local).join(' '));
         $('sugTitle').textContent = f.title || ''; $('sugComment').textContent = f.comment || '';
         // only what was found is offered; nothing found for a part means no row for it
         $('rowTitle').hidden = !f.title; $('rowComment').hidden = !f.comment; $('rowIcon').hidden = !m;
         $('useTitle').checked = !!f.title && !$('fTitle').value.trim();
         $('useComment').checked = !!f.comment && !$('fComment').value.trim();
         $('useIcon').checked = !!m && !state.iconTouched && !(state.editing && state.editing.icon);
-        $('sugIconNote').textContent = m ? '(' + (f.icon.source || 'found') + (m.size ? ', ' + m.size + ' px' : '') + (m.size && m.size < 256 ? ' — small, may look soft' : '') + ')' : '';
+        $('sugIconNote').textContent = m ? '(' + (f.icon.source || T('sug.found')) + (m.size ? ', ' + T('sug.px', { n: m.size }) : '') + (m.size && m.size < 256 ? ' — ' + T('sug.small') : '') + ')' : '';
         var c = $('fetchIcon').getContext('2d'); c.clearRect(0, 0, 48, 48); if (m) c.drawImage(m.master, 0, 0, 48, 48);
         $('fetchBox').hidden = false;
       });
@@ -257,10 +266,10 @@
   $('settings').onclick = function () { $('settingsDlg').showModal(); };
   $('deleteAll').onclick = function () {
     var n = state.items.length;
-    if (!n) { say('There are no shortcuts to delete.'); return; }
-    if (!window.confirm('Delete all ' + n + (n === 1 ? ' shortcut' : ' shortcuts') + ' and their icons? This cannot be undone.\n\nUse Export first if you want a copy.')) return;
+    if (!n) { say(T('set.del.none')); return; }
+    if (!window.confirm(TN('set.del.ask', n))) return;
     $('settingsDlg').close();
-    api('DELETE', 'shortcuts').then(function (r) { return afterChange('Deleted ' + plural(r.deleted, 'shortcut', 'shortcuts') + '.'); }).catch(function (e) { say(e.message, true); });
+    api('DELETE', 'shortcuts').then(function (r) { return afterChange(TN('set.del.done', r.deleted)); }).catch(function (e) { say(e.message, true); });
   };
   Object.keys(SETTING_BOXES).forEach(function (k) {
     $(SETTING_BOXES[k]).onchange = function () {
@@ -304,8 +313,8 @@
     var p = $('preview').getContext('2d'); p.clearRect(0, 0, 64, 64); p.drawImage(master, 0, 0, 64, 64);
     // a source smaller than the biggest menu icon is stretched: say so instead of silently making it soft
     $('iconNote').textContent = sourceSize && sourceSize < 256
-      ? 'Only ' + sourceSize + ' px wide: large icons will look soft.'
-      : 'Square images work best.';
+      ? T('icon.note.soft', { n: sourceSize })
+      : T('icon.note.default');
   }
   // the tile shows the chosen character, or the first letter of the title when none is chosen
   // the letter box shows what the tile will use: it follows the title's first letter until the person types their own
@@ -317,13 +326,13 @@
   function tileLetter() { var l = $('fLetter').value.trim(); if (l && !Rules.letter(l)) return l; var t = $('fTitle').value.trim(); return t ? Array.from(t)[0] : '?'; }
   function useImageSource(src, onFail) {
     var img = new Image();
-    img.onload = function () { try { setIcons(masterFromImage(img), Math.max(img.naturalWidth || 0, img.naturalHeight || 0)); } catch (e) { onFail('Could not use that image.'); } };
-    img.onerror = function () { onFail('That is not an image the browser can read.'); };
+    img.onload = function () { try { setIcons(masterFromImage(img), Math.max(img.naturalWidth || 0, img.naturalHeight || 0)); } catch (e) { onFail(T('icon.err.use')); } };
+    img.onerror = function () { onFail(T('icon.err.read')); };
     img.src = src;
   }
   function useImageBlob(file) {
-    if (!/^image\//.test(file.type)) { formError('That is not an image.'); return; }
-    if (file.size > 8 * 1024 * 1024) { formError('That image is too large (over 8 MB).'); return; }
+    if (!/^image\//.test(file.type)) { formError(T('icon.err.type')); return; }
+    if (file.size > 8 * 1024 * 1024) { formError(T('icon.err.big')); return; }
     var fr = new FileReader();
     fr.onload = function () { formError(''); useImageSource(fr.result, formError); };
     fr.readAsDataURL(file);
@@ -336,7 +345,7 @@
     var items = (ev.clipboardData && ev.clipboardData.items) || [], file = null;
     for (var i = 0; i < items.length; i++) if (items[i].kind === 'file' && /^image\//.test(items[i].type)) { file = items[i].getAsFile(); break; }
     if (file) { ev.preventDefault(); useImageBlob(file); }
-    else if (strict) { ev.preventDefault(); formError('The clipboard has no image.'); }
+    else if (strict) { ev.preventDefault(); formError(T('icon.err.clip')); }
   }
   $('pasteZone').addEventListener('paste', function (ev) { fromClipboard(ev, true); });
   $('editor').addEventListener('paste', function (ev) { if (ev.target && /^(INPUT|TEXTAREA)$/.test(ev.target.tagName)) return; fromClipboard(ev, false); });
@@ -362,7 +371,7 @@
     var v = $('fUrl').value, w = $('wUrl'); w.hidden = true;
     if (Rules.url(v)) return;
     var key = Rules.urlKey(v), other = state.items.filter(function (it) { return (!state.editing || it.id !== state.editing.id) && Rules.urlKey(it.url) === key; })[0];
-    if (other) { w.textContent = 'The shortcut "' + other.title + '" already uses this address.'; w.hidden = false; }
+    if (other) { w.textContent = T('ed.dup', { title: other.title }); w.hidden = false; }
   }
   function validateForm(showAll) {
     var ok = true;
@@ -384,11 +393,11 @@
     state.editing = it || null; state.icons = null; state.iconTouched = false; formError(''); $('fetchBox').hidden = true; fetchMessage(''); suggestion = null;
     FIELDS.forEach(function (f) { delete $(f[0]).dataset.touched; }); delete $('fLetter').dataset.manual;
     var src = it || from;
-    $('editorTitle').textContent = it ? 'Edit shortcut' : from ? 'Clone shortcut' : 'Add shortcut';
-    $('fTitle').value = it ? it.title : from ? from.title + ' copy' : ''; $('fComment').value = src ? src.comment : ''; $('fUrl').value = src ? src.url : '';
+    $('editorTitle').textContent = it ? T('ed.edit') : from ? T('ed.clone') : T('ed.add');
+    $('fTitle').value = it ? it.title : from ? T('ed.copy', { title: from.title }) : ''; $('fComment').value = src ? src.comment : ''; $('fUrl').value = src ? src.url : '';
     $('fAudience').value = src ? src.audience : 'admins';
     syncLetter(); paintPreview(src && src.icon);
-    $('iconNote').textContent = it ? 'Keep the icon, or choose a new one.' : from ? 'Icon copied.' : 'Square images work best. Default: a letter tile.';
+    $('iconNote').textContent = it ? T('icon.note.edit') : from ? T('icon.note.clone') : T('icon.note.new');
     $('editor').showModal(); validateForm(false);
     if (from) { $('fUrl').focus(); $('fUrl').select(); } else { $('fTitle').focus(); }
   }
@@ -412,13 +421,13 @@
     req.then(function () { $('editor').close(); return afterChange(); })
       .catch(function (e) {
         // a 502 means the shortcut was stored but DSM would not update who can see it: show it, the list is current
-        if (e.status === 502) { $('editor').close(); say(e.message + '. The shortcut is saved; reopen this window to retry.', true); return load(); }
+        if (e.status === 502) { $('editor').close(); say(T('ed.saved502', { why: e.message }), true); return load(); }
         formError(e.message);
       })
       .then(function () { $('save').disabled = false; });
   };
   function remove(it) {
-    if (!window.confirm('Delete the shortcut "' + it.title + '"?')) return;
+    if (!window.confirm(T('row.delete.ask', { title: it.title }))) return;
     api('DELETE', 'shortcuts/' + it.id).then(function () { return afterChange(); }).catch(function (e) { say(e.message, true); });
   }
 
@@ -452,7 +461,7 @@
   function importFileReady(file) {
     var needsHost = file.shortcuts.some(function (sc) { return !sc.url && typeof sc.urlTemplate === 'string'; });
     state.importFile = file;
-    $('importInfo').textContent = 'The file has ' + plural(file.shortcuts.length, 'shortcut', 'shortcuts') + '.';
+    $('importInfo').textContent = TN('imp.has', file.shortcuts.length);
     $('hostRow').hidden = !needsHost; $('eHost').hidden = true; $('importHost').value = needsHost && state.lastHost ? state.lastHost : '';
     document.querySelector('input[name=mode][value=add]').checked = true;
     $('importError').hidden = true; $('importGo').disabled = true; $('preview2').textContent = '';
@@ -470,7 +479,7 @@
       return copy;
     });
     if (needsHost) {
-      var bad = !host || /[\s\/:@?#]/.test(host) ? 'Type just the host name, for example nas.local' : '';
+      var bad = !host || /[\s\/:@?#]/.test(host) ? T('imp.host.bad') : '';
       $('eHost').hidden = !bad || !host; $('eHost').textContent = bad;
       if (bad) return null;
     }
@@ -480,16 +489,16 @@
   function previewImport() {
     var body = resolved(), box = $('preview2'), seq = ++previewSeq;
     $('importError').hidden = true;
-    if (!body) { box.textContent = ''; box.appendChild(h('span', { 'class': 'none', text: 'Enter the host name to see what would change.' })); $('importGo').disabled = true; return; }
+    if (!body) { box.textContent = ''; box.appendChild(h('span', { 'class': 'none', text: T('imp.host.need') })); $('importGo').disabled = true; return; }
     api('POST', 'import', Object.assign({}, body, { mode: importMode(), dryRun: true })).then(function (r) {
       if (seq !== previewSeq) return;
       box.textContent = '';
       var parts = [];
-      function list(label, titles) { if (titles.length) { parts.push(h('div', {}, document.createTextNode(label + ' (' + titles.length + ')'), h('ul', {}, ...titles.slice(0, 12).map(function (t) { return h('li', { text: t }); }), titles.length > 12 ? h('li', { text: '… and ' + (titles.length - 12) + ' more' }) : null))); } }
-      list('New', r.new); list('Updated', r.updated); list('Unchanged', r.unchanged);
-      list('Skipped', r.skipped.map(function (s) { return s.title + ' — ' + s.why; }));
-      if (r.mode === 'replace') parts.unshift(h('div', { 'class': 'error', text: r.removed + ' current ' + (r.removed === 1 ? 'shortcut is' : 'shortcuts are') + ' deleted first.' }));
-      if (!parts.length) parts.push(h('span', { 'class': 'none', text: 'Nothing in the file.' }));
+      function list(label, titles) { if (titles.length) { parts.push(h('div', {}, document.createTextNode(label + ' (' + titles.length + ')'), h('ul', {}, ...titles.slice(0, 12).map(function (t) { return h('li', { text: t }); }), titles.length > 12 ? h('li', { text: T('imp.more', { n: titles.length - 12 }) }) : null))); } }
+      list(T('imp.new'), r.new); list(T('imp.updated'), r.updated); list(T('imp.same'), r.unchanged);
+      list(T('imp.skipped'), r.skipped.map(function (s) { return s.title + ' — ' + local(s.why); }));
+      if (r.mode === 'replace') parts.unshift(h('div', { 'class': 'error', text: TN('imp.removed', r.removed) }));
+      if (!parts.length) parts.push(h('span', { 'class': 'none', text: T('imp.empty') }));
       parts.forEach(function (p) { box.appendChild(p); });
       $('importGo').disabled = r.new.length + r.updated.length + (r.mode === 'replace' ? r.removed : 0) === 0;
       state.lastPreview = r;
@@ -508,9 +517,9 @@
     var f = this.files[0]; this.value = '';
     if (!f) return;
     f.text().then(function (t) { return JSON.parse(t); }).then(function (file) {
-      if (!file || file.format !== 'custom-shortcuts' || !Array.isArray(file.shortcuts)) { say('That is not a Custom Shortcuts file.', true); return; }
+      if (!file || file.format !== 'custom-shortcuts' || !Array.isArray(file.shortcuts)) { say(T('imp.notfile'), true); return; }
       importFileReady(file);
-    }).catch(function () { say('That file is not valid JSON.', true); });
+    }).catch(function () { say(T('imp.badjson'), true); });
   };
   document.querySelectorAll('input[name=mode]').forEach(function (r) { r.onchange = previewImport; });
   $('importHost').addEventListener('input', previewImport);
@@ -519,26 +528,26 @@
     ev.preventDefault();
     var body = resolved(); if (!body) return;
     var mode = importMode();
-    if (mode === 'replace' && !window.confirm('Delete all ' + state.items.length + ' current shortcuts and import this file instead? This cannot be undone.')) return;
+    if (mode === 'replace' && !window.confirm(T('imp.replace.ask', { n: state.items.length }))) return;
     state.lastHost = $('importHost').value.trim();
     $('importGo').disabled = true;
     api('POST', 'import', Object.assign({}, body, { mode: mode })).then(function (r) {
       $('importDlg').close();
       var bits = [];
-      if (r.new.length) bits.push(r.new.length + ' added'); if (r.updated.length) bits.push(r.updated.length + ' updated'); if (r.skipped.length) bits.push(r.skipped.length + ' skipped');
-      return afterChange('Imported: ' + (bits.join(', ') || 'nothing changed') + '.');
+      if (r.new.length) bits.push(T('imp.n.added', { n: r.new.length })); if (r.updated.length) bits.push(T('imp.n.updated', { n: r.updated.length })); if (r.skipped.length) bits.push(T('imp.n.skipped', { n: r.skipped.length }));
+      return afterChange(T('imp.done', { what: bits.join(', ') || T('imp.nothing') }));
     }).catch(function (e) { $('importError').hidden = false; $('importError').textContent = e.message; $('importGo').disabled = false; });
   };
 
   // ---- start ----------------------------------------------------------------------------------------------------------
-  if (!token) { say('Open Custom Shortcuts from the DSM main menu.', true); return; }
+  if (!token) { say(T('start.menu'), true); return; }
   api('GET', 'me').then(function (me) {
-    if (!me.isAdmin) { say('Only DSM administrators can manage shortcuts. You are signed in as ' + me.user + '.', true); return; }
+    if (!me.isAdmin) { say(T('start.admin', { user: me.user }), true); return; }
     enable(true);
     return load().then(loadSettings).then(refreshPending).then(function () {
       // re-apply who may see each shortcut: heals any rule DSM lost, costs two quick calls
       return api('POST', 'sync').then(function () {
-      }).catch(function (e) { say('Could not update who can see the shortcuts: ' + e.message, true); });
+      }).catch(function (e) { say(T('start.sync', { why: e.message }), true); });
     });
-  }).catch(function (e) { say(e.status === 401 ? 'Your DSM session has expired. Reload the page.' : e.message, true); });
+  }).catch(function (e) { say(e.status === 401 ? T('start.expired') : e.message, true); });
 })();

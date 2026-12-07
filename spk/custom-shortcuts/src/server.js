@@ -26,7 +26,10 @@ const DEFAULT_SETTINGS = { enabled: true, mark: false };
 const SCHEMA_VERSION = 2;
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'],
-                 '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/validate.js': ['validate.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'] };
+                 '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/validate.js': ['validate.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'],
+                 '/i18n.js': ['i18n.js', 'text/javascript; charset=utf-8'] };
+// one script per window language, served from lang/
+for (const code of ['enu', 'chs', 'fre', 'ger', 'ita', 'jpn', 'ptb', 'rus', 'spn']) STATIC['/lang/' + code + '.js'] = ['lang/' + code + '.js', 'text/javascript; charset=utf-8'];
 
 function parseArgs(argv) {
   const o = { base: '/custom-shortcuts', dsmJson: '/usr/syno/etc/www/DSM.json' };

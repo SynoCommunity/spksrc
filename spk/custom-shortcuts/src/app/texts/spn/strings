@@ -1,0 +1,8 @@
+[app]
+displayname="Custom Shortcuts"
+
+[cs]
+restart_failed="El paquete no se pudo reiniciar automáticamente. Inicie Custom Shortcuts en el Centro de paquetes y recargue esta página."
+close_one="{n} cambio aún no está en el menú de DSM. ¿Cerrar de todos modos?"
+close_other="{n} cambios aún no están en el menú de DSM. ¿Cerrar de todos modos?"
+close_hint="Los cambios siguen guardados. Use Actualizar menú en la barra de estado para aplicarlos."

@@ -1,0 +1,8 @@
+[app]
+displayname="Custom Shortcuts"
+
+[cs]
+restart_failed="Impossibile riavviare automaticamente il pacchetto. Avvia Custom Shortcuts nel Centro pacchetti, poi ricarica questa pagina."
+close_one="{n} modifica non è ancora nel menu DSM. Chiudere comunque?"
+close_other="{n} modifiche non sono ancora nel menu DSM. Chiudere comunque?"
+close_hint="Le modifiche restano salvate. Usa Aggiorna menu nella barra di stato per applicarle."

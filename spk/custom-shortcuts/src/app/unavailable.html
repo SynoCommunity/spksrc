@@ -8,27 +8,28 @@
 </head>
 <body>
 <main>
-  <h1>Custom Shortcuts can't open</h1>
+  <h1 data-u="u.title">Custom Shortcuts can’t open</h1>
   <p class="code" id="code"></p>
 
   <section class="route">
-    <p>DSM's web server has no page for Custom Shortcuts. The usual cause is an <b>Access Control Profile</b> on the Login Portal.</p>
+    <p data-u="u.route">DSM’s web server has no page for Custom Shortcuts. The usual cause is an <b>Access Control Profile</b> on the Login Portal.</p>
     <ol>
-      <li>Open <b>Control Panel &rsaquo; Login Portal &rsaquo; Applications</b>. <button type="button" id="openCp" class="link" hidden>Open it for me</button></li>
-      <li>Select <b>Custom Shortcuts</b> and click <b>Edit</b>.</li>
-      <li>Under <b>Access Control Profile</b>, choose the profile you use for DSM, then save.</li>
-      <li>Press <b>Try again</b> below.</li>
+      <li><span data-u="u.step1">Open <b>Control Panel &rsaquo; Login Portal &rsaquo; Applications</b>.</span> <button type="button" id="openCp" class="link" data-u="u.open" hidden>Open it for me</button></li>
+      <li data-u="u.step2">Select <b>Custom Shortcuts</b> and click <b>Edit</b>.</li>
+      <li data-u="u.step3">Under <b>Access Control Profile</b>, choose the profile you use for DSM, then save.</li>
+      <li data-u="u.step4">Press <b>Try again</b> below.</li>
     </ol>
-    <p class="small">No Access Control Profile? Stop and start Custom Shortcuts in Package Center, then try again.</p>
+    <p class="small" data-u="u.small">No Access Control Profile? Stop and start Custom Shortcuts in Package Center, then try again.</p>
   </section>
 
   <section class="down">
-    <p>The Custom Shortcuts service did not answer. Make sure it is <b>running</b> in Package Center.</p>
-    <p class="small">If it stops again, check that the Node.js v22 package is installed and up to date (22.13 or newer).</p>
+    <p data-u="u.down">The Custom Shortcuts service did not answer. Make sure it is <b>running</b> in Package Center.</p>
+    <p class="small" data-u="u.down2">If it stops again, check that the Node.js v22 package is installed and up to date (22.13 or newer).</p>
   </section>
 
-  <p><button type="button" id="retry">Try again</button> <span id="again" role="status"></span></p>
+  <p><button type="button" id="retry" data-u="u.retry">Try again</button> <span id="again" role="status"></span></p>
 </main>
+<script src="unavailable-text.js"></script>
 <script src="unavailable.js"></script>
 </body>
 </html>

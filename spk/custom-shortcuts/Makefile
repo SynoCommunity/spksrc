@@ -1,5 +1,5 @@
 SPK_NAME = custom-shortcuts
-SPK_VERS = 1.1.1
+SPK_VERS = 1.2.0
 SPK_REV = 1
 SPK_ICON = src/custom-shortcuts.png
 
@@ -24,7 +24,7 @@ DESCRIPTION_RUS = Добавляйте собственные ярлыки в г
 DESCRIPTION_SPN = Añada sus propios accesos directos al menú principal de DSM. Una ventana de gestión permite a los administradores añadir, editar, ocultar y eliminar accesos directos, asignar un icono a cada uno y compartirlos como archivos. Al desinstalar se eliminan las entradas del menú. Usted elige si conserva o borra los accesos directos guardados.
 HOMEPAGE = https://github.com/mattcarvercom/custom-shortcuts-spk
 LICENSE = MIT
-CHANGELOG = "Package Center now shows the description in all eight DSM languages. The translated descriptions were in the recipe but never reached the package (a semicolon in them cut the build's INFO generation short); they are fixed and the build checks for them."
+CHANGELOG = "The management window now follows the DSM language: English, Chinese (Simplified), French, German, Italian, Japanese, Portuguese (Brazil), Russian and Spanish. Other languages show English. The translations are machine-made starting points; corrections are welcome."
 
 STARTABLE = yes
 SERVICE_USER = auto
@@ -55,9 +55,13 @@ custom_shortcuts_extra_install:
 	install -m 755 -d $(STAGING_DIR)/etc
 	install -m 644 src/etc/custom-shortcuts.json $(STAGING_DIR)/etc/custom-shortcuts.json
 	install -m 644 src/etc/custom-shortcuts.mustache $(STAGING_DIR)/etc/custom-shortcuts.mustache
-	install -m 755 -d $(STAGING_DIR)/app/texts/enu
-	install -m 644 src/app/custom-shortcuts.js src/app/unavailable.html src/app/unavailable.css src/app/unavailable.js $(STAGING_DIR)/app/
-	install -m 644 src/app/texts/enu/strings $(STAGING_DIR)/app/texts/enu/strings
+	install -m 755 -d $(STAGING_DIR)/app
+	install -m 644 src/app/custom-shortcuts.js src/app/unavailable.html src/app/unavailable.css src/app/unavailable.js src/app/unavailable-text.js $(STAGING_DIR)/app/
+	# DSM's own texts, one folder per language (enu is the one DSM falls back to)
+	for l in enu chs fre ger ita jpn ptb rus spn; do \
+		install -m 755 -d $(STAGING_DIR)/app/texts/$$l; \
+		install -m 644 src/app/texts/$$l/strings $(STAGING_DIR)/app/texts/$$l/strings; \
+	done
 	# login-style images: the preview tile in Control Panel > Login Portal > Applications ({0} is 1x or 2x)
 	install -m 755 -d $(STAGING_DIR)/app/images/1x $(STAGING_DIR)/app/images/2x
 	install -m 644 src/app/images/1x/* $(STAGING_DIR)/app/images/1x/
@@ -65,4 +69,6 @@ custom_shortcuts_extra_install:
 	install -m 755 -d $(STAGING_DIR)/share/custom-shortcuts/web
 	install -m 644 src/server.js src/net.js $(STAGING_DIR)/share/custom-shortcuts/
 	install -m 644 src/app/config $(STAGING_DIR)/share/custom-shortcuts/base-config.json
-	install -m 644 src/web/index.html src/web/app.js src/web/validate.js src/web/style.css $(STAGING_DIR)/share/custom-shortcuts/web/
+	install -m 644 src/web/index.html src/web/app.js src/web/validate.js src/web/i18n.js src/web/style.css $(STAGING_DIR)/share/custom-shortcuts/web/
+	install -m 755 -d $(STAGING_DIR)/share/custom-shortcuts/web/lang
+	install -m 644 src/web/lang/*.js $(STAGING_DIR)/share/custom-shortcuts/web/lang/

@@ -1,2 +1,8 @@
 [app]
 displayname="Custom Shortcuts"
+
+[cs]
+restart_failed="The package could not be restarted automatically. Start Custom Shortcuts in Package Center, then reload this page."
+close_one="{n} change is not in the DSM menu yet. Close anyway?"
+close_other="{n} changes are not in the DSM menu yet. Close anyway?"
+close_hint="The changes stay saved. Use Update menu in the status bar to apply them."
