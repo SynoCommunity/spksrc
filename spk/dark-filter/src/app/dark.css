@@ -1,0 +1,68 @@
+/* Dark Filter for the DSM desktop.
+ *
+ * The whole desktop is inverted (white becomes black, and hue-rotate turns the colors back to roughly their own hue), then the
+ * parts that should keep their real colors are inverted a second time: pictures, the wallpaper, and the bars and panels that
+ * DSM already draws dark. Windows that are separate pages (such as Custom Shortcuts) are inside the inverted page, so they
+ * follow along; dark-frame.css re-inverts the pictures inside them.
+ */
+/* on body, not on html: DSM paints its own background picture on html, and that one must stay as it is */
+body { filter: invert(1) hue-rotate(180deg); }
+
+img:not([class*="x-"]):not([src$="s.gif"]), video, picture, svg image,
+#sds-wallpaper, .sds-desktop-layout, .syno-sds-appview,
+.taskbar-left-wrapper, .taskbar-buttons-wrapper, .tray-container, .v-widget-window {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* the launcher (main menu) is left exactly as DSM draws it: it is already dark. It reuses the desktop's icon layout class,
+   which is restored too, so inside it that one is switched off again: restored once is enough. */
+.syno-sds-appview .sds-desktop-layout { filter: none; }
+
+/* inside a part that was already restored as a whole, pictures stay as they are */
+#sds-wallpaper img, .sds-desktop-layout img, .syno-sds-appview img,
+.taskbar-left-wrapper img, .taskbar-buttons-wrapper img, .tray-container img, .v-widget-window img,
+.syno-sds-appview canvas, .taskbar-left-wrapper canvas, .taskbar-buttons-wrapper canvas, .tray-container canvas, .v-widget-window canvas {
+  filter: none;
+}
+
+/* the widget panel is dark glass with light cards: the glass is kept, the cards on it are darkened, and their pictures kept */
+.v-widget-window .v-widget-item { filter: invert(1) hue-rotate(180deg); }
+/* Only pictures are put back. A canvas inside a card is a chart drawn on a light background (Resource Monitor's network graph), so it
+   is darkened with its card: inverting it again here turned it back to white. */
+.v-widget-window .v-widget-item img { filter: invert(1) hue-rotate(180deg); }
+
+/* Container Manager's Terminal (term.js) paints its own colors, dark grey with light text, as plain elements inside the window.
+   Inverted with the page it came out light. The whole outline is put back, not only .terminal: the wrapper around it has the same
+   dark background, and left inverted it would frame the terminal in light grey. */
+.syno-sds-docker-term-outline { filter: invert(1) hue-rotate(180deg); }
+
+/* Surfaces DSM draws dark on purpose (tooltips, toasts, the dim layers behind dialogs, the About window) came out light, so they are
+   put back as DSM draws them. Found by tools/audit-dark-surfaces.py, which lists every dark background in DSM's own style sheets.
+   Only the outermost dark element of a part belongs here: a dark element inside another restored one would be flipped twice.
+   Pictures and canvases inside a restored part stay as they are, like the other restored parts above. */
+.x-tip, .v-toast, .v-window.v-about-window.dark-theme,
+.desktop-timeout-mask.ext-el-mask, .sds-expose-mask, .sds-user-about-mask, .v-window-container-mask {
+  filter: invert(1) hue-rotate(180deg);
+}
+.x-tip img, .v-toast img, .v-window.v-about-window.dark-theme img,
+.x-tip canvas, .v-toast canvas, .v-window.v-about-window.dark-theme canvas { filter: none; }
+
+/* DSM's drop shadows are black; inverted they would glow white. A light shadow comes out dark after the inversion. Many windows
+   (File Station, Storage Manager, wizards...) set their own, more specific shadow, so this one has to win with !important. */
+.x-window, .v-layout[class*="layout-window"], .x-menu, .x-combo-list, .x-dd-drag-proxy,
+.x-panel.sds-tray-panel, .x-panel.sds-notify-tray-panel, .x-panel.sds-eject-device-panel, .x-panel.sds-port-disabled-panel {
+  box-shadow: 0 4px 16px 0 rgba(255, 255, 255, .6) !important;
+}
+
+/* The Ext toolkit draws many controls (dropdown arrows, tree and tool buttons) as <img class="x-..."> with a sprite background:
+   those are interface, inverted with the rest, and are not the pictures being put back here. */
+
+/* Canvases are charts (Resource Monitor and others) and are drawn on light backgrounds: they are inverted with everything else,
+   so they come out dark. Pictures (img, video) are the ones put back. */
+
+/* A page that is not DSM's own (a package's own page in a window) was made with its own colors, so it is not inverted. */
+iframe:not([src^="/webman/"]):not([src*="synology.com/"]) { filter: invert(1) hue-rotate(180deg); }
+
+/* With a maximized window DSM lays a translucent black strip across the whole top bar. Inverted it would be white,
+   so it is given the opposite color, which comes out the same black after the inversion. */
+.taskbar-wrapper.gray-overlay { background-color: rgba(255, 255, 255, .7); }

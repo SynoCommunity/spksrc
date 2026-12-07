@@ -245,6 +245,7 @@ nav:
       - Actual Budget: packages/actual-budget.md
       - Adminer: packages/adminer.md
       - BicBucStriim: packages/bicbucstriim.md
+      - Dark Filter: packages/dark-filter.md
       - File Browser: packages/file-browser.md
       - Mozilla Sync: packages/mozilla-sync.md
       - OpenList: packages/openlist.md
