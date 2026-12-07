@@ -9,14 +9,15 @@ block
   columns 7
   download["Download"] space extract["Extract"] space patch["Patch"] space space
   space space space space space space configure["Configure"]
-  package["Package"] space install["Install"] space compile["Compile"] space space
+  package["Package"] space plist["Plist"] space install["Install"] space compile["Compile"]
 
   download --> extract
   extract --> patch
   patch --> configure
   configure --> compile
   compile --> install
-  install --> package
+  install --> plist
+  plist --> package
 ```
 
 ### Build Stages
@@ -30,6 +31,7 @@ block
 | Configure | Run configure script | `configure` |
 | Compile | Build the software | `compile` |
 | Install | Install to staging | `install` |
+| Plist | List the files the install added, for the PLIST (`PLIST_TARGET = nop` skips it) | `plist` |
 | Package | Create SPK file | `package` |
 
 ## Basic Commands

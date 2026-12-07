@@ -1,0 +1,10 @@
+[
+    {
+        "step_title": "Actual Budget upgrade",
+        "items": [
+            {
+                "desc": "If the UI shows sync errors after upgrading, close all Actual Budget tabs, clear this site's browser data, and log in again.<br><br>Your budget data in <b>/var/packages/actual-budget/var/</b> persists across upgrades."
+            }
+        ]
+    }
+]

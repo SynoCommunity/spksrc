@@ -31,7 +31,7 @@ service_postinst()
         "06_pkidir.conf:pki_dir: pki/minion" \
         "07_rootdir.conf:root_dir: ${SYNOPKG_PKGVAR}" \
         "98-minion-id.conf:id: $(hostname -s)" \
-        "99-master-address.conf:master: localhost"
+        "99-master-address.conf:master: ${wizard_master_address:-localhost}"
     do
         file="${SALT_CONFIG}/minion.d/${conf%%:*}"
         [ -f "$file" ] || echo "${conf#*:}" > "$file"

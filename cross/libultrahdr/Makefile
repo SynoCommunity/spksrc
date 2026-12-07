@@ -11,6 +11,9 @@ DEPENDS = cross/libjpeg
 # Requires C++ compiler, supporting at least C++17.
 # C++17 support is only complete in gcc 7 or newer.
 MIN_GCC_VERSION = 7
+# Its CMake builds ARM as armv7-a, hard float, NEON, and knows no PowerPC.
+UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(ARMv7L_ARCHS) $(PPC_ARCHS)
+UNSUPPORTED_ARCHS_REASON = its CMake builds ARM as armv7-a hard float with NEON, and knows no PowerPC
 
 HOMEPAGE = https://developer.android.com/media/platform/hdr-image-format
 COMMENT  = Ultra HDR is a true HDR image format, and is backcompatible. libultrahdr is the reference codec for the Ultra HDR format. The codecs that support the format can render the HDR intent of the image on HDR displays; other codecs can still decode and display the SDR intent of the image.

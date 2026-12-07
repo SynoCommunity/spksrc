@@ -21,6 +21,14 @@ ADDITIONAL_CPPFLAGS = -O2
 # {sysroot}/usr/include/linux/prctl.h
 ADDITIONAL_CPPFLAGS += -DPR_SET_NO_NEW_PRIVS=36 -DPR_GET_NO_NEW_PRIVS=37
 
+include ../../mk/spksrc.common.mk
+
+# The 2.6.32 kernel headers (88f6281, ppc853x, qoriq) redeclare quotactl() against glibc,
+# which breaks pam_setquota: skip it there, it is not packaged anyway.
+ifeq ($(call version_lt, $(TC_KERNEL), 3.0),1)
+CONFIGURE_ARGS += ac_cv_func_quotactl=no
+endif
+
 include ../../mk/spksrc.cross-cc.mk
 
 .PHONY: linux-pam_post_install_target

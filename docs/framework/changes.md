@@ -126,6 +126,68 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
+
+    - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships
+      it) also reach `LIBS` for autotools and `CMAKE_<LANG>_STANDARD_LIBRARIES` for CMake,
+      both placed after the objects, while staying in `LDFLAGS`; meson already did so.
+      Only the toolchains that declare them change: `-lrt` on 88f6281 (5.2, 6.1, 6.2.4) and
+      ppc853x-5.2, `-latomic` on qoriq (6.1, 6.2.4), whose gcc 4.9 ships it.
+    - **Why:** ahead of the objects, a package's own `-Wl,--as-needed` drops them:
+      coreutils' `timeout` failed to link on 88f6281 (`undefined reference to
+      timer_create`). After them, that `--as-needed` keeps them where called.
+    - **gdb** (7.12, 14.2, latest) builds out of tree through `BUILD_DIR` and the default
+      steps, under the framework's `ENV`: gdb-7.12's own `$(RUN) ; cd build` ran `env` alone,
+      so configure took the bare vendor gcc and, with the binutils overlay, as 2.30 refused
+      `-mcpu=marvell-f`. **libpq**'s make steps had the same `$(RUN) ;` and now get `ENV`.
+    - **PR:** [#7873](https://github.com/SynoCommunity/spksrc/pull/7873)
+
+??? note "December 2nd 2026 — Package fixes for the oldest toolchains (#7871)"
+
+    - **Patches per gcc:** `patches/<arch>-gcc<major>/` and `patches/<group>-gcc<major>/`
+      apply on every DSM version whose build uses that gcc (`TC_GCC`, the gcc overlay
+      included), for a compiler bug rather than a DSM one. numpy's `-O0` pragma around
+      `bitwise_count`, for gcc 8's vectoriser crash on aarch64, moves from `aarch64-7.1/`
+      to `armv8-gcc8/`: rtd1296, armada37xx and the other ARMv8 archs of DSM 7.1 get it too.
+    - **scipy** defines `__STDC_FORMAT_MACROS` below 2.18 (`PRId64` in C++); **rhash** takes
+      `posix_memalign` below 2.16; **linux-pam** builds no `pam_setquota` below a 3.0
+      kernel, whose headers redeclare `quotactl()` (the module is not packaged).
+    - **gst-plugins-bad**'s dvb plugin needs DVB API 5.10, in the headers of 3.10 kernels;
+      **ffmpeg 7 and 8** map `static_assert` below glibc 2.16 and build for armv5te on
+      ARMv5, their Makefiles otherwise the same.
+    - **PR:** [#7871](https://github.com/SynoCommunity/spksrc/pull/7871)
+
+??? note "December 2nd 2026 — The glibc and arch floors behind the gcc ones (#7870)"
+
+    - **What:** packages declare what their sources need from glibc or from the arch,
+      where a `MIN_GCC_VERSION` hid it on the oldest toolchains: attr-latest (2.14),
+      fuse3-latest (2.16, and no tests: they need `O_TMPFILE`), iperf3-latest (2.9),
+      libcap-latest (2.19), libicu-latest (2.16, and no PowerPC: native/libicu 74 swaps its
+      big-endian data and cannot read 78's format), libssh (2.10), libuv-1.34 (2.9),
+      mergerfs-latest (2.22), mosquitto (2.18), nnn-latest (2.23), ntopng (2.25),
+      python314 (2.9); libultrahdr builds no ARMv5, ARMv7L or PowerPC (its CMake builds ARM
+      as armv7-a hard float with NEON, and knows no PowerPC).
+    - **Why:** the gcc 8.5 overlay (#7391) lifts the gcc floors, and these are what comes
+      next. Under the vendor gcc nothing changes: every virtual falls back as it did.
+    - **PR:** [#7870](https://github.com/SynoCommunity/spksrc/pull/7870)
+
+??? note "December 2nd 2026 — The plist is a step of its own (#7869)"
+
+    - **What:** `spksrc.build/plist.mk` is the plist step, chained after install by
+      `spksrc.build.mk` like every other step: `PRE_PLIST_TARGET` / `PLIST_TARGET` /
+      `POST_PLIST_TARGET`, the search path, the snapshot of the install tree and `cat_PLIST`,
+      with its own `PLIST_COOKIE` (it was a second `INSTALL_COOKIE`). It hooks its snapshot
+      before `pre_install_target` and its stage between `post_install_target` and
+      `install_correct_lib_files`: the timing is unchanged. `install.mk` knows nothing of it;
+      `kernel.mk` and `cross-virtual.mk`, which chain their own steps, include it after
+      `install.mk`.
+    - **`PLIST_TARGET = nop`** skips the plist, as `nop` skips any step; overlay consumers,
+      whose plist nothing reads, set it. A native package's `cat_PLIST` contributes nothing,
+      so the stub of `native-cc.mk` and the explicit includes of `plist.mk` go.
+    - **Nothing to do in a package:** the `.plist` files, `cat_PLIST` output and PLISTs are
+      what they were.
+    - **PR:** [#7869](https://github.com/SynoCommunity/spksrc/pull/7869)
+
 ??? note "November 29th 2026 — The crossenv stops on a failed get-pip.py (#7849)"
 
     - **What:** the `get-pip.py` download of a crossenv retries like a source download
@@ -145,6 +207,33 @@ If you only read one thing, read this. The details are in the dated log below.
     - **Why:** each file worked the tree out from `CURDIR` its own way; `stage0.mk` matched
       any path component named `toolchain`, so a checkout under such a directory counted.
     - **PR:** [#7850](https://github.com/SynoCommunity/spksrc/pull/7850)
+
+??? note "November 26th 2026 — The binutils overlay on by default, beside the vendor gcc too"
+
+    - **What:** `OVERLAY_BINUTILS` now defaults to `1`: every compile takes binutils 2.30,
+      beside the vendor gcc too (the gcc overlay, where asked for, turned it on already).
+      Kernel modules and drivers keep the vendor `as`/`ld`: they force both switches off,
+      and kbuild calls `$(CROSS_COMPILE)as`/`ld` of the vendor toolchain directly.
+    - **Vendor gcc drivers:** `-B` in `CFLAGS`/`LDFLAGS` alone mixes the two binutils: a link
+      that drops `LDFLAGS` (bzip2's `libbz2.so`, curl-cffi's static `libcurl-impersonate`)
+      fell back to the vendor ld, which cannot read the `R_X86_64_REX_GOTPCRELX` the 2.30
+      `as` emits ("unrecognized relocation (0x2a)"). The toolchain now writes
+      `overlay/<tc>_binutils-<v>/work/vendor-gcc/<prefix>{gcc,g++,c++,cpp,gfortran}`, which
+      exec the vendor driver with `-B<shim>`, and `$(call tc,gcc)` returns them while
+      binutils is on and the gcc overlay off -- as gcc 8.5 has the overlay `as`/`ld`
+      linked in its own `libexec`. `COMPILER_PATH` would not do: the host gcc reads it too.
+    - **88f6281:** its gcc 4.6.4 defaults to `-mcpu=marvell-f` and writes `.cpu marvell-f`
+      into every `.s`, which `as` 2.30 rejects (a specs file cannot reach that directive).
+      Its drivers ask for `-march=armv5te -mtune=marvell-f` unless the caller picks a cpu
+      or arch, as its binutils overlay's Makefile says (`OVERLAY_BINUTILS_GCC_VENDOR_CPU`):
+      the `.text` of 33 zlib, bzip2, lz4 and lame objects is byte-identical to the vendor
+      default.
+    - **Checked:** the assembler options of the 59 vendor gccs of DSM 5.2 to 7.0 against
+      `as` 2.30; zlib, bzip2, libebml, openssl3 and fd under the vendor gcc on the 20 CI
+      archs of DSM 5.2 to 7.1 (refusals only from package floors); bzip2, openssl3 and fd
+      run on a DS918+, a DS115j and a DS212j.
+    - **`make setup`** now writes `OVERLAY_BINUTILS ?= 1`; a `local.mk` from an earlier
+      setup keeps its `?= 0` until edited.
 
 ??? note "November 23rd 2026 — crossenv reports glibc from platform.libc_ver() (#7817)"
 
