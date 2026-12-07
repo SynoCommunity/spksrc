@@ -141,10 +141,6 @@ input[type=text], input[type=search], input[type=url], input:not([type]) { curso
 input.letter { width:44px; text-align:center; padding:7px 4px; }
 #fetchMsg { margin:-4px 0 0; }
 
-.dangerzone { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 12px; border:1px solid var(--danger); border-radius:8px; }
-.dangerzone small { display:block; color:var(--muted); font-size:12px; }
-.dangerzone button { color:var(--danger); border-color:var(--danger); flex:none; }
-.dangerzone button:hover:not(:disabled) { background:var(--danger); color:#fff; }
 
 
 .offnote { color:var(--danger); font-weight:600; white-space:nowrap; }
@@ -154,9 +150,43 @@ input[type=checkbox], input[type=radio], input[type=color], input[type=file], se
 label:has(> input[type=checkbox]), label:has(> input[type=radio]), .checkrow, .item .pick { cursor:pointer; }
 input:disabled, select:disabled, label:has(> input:disabled) { cursor:default; }
 
-/* Docker import: one row per container and port, with a choice of addresses */
-#dockerList { max-height:300px; }
-.dockerrow > span { display:flex; flex-direction:column; gap:2px; min-width:0; }
-.dockerrow select { max-width:100%; margin-top:4px; }
-.dockerrow.added { opacity:.65; }
+/* Docker import: a table, one row per container */
+dialog#dockerDlg { width:min(1080px, 96vw); }
+#dockerList { height:min(420px, 52vh); max-height:none; padding:0; }   /* fixed: the dialog does not grow or jump when the rows arrive */
+.dockerhead, .dockerrow { display:grid; grid-template-columns:24px 40px minmax(0,1.3fr) minmax(0,1.9fr) minmax(0,.9fr); gap:12px; align-items:center; padding:8px 12px; }
+.dockerhead input { margin:0; }
+.dockerhead { position:sticky; top:0; background:var(--card); border-bottom:1px solid var(--line); color:var(--muted); font-size:12px; font-weight:600; }
+.dockerrow { border-bottom:1px solid var(--line); cursor:pointer; }
+.dockerrow:last-child { border-bottom:0; }
+.dockerrow.quiet { background:transparent; color:var(--muted); }
+.dockerrow.quiet b { font-weight:500; }
+.dockerrow.quiet .dockername small, .dockerrow.quiet .dockeraddr { opacity:.75; }
+.dockerrow.added { opacity:.65; cursor:default; }
+.dockericon { width:36px; height:36px; display:block; }
+.dockericon img { display:block; width:36px; height:36px; border-radius:8px; object-fit:contain; background:var(--bg); }
+.dockericon img[hidden] { display:none; }
+.dockername { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.dockername small, .dockeraddr { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); }
 .dockerrow .badge { margin-left:8px; }
+.dockerrow select { max-width:100%; }
+.dockerports { display:flex; flex-wrap:wrap; gap:4px; }
+.dockerports .port { font-size:12px; padding:1px 6px; border:1px solid var(--line); border-radius:6px; color:var(--muted); }
+.dockerports .port.live { color:var(--fg); border-color:var(--fg); }
+.dockerports .port.noweb { text-decoration:line-through; opacity:.7; }
+@media (max-width:700px) { .dockerhead { display:none; } .dockerrow { grid-template-columns:24px 40px 1fr; } .dockeraddr, .dockerrow select, .dockerports { grid-column:3; } }
+
+/* the start screen of an empty list: centered in the window, a few actions to choose from */
+.emptystart { height:100%; padding:0 16px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; }
+.emptystart h2 { margin:0; font-size:20px; font-weight:600; color:var(--fg); }
+.emptystart .emptylead { margin:0 0 14px; color:var(--muted); }
+.emptyacts { display:flex; flex-direction:column; gap:8px; width:min(420px, 100%); }
+.emptyact { display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:10px 14px; text-align:left; background:var(--card); }
+.emptyact b { font-weight:600; }
+.emptyact small { color:var(--muted); font-size:12.5px; }
+.emptyact.first { border-color:var(--accent); }
+/* the cover while something slow runs */
+.busy { position:fixed; inset:0; z-index:2147483000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+.busybox { display:flex; align-items:center; gap:12px; padding:14px 20px; border-radius:10px; background:var(--bg); color:var(--fg); border:1px solid var(--line); box-shadow:0 6px 24px rgba(0,0,0,.25); }
+.spin { width:20px; height:20px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--accent); animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration:2.4s; } }

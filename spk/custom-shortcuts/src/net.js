@@ -10,7 +10,7 @@ const Rules = require('./web/validate.js');
 
 const UA = 'Custom-Shortcuts/1 (+https://github.com/mattcarvercom/custom-shortcuts-spk)';
 
-function request(urlStr, { method = 'GET', timeout = 5000, accept = '*/*' } = {}, onResponse) {
+function request(urlStr, { method = 'GET', timeout = 5000, accept = '*/*', host = '' } = {}, onResponse) {
   return new Promise((resolve, reject) => {
     let u;
     try { u = new URL(urlStr); } catch { return reject(new Error('invalid address')); }
@@ -18,7 +18,7 @@ function request(urlStr, { method = 'GET', timeout = 5000, accept = '*/*' } = {}
     const mod = u.protocol === 'https:' ? https : http;
     let done = false;
     const finish = (fn, v) => { if (done) return; done = true; clearTimeout(timer); fn(v); };
-    const req = mod.request(u, { method, agent: false, rejectUnauthorized: false, headers: { 'User-Agent': UA, Accept: accept, Connection: 'close' } }, (res) => {
+    const req = mod.request(u, { method, agent: false, rejectUnauthorized: false, headers: { 'User-Agent': UA, Accept: accept, Connection: 'close', ...(host ? { Host: host } : {}) } }, (res) => {
       Promise.resolve(onResponse(res, req)).then(v => finish(resolve, v), e => finish(reject, e));
     });
     const timer = setTimeout(() => { req.destroy(new Error('timed out')); }, timeout);
@@ -30,10 +30,12 @@ function request(urlStr, { method = 'GET', timeout = 5000, accept = '*/*' } = {}
 const reasonOf = (e) => (e && (e.code || e.message)) ? String(e.code || e.message).slice(0, 80) : 'no answer';
 
 // GET with a few redirects and a byte limit; resolves { url, status, type, body } or rejects.
-async function getBytes(url, { max = 512 * 1024, timeout = 6000, redirects = 3, accept } = {}) {
+async function getBytes(url, { max = 512 * 1024, timeout = 6000, redirects = 3, accept, host = '' } = {}) {
   let cur = url;
+  const first = new URL(url).host;
   for (let hop = 0; hop <= redirects; hop++) {
-    const r = await request(cur, { timeout, accept }, (res) => new Promise((resolve, reject) => {
+    // host: the name to send as Host while the address itself is only the way there (a container's port on this NAS); only for that address
+    const r = await request(cur, { timeout, accept, host: new URL(cur).host === first ? host : '' }, (res) => new Promise((resolve, reject) => {
       const loc = res.headers.location;
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && loc) { res.destroy(); return resolve({ redirect: new URL(loc, cur).toString() }); }
       const chunks = []; let n = 0;
@@ -69,7 +71,7 @@ function clean(text, kind) {
   if (v.length > max) v = v.slice(0, max - 1).trimEnd() + '…';
   return (kind === 'title' ? Rules.title(v) : Rules.comment(v)) ? '' : v;
 }
-const GENERIC_TITLE = /^(log ?in|sign ?in|sign in|login|welcome|home|index|untitled|loading\.*|just a moment\.*|redirecting\.*|403 forbidden|401 unauthorized|404 not found|error|authentication required)$/i;
+const GENERIC_TITLE = /^(log ?in|sign ?in|sign in|login|welcome|home|index|untitled|loading\.*|just a moment\.*|redirecting\.*|(\d{3} )?(forbidden|unauthorized|not found|bad request|method not allowed|service unavailable|bad gateway|gateway time-?out|internal server error)( \(\d{3}\))?|error( \d{3})?|authentication required)$/i;
 const LOGIN_PATH = /\/(log-?in|sign-?in|auth|oauth2?|sso|account\/login|session\/new)(\/|$|\?)/i;
 // "Page - Site name": keep the segment that names the host, else the first one
 function trimTitle(raw, host) {
@@ -116,10 +118,26 @@ function pngWidth(buf) { return buf.length > 24 ? buf.readUInt32BE(16) : 0; }
 // The page is the one thing that must answer. The manifest and the icon are extras: together they get a fixed time budget,
 // so a site that never sends them still returns its title and comment.
 const within = (promise, ms) => Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(undefined), Math.max(ms, 0)).unref())]);
-async function fetchFromAddress(address, { budget = 9000 } = {}) {
+// iconUrl: an icon the caller already knows (the icon label of a Docker image); it is tried first, and it is still returned when the page itself does not answer.
+async function fetchFromAddress(address, { budget = 9000, iconUrl = '', quick = false, hostOf = '' } = {}) {
+  // hostOf: the address people use for this page. When the page is read through another address (a container's own port on this
+  // NAS), its host is sent as Host, so a server that only answers to its own name (Django's allowed hosts, a virtual host) still answers.
+  let hostHdr = '';
+  try { if (hostOf) hostHdr = new URL(hostOf).host; } catch { /* none */ }
+  const via = new URL(address).host;
+  const getBytesH = (u, o = {}) => getBytes(u, { ...o, host: hostHdr && new URL(u).host === via ? hostHdr : '' });
+  if (quick) budget = 3000;   // many addresses at once: a short wait for each one
   const notes = [];
   let deadline = Infinity;
-  const page = await getBytes(address, { accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5', max: 512 * 1024 });
+  let page;
+  try { page = await getBytesH(address, { accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5', max: 512 * 1024, timeout: quick ? 3500 : 6000 }); }
+  catch (e) {
+    if (!iconUrl) throw e;
+    const only = await getBytes(iconUrl, { max: 1024 * 1024, timeout: 5000, accept: 'image/*,*/*;q=0.5' }).catch(() => null);
+    const type = only && only.status === 200 && !only.truncated ? sniffImage(only.body, only.type) : null;
+    if (!type) throw e;
+    return { title: '', comment: '', icon: { dataUrl: `data:${type};base64,${only.body.toString('base64')}`, type, size: type === 'image/png' ? pngWidth(only.body) : 0, source: 'image label' }, notes: [], finalUrl: address };
+  }
   const html = page.body.toString('utf8');
   const host = new URL(page.url).hostname;
   deadline = Date.now() + budget;
@@ -127,13 +145,15 @@ async function fetchFromAddress(address, { budget = 9000 } = {}) {
   for (const tag of html.match(/<link\b[^>]*>/gi) || []) {
     const a = attrs(tag);
     if (/\bmanifest\b/i.test(a.rel || '') && a.href) {
-      try { const m = await within(getBytes(new URL(a.href, page.url).toString(), { max: 128 * 1024, timeout: 4000, accept: 'application/manifest+json,application/json,*/*;q=0.5' }), Math.min(4000, deadline - Date.now())); if (m) manifest = JSON.parse(m.body.toString('utf8')); } catch { /* no usable manifest */ }
+      try { const m = await within(getBytesH(new URL(a.href, page.url).toString(), { max: 128 * 1024, timeout: 4000, accept: 'application/manifest+json,application/json,*/*;q=0.5' }), Math.min(4000, deadline - Date.now())); if (m) manifest = JSON.parse(m.body.toString('utf8')); } catch { /* no usable manifest */ }
       break;
     }
   }
   const loginish = LOGIN_PATH.test(new URL(page.url).pathname + new URL(page.url).search);
   let title = '', comment = '';
-  const rawTitle = (manifest && (manifest.name || manifest.short_name)) || ((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || '');
+  const errPage = page.status >= 400;   // an error page's title and description say nothing about the site
+  if (errPage) notes.push('The address answered with an error (' + page.status + '), so no title was suggested.');
+  const rawTitle = (manifest && (manifest.name || manifest.short_name)) || (errPage ? '' : ((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || ''));
   if (rawTitle) {
     const t = clean(manifest && (manifest.name || manifest.short_name) ? rawTitle : trimTitle(decode(rawTitle).replace(/\s+/g, ' '), host), 'title');
     if (t && !GENERIC_TITLE.test(t) && !(loginish && !manifest)) title = t;
@@ -141,18 +161,20 @@ async function fetchFromAddress(address, { budget = 9000 } = {}) {
   if (!title && loginish) notes.push('The address leads to a sign-in page, so no title was suggested.');
   let desc = manifest && manifest.description;
   if (!desc) for (const tag of html.match(/<meta\b[^>]*>/gi) || []) { const a = attrs(tag); if (/^(description|og:description)$/i.test(a.name || a.property || '') && a.content) { desc = a.content; break; } }
-  if (desc && !loginish) comment = clean(desc, 'comment');
+  if (desc && !loginish && !errPage) comment = clean(desc, 'comment');
   // the candidates are tried together and the first one (biggest first) that really is an image wins
   let icon = null, slow = false;
   const tryIcon = async (c) => {
-    const r = await getBytes(c.url, { max: 1024 * 1024, timeout: 5000, accept: 'image/*,*/*;q=0.5' });
+    const r = await getBytesH(c.url, { max: 1024 * 1024, timeout: 5000, accept: 'image/*,*/*;q=0.5' });
     if (r.status !== 200 || r.truncated) return null;
     const type = sniffImage(r.body, r.type);
     if (!type) return null;
     const size = type === 'image/png' ? pngWidth(r.body) || c.size : c.size;
     return { dataUrl: `data:${type};base64,${r.body.toString('base64')}`, type, size, source: c.source };
   };
-  const tries = iconCandidates(html, page.url, manifest).slice(0, 4).map((c) => tryIcon(c).catch(() => null));
+  const cands = iconCandidates(html, page.url, manifest).slice(0, 4);
+  if (iconUrl) cands.unshift({ url: iconUrl, size: 0, source: 'image label' });   // listed first: the image's own icon wins when it is a real image
+  const tries = cands.map((c) => tryIcon(c).catch(() => null));
   const settled = await within(Promise.all(tries), deadline - Date.now());
   if (settled === undefined) slow = true;
   else icon = settled.find(Boolean) || null;
@@ -164,4 +186,22 @@ async function fetchFromAddress(address, { budget = 9000 } = {}) {
   return { title, comment, icon, notes, finalUrl: page.url };
 }
 
-module.exports = { fetchFromAddress, getBytes, iconCandidates, trimTitle, clean, attrs, sniffImage };
+// Does a web page answer on this port? Headers only, loopback, short timeout. true: a page, a redirect or a sign-in challenge (only
+// web servers send those); false: no web page, whether it answers with data (JSON, plain text: an API or MCP service), with
+// something else (SSH, a database) or not at all. scheme says which of http and https answered.
+async function probeWeb(port, { timeout = 2500 } = {}) {
+  const look = (scheme) => request(`${scheme}://127.0.0.1:${port}/`, { timeout, accept: 'text/html,*/*;q=0.5' }, (res) => {
+    const type = String(res.headers['content-type'] || '').toLowerCase(), code = res.statusCode;
+    res.destroy();
+    const web = /text\/html|application\/xhtml/.test(type) || [301, 302, 303, 307, 308].includes(code) || (code === 401 && !!res.headers['www-authenticate']);
+    return { web, scheme, status: code };
+  });
+  try { return await look('http'); }
+  catch (e) {
+    // a TLS-only service answers a plain request with a reset or garbage: try https before giving up
+    if (e && /ECONNRESET|HPE_|socket hang up|EPROTO/.test(String(e.code || e.message))) { try { return await look('https'); } catch { /* no */ } }
+    return { web: false, scheme: 'http', status: 0 };
+  }
+}
+
+module.exports = { probeWeb, fetchFromAddress, getBytes, iconCandidates, trimTitle, clean, attrs, sniffImage };

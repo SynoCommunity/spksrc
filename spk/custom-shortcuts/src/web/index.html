@@ -45,8 +45,9 @@
   <span id="selCount" class="selcount" aria-live="polite"></span>
   <span id="bulk" class="bulk" hidden>
     <button id="selShow" type="button" title="Show the selected shortcuts in the menu." data-i-title="show.tip"><svg class="ic" aria-hidden="true"><use href="#i-visibility"/></svg><span data-i="show">Show</span></button>
-    <button id="selDesktop" type="button" title="Put the selected shortcuts on your DSM desktop." data-i-title="seldesk.tip"><svg class="ic" aria-hidden="true"><use href="#i-desktop"/></svg><span data-i="seldesk">To desktop</span></button>
     <button id="selHide" type="button" title="Take the selected shortcuts out of the menu." data-i-title="hide.tip"><svg class="ic" aria-hidden="true"><use href="#i-visibility_off"/></svg><span data-i="hide">Hide</span></button>
+    <button id="selDesktop" type="button" title="Put the selected shortcuts on your DSM desktop." data-i-title="seldesk.tip"><svg class="ic" aria-hidden="true"><use href="#i-desktop"/></svg><span data-i="seldesk">Send to desktop</span></button>
+    <button id="selDelete" type="button" class="danger" title="Delete the selected shortcuts." data-i-title="sel.delete.tip"><svg class="ic" aria-hidden="true"><use href="#i-delete"/></svg><span data-i="sel.delete">Delete</span></button>
     <span class="menuwrap">
       <button id="selExport" type="button" aria-haspopup="menu" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i="export">Export</span><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></button>
       <div id="exportMenu" class="menu left" role="menu" hidden>
@@ -59,7 +60,7 @@
 </div>
 <main>
   <ul id="list" class="list"></ul>
-  <p id="empty" class="empty" hidden><span data-i="empty">No shortcuts yet. Add one to get started.</span></p>
+  <div id="empty" class="empty emptystart" hidden></div>
   <p id="nomatch" class="empty" hidden><span data-i="nomatch">No shortcuts match the filter.</span></p>
 </main>
 
@@ -116,10 +117,6 @@
     <label class="switch"><input type="checkbox" role="switch" id="sEnabled"><span class="track" aria-hidden="true"></span><span class="swtext"><span data-i="set.enable">Enable custom shortcuts</span><small><span data-i="set.enable.hint">Turn off to hide every shortcut from the DSM menu at once. Nothing is deleted.</span></small></span></label>
     <label class="switch"><input type="checkbox" role="switch" id="sMark"><span class="track" aria-hidden="true"></span><span class="swtext"><span data-i="set.mark">Mark custom shortcuts with an asterisk</span><small><span data-i="set.mark.hint">Adds * to titles in the menu.</span></small></span></label>
     <p class="hint small"><span data-i="set.apply">Menu changes apply when you press Update menu.</span></p>
-    <div class="dangerzone">
-      <div><b><span data-i="set.del">Delete all shortcuts</span></b><small><span data-i="set.del.hint">Removes every shortcut and icon. Cannot be undone.</span></small></div>
-      <button id="deleteAll" type="button" class="danger"><span data-i="set.del.btn">Delete all…</span></button>
-    </div>
     <div class="buttons"><button id="settingsClose" type="submit" class="primary"><span data-i="close">Close</span></button></div>
   </form>
 </dialog>
@@ -140,14 +137,12 @@
     <h2><span data-i="docker.title">Import from Docker containers</span> <span class="help" tabindex="0" role="note" aria-label="Containers from Container Manager, and the reverse proxy rules that lead to their ports. They are only read, never changed." data-tip="Containers from Container Manager, and the reverse proxy rules that lead to their ports. They are only read, never changed." data-i-tip="docker.tip">?</span></h2>
     <p class="hint" id="dockerInfo" data-i="docker.info"><span data-i="docker.info">Pick the containers to add. Where a reverse proxy rule leads to a container's port, its address is offered first.</span></p>
     <p id="dockerNote" class="hint small" hidden></p>
-    <label class="inline selallrow" id="dockerAllRow"><input type="checkbox" id="dockerAll"> <span><span data-i="selectall">Select all</span></span></label>
     <div id="dockerList" class="previewBox"></div>
     <label class="check"><input type="checkbox" id="dockerShowAdded"> <span id="dockerShowAddedText">Show containers already added</span></label>
-    <label class="check"><input type="checkbox" id="dockerShowAll"> <span><span data-i="docker.showall">Show ports that are not web ports, and containers without a port</span></span></label>
-    <label class="switch"><input type="checkbox" role="switch" id="dockerFetch" checked><span class="track" aria-hidden="true"></span><span class="swtext"><span data-i="proxy.fetch">Read each address for icon, title and comment</span><small><span data-i="proxy.fetch.hint">Without it, a letter tile and the rule name are used.</span></small></span></label>
+    <label class="check"><input type="checkbox" id="dockerShowAll"> <span><span data-i="docker.showall">Show containers that did not answer with a web page, and containers without a port</span></span></label>
     <p id="dockerProgress" class="hint small" aria-live="polite"></p>
     <p id="dockerError" class="error" role="alert" hidden></p>
-    <div class="buttons"><button type="button" id="dockerCancel" autofocus><span data-i="cancel">Cancel</span></button><button type="submit" id="dockerGo" class="primary" disabled><span data-i="proxy.go">Add selected</span></button></div>
+    <div class="buttons"><button type="button" id="dockerCancel" autofocus><span data-i="cancel">Cancel</span></button><button type="submit" id="dockerGo" class="primary" disabled><span id="dockerGoText" data-i="proxy.go">Add selected</span></button></div>
   </form>
 </dialog>
 <dialog id="importDlg">
@@ -187,5 +182,6 @@
 <script src="lang/spn.js"></script>
 <script src="validate.js"></script>
 <script src="app.js"></script>
+<div id="busy" class="busy" role="alert" aria-live="assertive" hidden><div class="busybox"><span class="spin" aria-hidden="true"></span><span id="busyText"></span></div></div>
 </body>
 </html>

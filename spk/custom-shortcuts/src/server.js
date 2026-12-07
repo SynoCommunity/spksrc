@@ -270,13 +270,15 @@ function createApp(opts) {
       const host = String(e.frontend.fqdn).toLowerCase();
       const out = { id: String(e.UUID || ''), description: String(e.description || host), scheme: https ? 'https' : 'http', host, port, url: `${https ? 'https' : 'http'}://${host}${port === (https ? 443 : 80) ? '' : ':' + port}/` };
       // where the rule sends the traffic: a rule that points at this NAS (localhost) and a port is how a container is published
-      if (e.backend && e.backend.fqdn) out.backend = { host: String(e.backend.fqdn).toLowerCase(), port: Number(e.backend.port) || 0 };
+      if (e.backend && e.backend.fqdn) out.backend = { host: String(e.backend.fqdn).toLowerCase(), port: Number(e.backend.port) || 0, https: e.backend.protocol === 1 };
       return out;
     });
   }
   const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
-  // Docker containers and the ports they publish, each with the reverse proxy addresses that lead to that port. The list call
-  // says nothing about ports, so every container is read once more (a few at a time).
+  // Docker containers and the ports they publish. For each port: the reverse proxy addresses that lead to it, and (when none
+  // does) whether a web page answers there, so services without a web page can be told apart. The list call says nothing about
+  // ports, so every container is read once more (a few at a time).
+  const ICON_LABEL = /(^|[._-])(icon|logo)($|[._-])/i;
   async function dockerServices(creds) {
     const listed = await dsmPost(creds, { api: 'SYNO.Docker.Container', method: 'list', version: '1', limit: '-1', offset: '0', type: 'all' });
     if (!listed || listed.success !== true || !listed.data || !Array.isArray(listed.data.containers)) return { available: false };
@@ -287,7 +289,7 @@ function createApp(opts) {
     let next = 0;
     const worker = async () => {
       while (next < named.length) {
-        const i = next++, c = named[i];
+        const i = next++, c = named[i], running = c.status === 'running';
         let bindings = [], host = false;
         try {
           const d = await dsmPost(creds, { api: 'SYNO.Docker.Container', method: 'get', version: '1', name: c.name });
@@ -300,10 +302,14 @@ function createApp(opts) {
           const port = Number(b && b.host_port);
           if (!Number.isInteger(port) || port < 1 || port > 65535 || (b.type && b.type !== 'tcp') || seen.has(port)) continue;
           seen.add(port);
-          const proxy = rules.filter(r => r.backend && r.backend.port === port && LOOPBACK.has(r.backend.host)).map(r => ({ url: r.url, description: r.description }));
-          ports.push({ port, container: Number(b.container_port) || 0, proxy });
+          const via = rules.filter(r => r.backend && r.backend.port === port && LOOPBACK.has(r.backend.host));
+          ports.push({ port, container: Number(b.container_port) || 0, proxy: via.map(r => ({ url: r.url, description: r.description })), scheme: via.some(r => r.backend.https) ? 'https' : 'http', web: via.length ? true : null });
         }
-        out[i] = { name: c.name, image: String(c.image || c.Image || ''), running: c.status === 'running', hostNetwork: host, ports };
+        await Promise.all(ports.filter(p => p.web === null && running).map(async (p) => { const r = await Net.probeWeb(p.port); p.web = r.web; p.scheme = r.scheme; }));
+        // an icon the image's author points to (a label such as "icon" or "logo" that holds a web address)
+        let icon = '';
+        for (const [k, v] of Object.entries(c.Labels || c.labels || {})) if (ICON_LABEL.test(k) && typeof v === 'string' && !Rules.url(v.trim())) { icon = v.trim(); break; }
+        out[i] = { name: c.name, image: String(c.image || c.Image || ''), running, hostNetwork: host, icon, ports };
       }
     };
     await Promise.all(Array.from({ length: 6 }, worker));
@@ -418,9 +424,11 @@ function createApp(opts) {
     }
     if (!sess.isAdmin) throw new HttpError(403, 'DSM administrator required');
 
-    if (p === '/api/shortcuts' && req.method === 'DELETE') {   // every shortcut; the page asks for confirmation first
-      const gone = q.list.all().map(r => r.id);
-      tx(() => q.delAll.run()); regenerate(); await applyPrivileges(sess, [], gone);
+    if (p === '/api/shortcuts/delete' && req.method === 'POST') {   // the selected ones in one go: one pass over DSM's rules instead of one per shortcut
+      const b = await readBody(req);
+      if (!b || !Array.isArray(b.ids) || b.ids.length < 1 || b.ids.length > 5000 || !b.ids.every(i => Number.isInteger(i) && i > 0)) throw new HttpError(400, 'ids (a list of shortcut numbers) expected');
+      const gone = [...new Set(b.ids)].filter(id => q.one.get(id));
+      tx(() => { for (const id of gone) q.del.run(id); }); if (gone.length) { regenerate(); await applyPrivileges(sess, [], gone); }
       return json(res, 200, { deleted: gone.length });
     }
     if (p === '/api/shortcuts' && req.method === 'GET') return json(res, 200, q.list.all().map(view));
@@ -459,11 +467,11 @@ function createApp(opts) {
     }
     if (p === '/api/fetch' && req.method === 'POST') {   // read a page for a title, a comment and an icon; only when the administrator asks
       const b = await readBody(req);
-      const bad = b && (Rules.url(b.url) || (b.via !== undefined && Rules.url(b.via)));
+      const bad = b && (Rules.url(b.url) || (b.via !== undefined && Rules.url(b.via)) || (b.iconUrl !== undefined && Rules.url(b.iconUrl)) || (b.quick !== undefined && typeof b.quick !== 'boolean'));
       if (!b || bad) throw new HttpError(400, bad || 'address expected');
       // via: where the NAS reads the page from when the address itself is not reachable from the NAS (a docker service is
       // read on its own port, whatever domain it is published under)
-      try { return json(res, 200, await Promise.race([Net.fetchFromAddress((b.via || b.url).trim()), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 20000).unref())])); }
+      try { return json(res, 200, await Promise.race([Net.fetchFromAddress((b.via || b.url).trim(), { iconUrl: b.iconUrl ? b.iconUrl.trim() : '', quick: b.quick === true, hostOf: b.via ? b.url.trim() : '' }), new Promise((_, no) => setTimeout(() => no(new Error('timed out')), 20000).unref())])); }
       catch (e) { throw new HttpError(502, `could not read ${b.url.trim()} (${e && (e.code || e.message) || 'no answer'})`); }
     }
     if (p === '/api/proxy' && req.method === 'GET') return json(res, 200, { rules: await proxyRules(sess) });    // DSM's own reverse proxy rules, read-only
