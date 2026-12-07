@@ -17,6 +17,9 @@ FFMPEG_PACKAGE_WORK_DIR = $(FFMPEG_PACKAGE_DIR)/work-$(ARCH)-$(TCVERSION)
 FFMPEG_DEPENDS += cross/$(FFMPEG_PACKAGE)
 META_DEPENDS += $(FFMPEG_DEPENDS)
 OPTIONAL_DEPENDS += $(FFMPEG_DEPENDS)
+# For make check: these come from the meta, not left out by the consumer.
+META_NAMESPACES += FFMPEG
+META_OPTIONAL_DEPENDS += $(FFMPEG_DEPENDS)
 
 # Build the meta source spk/$(FFMPEG_PACKAGE) in spk-stage1 so its work dir
 # exists for the stage2 SPK_BASE_TEMPLATE parse.
