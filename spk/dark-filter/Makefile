@@ -1,5 +1,5 @@
 SPK_NAME = dark-filter
-SPK_VERS = 0.1.2
+SPK_VERS = 0.1.3
 SPK_REV = 1
 SPK_ICON = src/dark-filter.png
 
@@ -22,7 +22,7 @@ DESCRIPTION_RUS = Тёмная тема для рабочего стола DSM. 
 DESCRIPTION_SPN = Un tema oscuro para el escritorio de DSM. Oscurece las ventanas y el texto y deja las imágenes, los iconos y el fondo como están. Cada persona puede desactivarlo en su propia cuenta y añadir sus propias reglas.
 HOMEPAGE = https://github.com/mattcarvercom/dark-filter-spk
 LICENSE = MIT
-CHANGELOG = "Container Manager Terminal keeps its black background instead of turning white."
+CHANGELOG = "The Container Manager Terminal now keeps its own dark colors, frame included."
 
 STARTABLE = no
 
