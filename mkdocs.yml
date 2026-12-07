@@ -226,6 +226,7 @@ nav:
       - Icinga: packages/icinga.md
       - Netdata: packages/netdata.md
       - Node Exporter: packages/node-exporter.md
+      - Package Status Widget: packages/package-status-widget.md
     - Network:
       - AdGuard Home: packages/adguardhome.md
       - Caddy: packages/caddy.md
