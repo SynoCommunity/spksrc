@@ -1,0 +1,12 @@
+{
+   "application": "app:displayname",
+   "id": "SYNO.SDS.CustomShortcuts.Application",
+   "alias": "custom-shortcuts",
+   "fqdn": "custom-shortcuts.example.com",
+   "https": {"hsts": false, "http2": false},
+   "alternatePort": {"http": 14660, "https": 14661},
+   "injectable": false,
+   "index": "index.cgi",
+   "root": "/usr/syno/synoman",
+   "version": 2
+}
