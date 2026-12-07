@@ -40,12 +40,6 @@ include ../../mk/spksrc.build.mk
 
 ###
 
-.PHONY: cat_PLIST
-cat_PLIST:
-	@true
-
-###
-
 # Define _all as a real target that does the work. 'archive' runs after install
 # and is a no-op unless the package declares ARCHIVE_NAME (see
 # spksrc.build/archive.mk).

@@ -6,8 +6,8 @@ PKG_DIST_SITE = https://github.com/trapexit/mergerfs/releases/download/$(PKG_VER
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 MIN_GCC_VERSION = 8
-# O_TMPFILE, which glibc defines from 2.19 on.
-MIN_GLIBC_VERSION = 2.19
+# MS_LAZYTIME (glibc 2.22) and <linux/securebits.h>: an older glibc takes mergerfs 2.40.
+MIN_GLIBC_VERSION = 2.22
 
 HOMEPAGE = https://trapexit.github.io/mergerfs/
 COMMENT  = mergerfs - a featureful union filesystem.

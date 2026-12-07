@@ -144,8 +144,6 @@ endif
 
 include ../../mk/spksrc.build.mk
 
-plist: install
-include ../../mk/spksrc.build/plist.mk
 
 TCVARS_DONE := $(WORK_DIR)/.stage1-tcvars_done
 

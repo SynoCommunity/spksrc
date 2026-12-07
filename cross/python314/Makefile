@@ -8,6 +8,8 @@ PKG_DIR = Python-$(PKG_VERS)
 
 # Needs C11 <stdatomic.h> (and C++11); gcc ships stdatomic.h >= 4.8
 MIN_GCC_VERSION = 4.8
+# timerfd_create() with TFD_CLOEXEC, which glibc defines from 2.9 on.
+MIN_GLIBC_VERSION = 2.9
 
 BUILD_DEPENDS = native/python314
 
