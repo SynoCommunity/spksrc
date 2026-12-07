@@ -3,7 +3,7 @@
     "step_title": "Before you start",
     "items": [
       {
-        "desc": "WeTTY opens a terminal over SSH. Enable SSH under <b>Control Panel &gt; Terminal &amp; SNMP</b>, and keep password login on: key-only SSH servers are not supported."
+        "desc": "WeTTY opens a terminal over SSH. Enable SSH under <b>Control Panel &gt; Terminal &amp; SNMP</b>, and keep password login on: key-only SSH servers are not supported. To use SynoCommunity's OpenSSH package instead of DSM's SSH, see the documentation."
       },
       {
         "desc": "If you use a DSM Access Control Profile, assign it to WeTTY under <b>Control Panel &gt; Login Portal &gt; Applications</b>. See the <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>WeTTY documentation</a> for details."

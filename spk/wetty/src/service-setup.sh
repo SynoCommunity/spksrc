@@ -14,11 +14,66 @@ SSH_CONFIG="${SYNOPKG_PKGVAR}/ssh_config"
 # Fixed Origin: nginx sends exactly this and WeTTY allows only this
 WETTY_ORIGIN="http://wetty.invalid"
 
-# SSH port from sshd_config (default 22)
-ssh_port () {
-    p=$(sed -n 's/^[[:space:]]*Port[[:space:]]\{1,\}\([0-9]\{1,\}\).*/\1/p' /etc/ssh/sshd_config 2>/dev/null | head -n 1)
-    echo "${p:-22}"
+# BEGIN ssh-target
+# Which sshd WeTTY signs in to, found by reading sshd_config files, so no port is fixed here. DSM's own sshd comes first (it
+# keeps DSM's PAM: auto-block, IP blocklist, LDAP and domain accounts). The SynoCommunity OpenSSH package's sshd is used
+# only when DSM's is not listening on loopback, and then its own ssh client is put first in PATH (that sshd offers only
+# post-quantum key exchange, which DSM's ssh client cannot do). Decided each time the service starts.
+DSM_SSHD_CONFIG="${DSM_SSHD_CONFIG:-/etc/ssh/sshd_config}"
+OPENSSH_PKG="${OPENSSH_PKG:-/var/packages/openssh}"
+
+# Every port the sshd_config can listen on, in file order (Port, default 22, and any ListenAddress written host:port)
+sshd_ports () {
+    [ -r "$1" ] || return 1
+    awk '
+        /^[[:space:]]*#/ { next }
+        { k = tolower($1) }
+        k == "match" { exit }
+        k == "port" && $2 ~ /^[0-9]+$/ { ports[++np] = $2 }
+        k == "listenaddress" {
+            nl++; a = $2
+            if (a ~ /^\[.*\]:[0-9]+$/ || (a !~ /:.*:/ && a ~ /:[0-9]+$/)) { sub(/.*:/, "", a); ex[++ne] = a } else { bare++ }
+        }
+        END {
+            if (!np) { ports[++np] = 22 }
+            if (!nl || bare) { for (i = 1; i <= np; i++) { print ports[i] } }
+            for (i = 1; i <= ne; i++) { print ex[i] }
+        }' "$1"
 }
+
+# Is something listening on this port where 127.0.0.1 reaches it (any IPv4 address, loopback, or IPv6 any)?
+sshd_listening () {
+    hex=$(printf '%04X' "$1")
+    awk -v h="${hex}" '
+        FNR == 1 { next }
+        $4 == "0A" { n = split($2, a, ":"); if (a[n] == h && $2 ~ /^(00000000|0100007F|00000000000000000000000000000000|0000000000000000FFFF00000100007F):/) { found = 1 } }
+        END { exit !found }' /proc/net/tcp /proc/net/tcp6 2>/dev/null
+}
+
+# Prints "<port> dsm" or "<port> openssh"
+pick_ssh_target () {
+    dsm=$(sshd_ports "${DSM_SSHD_CONFIG}")
+    [ -n "${dsm}" ] || dsm=22
+    for p in ${dsm}; do
+        if sshd_listening "${p}"; then echo "${p} dsm"; return 0; fi
+    done
+    for c in "${OPENSSH_PKG}/var/etc/sshd_config" "${OPENSSH_PKG}/target/var/etc/sshd_config"; do   # DSM 7, DSM 6
+        for p in $(sshd_ports "${c}"); do
+            if sshd_listening "${p}"; then echo "${p} openssh"; return 0; fi
+        done
+    done
+    set -- ${dsm}
+    echo "$1 dsm"
+}
+# END ssh-target
+
+SSH_TARGET="$(pick_ssh_target)"
+SSH_PORT="${SSH_TARGET% *}"
+if [ "${SSH_TARGET#* }" = "openssh" ]; then
+    SSH_ENV="env PATH=${OPENSSH_PKG}/target/bin:${PATH} "
+else
+    SSH_ENV=""
+fi
 
 # Node.js must be v22 and at least MIN_NODE
 node_ok () {
@@ -28,7 +83,7 @@ node_ok () {
 }
 
 # The gate starts WeTTY itself (everything after "--") and stops with it
-SERVICE_COMMAND="${NODE_BIN} ${GATE_JS} --listen ${WETTY_SOCK} --backend ${BACKEND_SOCK} -- ${NODE_BIN} ${WETTY_HOME}/build/main.js --socket ${BACKEND_SOCK} --base /wetty --title WeTTY --ssh-host 127.0.0.1 --ssh-port $(ssh_port) --ssh-auth password --force-ssh --known-hosts /dev/null --ssh-config ${SSH_CONFIG} --allowed-origin ${WETTY_ORIGIN}"
+SERVICE_COMMAND="${SSH_ENV}${NODE_BIN} ${GATE_JS} --listen ${WETTY_SOCK} --backend ${BACKEND_SOCK} -- ${NODE_BIN} ${WETTY_HOME}/build/main.js --socket ${BACKEND_SOCK} --base /wetty --title WeTTY --ssh-host 127.0.0.1 --ssh-port ${SSH_PORT} --ssh-auth password --force-ssh --known-hosts /dev/null --ssh-config ${SSH_CONFIG} --allowed-origin ${WETTY_ORIGIN}"
 SVC_CWD="${WETTY_HOME}"
 SVC_BACKGROUND=y
 SVC_WRITE_PID=y
@@ -44,6 +99,7 @@ restrict_socket_dir () {
 service_prestart () {
     rm -f "${WETTY_SOCK}" "${BACKEND_SOCK}"
     printf 'Host *\n    LogLevel ERROR\n' > "${SSH_CONFIG}"
+    echo "${SSH_TARGET}" > "${SYNOPKG_PKGVAR}/ssh-target"   # which sshd this start chose, for troubleshooting
     if ! node_ok; then
         echo "Node.js v22 >= ${MIN_NODE} is required (install or update the Node.js v22 package in Package Center)"
         exit 1    # the start wrapper ignores a return value; exit stops the start

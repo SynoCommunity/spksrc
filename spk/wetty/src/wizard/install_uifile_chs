@@ -3,7 +3,7 @@
     "step_title": "开始之前",
     "items": [
       {
-        "desc": "WeTTY 通过 SSH 打开终端。请在<b>控制面板 &gt; 终端机和 SNMP</b>中启用 SSH，并保持密码登录开启：不支持仅限密钥登录的 SSH 服务器。"
+        "desc": "WeTTY 通过 SSH 打开终端。请在<b>控制面板 &gt; 终端机和 SNMP</b>中启用 SSH，并保持密码登录开启：不支持仅限密钥登录的 SSH 服务器。若要使用 SynoCommunity 的 OpenSSH 套件而不是 DSM 的 SSH，请参阅文档。"
       },
       {
         "desc": "如果您使用 DSM 访问控制配置文件，请在<b>控制面板 &gt; 登录门户 &gt; 应用程序</b>中将其分配给 WeTTY。详情请参阅 <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>WeTTY 文档</a>。"

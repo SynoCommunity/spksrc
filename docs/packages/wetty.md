@@ -9,9 +9,9 @@
 
 ## Requirements
 
-- **SSH enabled:** Control Panel > Terminal & SNMP > Enable SSH service. WeTTY connects to this NAS over SSH; the port is read from `sshd_config`. The install wizard reminds you.
+- **SSH enabled:** Control Panel > Terminal & SNMP > Enable SSH service. WeTTY connects to this NAS over SSH; the port is read from `sshd_config`. The install wizard reminds you. If DSM's SSH is off, WeTTY can use SynoCommunity's OpenSSH package instead (see below).
 - **Node.js v22** (Synology package, 22.23.4 or newer), installed automatically as a dependency when Package Center can find it.
-- The DSM user needs SSH access (administrators have it by default). **Password sign-in only:** you type your DSM password at the `ssh` prompt, and WeTTY cannot use a key or agent. If DSM's SSH server is public-key-only (`PasswordAuthentication no` in `sshd_config`), or is replaced by a key-only SSH server, WeTTY cannot sign in.
+- The DSM user needs SSH access (administrators have it by default). **Password sign-in only:** you type your DSM password at the `ssh` prompt, and WeTTY cannot use a key or agent. If DSM's SSH server is public-key-only (`PasswordAuthentication no` in `sshd_config`), or is replaced by a key-only SSH server that does not allow passwords from this NAS (see below), WeTTY cannot sign in.
 - DSM 7.2 or later (the minimum of Synology's Node.js v22 package).
 
 ## Access Control Profile
@@ -50,7 +50,23 @@ Holds the socket and the log (`wetty.log`). There is no configuration.
 - **502 right after install or start:** DSM re-renders its nginx config a moment later; reload the window.
 - **"Node.js v22 22.23.4 or newer required" in the log:** install or update the Node.js v22 package from Package Center.
 - **`Permission denied (publickey...)` right after typing the user name, with no password prompt:** the SSH server on the NAS does not accept passwords, and WeTTY only signs in with a password. Allow password logins on DSM's SSH server (`PasswordAuthentication yes`), or use a normal SSH client instead.
-- **Connection refused:** the SSH service is not enabled or listens on a port other than the one in `sshd_config`.
+- **Connection refused:** the SSH service is not enabled (or the OpenSSH package's sshd is not running), or its port changed after WeTTY started: restart WeTTY. `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose.
+
+### Using SynoCommunity's OpenSSH package instead of DSM's SSH
+
+WeTTY signs in to whichever sshd is running, and picks it each time the service starts:
+
+1. **DSM's own SSH comes first** when it is listening on this NAS. It keeps DSM's sign-in rules (auto-block, the IP block list, LDAP and domain accounts).
+2. **The OpenSSH package's sshd** is used only when DSM's is not listening. WeTTY reads its port from the package's `sshd_config` (`/var/packages/openssh/var/etc/sshd_config` on DSM 7), so any port works. It then also uses the package's own `ssh` client, because that sshd offers only post-quantum key exchange, which DSM's older `ssh` cannot do.
+
+The package's sshd must be running and must allow passwords from this NAS only, which is how WeTTY signs in:
+
+```
+Match Address 127.0.0.1,::1
+    PasswordAuthentication yes
+```
+
+Keep that block after all other settings in the file, check the file with `sshd -t -f <file>`, then reload the package's sshd. Know what you give up: that package is built without PAM, so passwords are checked against `/etc/shadow` without 2FA, auto-block, the IP block list, or LDAP/domain accounts, and by default only members of `administrators` may sign in (`AllowGroups`). WeTTY reads the port when it starts, so restart WeTTY after changing it. The file `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose, for example `22 dsm` or `22022 openssh`.
 
 ## Architecture Support
 

@@ -3,7 +3,7 @@
     "step_title": "Bevor Sie beginnen",
     "items": [
       {
-        "desc": "WeTTY öffnet ein Terminal über SSH. Aktivieren Sie SSH unter <b>Systemsteuerung &gt; Terminal &amp; SNMP</b> und lassen Sie die Passwortanmeldung aktiviert: SSH-Server nur mit Schlüsselanmeldung werden nicht unterstützt."
+        "desc": "WeTTY öffnet ein Terminal über SSH. Aktivieren Sie SSH unter <b>Systemsteuerung &gt; Terminal &amp; SNMP</b> und lassen Sie die Passwortanmeldung aktiviert: SSH-Server nur mit Schlüsselanmeldung werden nicht unterstützt. Um das OpenSSH-Paket von SynoCommunity statt des SSH von DSM zu verwenden, lesen Sie die Dokumentation."
       },
       {
         "desc": "Wenn Sie ein DSM-Zugriffssteuerungsprofil verwenden, weisen Sie es WeTTY unter <b>Systemsteuerung &gt; Anmeldeportal &gt; Anwendungen</b> zu. Details finden Sie in der <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>WeTTY-Dokumentation</a>."

@@ -3,7 +3,7 @@
     "step_title": "Prima di iniziare",
     "items": [
       {
-        "desc": "WeTTY apre un terminale tramite SSH. Abilitate SSH in <b>Pannello di controllo &gt; Terminale e SNMP</b> e lasciate attivo l'accesso con password: i server SSH solo a chiave non sono supportati."
+        "desc": "WeTTY apre un terminale tramite SSH. Abilitate SSH in <b>Pannello di controllo &gt; Terminale e SNMP</b> e lasciate attivo l'accesso con password: i server SSH solo a chiave non sono supportati. Per usare il pacchetto OpenSSH di SynoCommunity al posto di SSH di DSM, consultate la documentazione."
       },
       {
         "desc": "Se usate un profilo di controllo accessi DSM, assegnatelo a WeTTY in <b>Pannello di controllo &gt; Portale di accesso &gt; Applicazioni</b>. Per i dettagli consultate la <a target='_blank' href='https://docs.synocommunity.com/packages/wetty/'>documentazione di WeTTY</a>."
