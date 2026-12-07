@@ -36,6 +36,17 @@ img:not([class*="x-"]):not([src$="s.gif"]), video, picture, svg image,
    dark background, and left inverted it would frame the terminal in light grey. */
 .syno-sds-docker-term-outline { filter: invert(1) hue-rotate(180deg); }
 
+/* Surfaces DSM draws dark on purpose (tooltips, toasts, the dim layers behind dialogs, the About window) came out light, so they are
+   put back as DSM draws them. Found by tools/audit-dark-surfaces.py, which lists every dark background in DSM's own style sheets.
+   Only the outermost dark element of a part belongs here: a dark element inside another restored one would be flipped twice.
+   Pictures and canvases inside a restored part stay as they are, like the other restored parts above. */
+.x-tip, .v-toast, .v-window.v-about-window.dark-theme,
+.desktop-timeout-mask.ext-el-mask, .sds-expose-mask, .sds-user-about-mask, .v-window-container-mask {
+  filter: invert(1) hue-rotate(180deg);
+}
+.x-tip img, .v-toast img, .v-window.v-about-window.dark-theme img,
+.x-tip canvas, .v-toast canvas, .v-window.v-about-window.dark-theme canvas { filter: none; }
+
 /* DSM's drop shadows are black; inverted they would glow white. A light shadow comes out dark after the inversion. Many windows
    (File Station, Storage Manager, wizards...) set their own, more specific shadow, so this one has to win with !important. */
 .x-window, .v-layout[class*="layout-window"], .x-menu, .x-combo-list, .x-dd-drag-proxy,
