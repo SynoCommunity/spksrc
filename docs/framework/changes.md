@@ -126,6 +126,15 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 5th 2026 — Overlay consumers log and answer make help as toolchains do (#7881)"
+
+    - **What:** a build in `overlay/` names its log as one in `toolchain/` does, and
+      `make help` answers there (it stopped on "No rule to make target 'help'").
+      `AVAILABLE_TOOLCHAINS` takes every `toolchain/` directory: the `_` filter that kept
+      the overlay consumers out has had nothing to filter since #7701 moved them to
+      `overlay/`. `PSTAT` is read as a boolean (`is_true`).
+    - **PR:** [#7881](https://github.com/SynoCommunity/spksrc/pull/7881)
+
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
     - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships
