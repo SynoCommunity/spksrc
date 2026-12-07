@@ -31,6 +31,10 @@ img:not([class*="x-"]):not([src$="s.gif"]), video, picture, svg image,
    is darkened with its card: inverting it again here turned it back to white. */
 .v-widget-window .v-widget-item img { filter: invert(1) hue-rotate(180deg); }
 
+/* Container Manager's Terminal (term.js) paints its own colors, a black background with light text, as a plain element inside the
+   window. Inverted with the page it came out white, so it is put back as the program draws it. */
+.terminal { filter: invert(1) hue-rotate(180deg); }
+
 /* DSM's drop shadows are black; inverted they would glow white. A light shadow comes out dark after the inversion. Many windows
    (File Station, Storage Manager, wizards...) set their own, more specific shadow, so this one has to win with !important. */
 .x-window, .v-layout[class*="layout-window"], .x-menu, .x-combo-list, .x-dd-drag-proxy,
