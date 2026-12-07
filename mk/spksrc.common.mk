@@ -167,7 +167,10 @@ endif
 ifeq ($(PARALLEL_MAKE),nop)
 NCPUS = 1
 else ifeq ($(PARALLEL_MAKE),max)
-NCPUS = $(shell grep -c ^processor /proc/cpuinfo)
+ifeq ($(origin _NPROC),undefined)
+_NPROC := $(shell grep -c ^processor /proc/cpuinfo)
+endif
+NCPUS = $(_NPROC)
 else
 NCPUS = $(PARALLEL_MAKE)
 endif

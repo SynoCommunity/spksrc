@@ -305,7 +305,7 @@ dependency-tree:
 # -------------------------------------------------------------------
 .PHONY: dependency-flat-raw
 dependency-flat-raw:
-	@PARALLEL_MAKE=max $(MAKE) -j $(nproc) --silent --no-print-directory \
+	@PARALLEL_MAKE=max $(if $(DEP_WALK_MEMO),DEP_WALK_MEMO=$(DEP_WALK_MEMO)) $(MAKE) -j $(nproc) --output-sync=target --silent --no-print-directory \
 		$(if $(ARCH),ARCH=$(ARCH)) \
 		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
 		$(if $(REPORT_UNSUPPORTED),REPORT_UNSUPPORTED=1) \
@@ -399,8 +399,16 @@ dep-flat-mk-%: | $(DEP_FLAT_STAMP_DIR)
 	   *" $$dep "*) exit 0 ;; \
 	esac; \
 	echo "$${dep_type} $${dep}"; \
-	$(call dep_seen,$(DEP_FLAT_STAMP_DIR),$$dep) && exit 0; \
-	DEPENDENCY_WALK=1 \
+	$(_dep_walk_visit)
+
+# The walk below one dependency. With the run's DEP_WALK_MEMO, a node is walked once for the
+# whole run and its output -- the complete subtree, so nothing relies on a stamp -- replayed
+# to every later walk. DEP_WALK_PATH, the nodes above, cuts a cycle as the stamp did (spk-meta
+# makes spk/ffmpeg8 depend on itself), printing CYCLECUT, which no reader keeps; an output with
+# a cut of another node is incomplete elsewhere and not kept. The lock spares a sibling the
+# same walk; past 20 s it walks anyway, so a cycle across two branches cannot hang.
+_dep_walk_self  = $(_SPKSRC_TREE)/$(notdir $(CURDIR))
+_dep_walk_child = DEPENDENCY_WALK=1 DEP_WALK_PATH="$(strip $(DEP_WALK_PATH) $(_dep_walk_self))" \
 	$(MAKE) -s --output-sync=target \
 		-C ../../$$dep \
 		WORK_DIR=$(WORK_DIR) \
@@ -409,6 +417,28 @@ dep-flat-mk-%: | $(DEP_FLAT_STAMP_DIR)
 		$(if $(ARCH),ARCH=$(ARCH)) \
 		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
 		dependency-flat-mk
+# Everything a node's output depends on beyond its own Makefile: the walk's switches, and the
+# EXCLUDE_DEPENDS a caller hands down (spk-meta drops what the meta spk already provides).
+_dep_walk_tag = $(ARCH)-$(TCVERSION)$(if $(REPORT_UNSUPPORTED),-r)$(if $(WALK_OPTIONAL_DEPENDS),-o)$(if $(strip $(EXCLUDE_DEPENDS)),-x$(_dep_walk_xhash))
+_dep_walk_xhash = $(firstword $(shell printf '%s' '$(sort $(EXCLUDE_DEPENDS))' | md5sum))
+ifneq ($(and $(strip $(DEP_WALK_MEMO)),$(ARCH),$(TCVERSION)),)
+_dep_walk_visit = case " $(DEP_WALK_PATH) $(_dep_walk_self) " in *" $$dep "*) echo "CYCLECUT $$dep"; exit 0 ;; esac; \
+	m="$(DEP_WALK_MEMO)/$$(echo $$dep | sed 's|/|__|g')~$(_dep_walk_tag)"; t="$$m.tmp.$$$$"; \
+	[ -d "$(DEP_WALK_MEMO)" ] || find "$(dir $(DEP_WALK_MEMO))" -maxdepth 1 -name '.walk-*' -mmin +1440 -exec rm -rf {} + 2>/dev/null; \
+	mkdir -p "$(DEP_WALK_MEMO)" && exec 9>"$$m.lock" || exit 1; \
+	flock -w 20 9 || true; \
+	if [ ! -f "$$m" ]; then \
+	   $(_dep_walk_child) > "$$t" || { rc=$$?; cat "$$t"; rm -f "$$t"; exit $$rc; }; \
+	   if awk -v d="$$dep" '$$1=="CYCLECUT" && $$2!=d {f=1} END {exit !f}' "$$t"; then \
+	      cat "$$t"; rm -f "$$t"; exit 0; \
+	   fi; \
+	   mv "$$t" "$$m"; \
+	fi; \
+	cat "$$m"
+else
+_dep_walk_visit = $(call dep_seen,$(DEP_FLAT_STAMP_DIR),$$dep) && exit 0; \
+	$(_dep_walk_child)
+endif
 
 # -------------------------------------------------------------------
 # dependency-unsupported

@@ -229,6 +229,10 @@ asks each candidate's own tree whether it supports `ARCH`-`TCVERSION` (the same 
 - **Verdicts are computed once per work directory**, all candidates in parallel, and kept in
   `work-<arch>-<vers>/depend-<package>.mk`. After changing a dependency's floors,
   `make spkclean` (or `clean`) recomputes them.
+- **One walk per package and parse.** The pre-check and every candidate's walk share what each
+  package's walk printed (`work-<arch>-<vers>/.walk-*`, for that parse only: a later make sees
+  what builds have changed, `depend-*.mk` included), so a dependency
+  that several trees hold is walked once, and a candidate reads the root's `tc_vars.mk`.
 - **The order is the order of the Makefile.** Each call leaves a placeholder in `DEPENDS`
   and `CONFIGURE_ARGS` where it stands, which the outcome replaces -- the package and its
   switches, the `<else>` switches, or nothing -- exactly as an `ifeq` at that line would.
