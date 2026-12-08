@@ -1,6 +1,6 @@
 SPK_NAME = wetty
 SPK_VERS = 4.2.1
-SPK_REV = 2
+SPK_REV = 4
 SPK_ICON = src/wetty.png
 
 # WeTTY itself (source, package.json, pnpm-lock.yaml) comes unmodified from the pinned upstream tag via cross/wetty;
@@ -29,7 +29,7 @@ DESCRIPTION_RUS = Веб-терминал в окне рабочего стол�
 DESCRIPTION_SPN = Terminal web en una ventana del escritorio de DSM. Abra WeTTY desde el menú principal de DSM para obtener un shell en este NAS mediante SSH, con su propio usuario de DSM. Requiere que el servicio SSH esté habilitado.
 HOMEPAGE = https://github.com/butlerx/wetty
 LICENSE = MIT
-CHANGELOG = "WeTTY can sign in to the SynoCommunity OpenSSH package when DSM SSH is off, and the browser asks before the DSM page is left while a terminal is open. The terminal opens at 80x24 with a small margin, so the first character of a line can be selected."
+CHANGELOG = "The terminal gets the keyboard cursor after sign-in, so you can type without clicking the window first. The window keeps the size you left it at; only the very first window is sized to 80x24."
 
 STARTABLE = yes
 SERVICE_USER = auto

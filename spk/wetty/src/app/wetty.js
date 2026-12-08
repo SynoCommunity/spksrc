@@ -35,7 +35,7 @@
         try {
             var doc = frame.contentDocument, term = frame.contentWindow.wetty_term, sc = doc.querySelector(".xterm-screen"),
                 vp = doc.querySelector(".xterm-viewport");
-            if (!term || !sc || !vp || !term.cols || !term.rows) { return; }
+            if (win.hasSavedSize || !term || !sc || !vp || !term.cols || !term.rows) { return; }
             var cw = sc.clientWidth / term.cols, ch = sc.clientHeight / term.rows,
                 scrollbar = frame.clientWidth - vp.clientWidth,
                 dw = Math.ceil(COLS * cw) + PAD_X + scrollbar + 1 - frame.clientWidth,
@@ -46,9 +46,18 @@
             frame.contentWindow.dispatchEvent(new Event("resize"));
         } catch (e) { /* keep the size the window has */ }
     }
+    // Put the keyboard cursor in the terminal. The terminal page focuses itself when it loads, but the frame is hidden then
+    // and a hidden element cannot take the focus, and DSM may hand the focus to the window frame after that, so it is done
+    // again when the terminal is shown and whenever DSM activates the window (so a window clicked in the title bar is typeable).
+    function focusTerminal(frame) {
+        try {
+            var w = frame.contentWindow;
+            if (w && w.wetty_term) { w.focus(); w.wetty_term.focus(); }
+        } catch (e) { /* frame not ready, or not the terminal page */ }
+    }
     function showWhenReady(win, frame) {
         var tries = 0, shown = false;
-        function show() { if (!shown) { shown = true; frame.style.visibility = ""; } }
+        function show() { if (!shown) { shown = true; frame.style.visibility = ""; focusTerminal(frame); } }
         (function poll() {
             if (addGutter(frame)) {
                 sizeWindow(win, frame);
@@ -87,7 +96,12 @@
             }, cfg)]);
 
             this.user = user;
+            // DSM gives every window the size and position this user last left the app at (the "restoreSizePos" user setting), so
+            // a window that has one is not measured and resized again (that would undo a size the user chose); only a window
+            // without one, the first ever, is sized to 80x24 below.
+            try { var saved = cfg.appInstance.getUserSettings("restoreSizePos"); this.hasSavedSize = !!(saved && saved.width && saved.height); } catch (e) { this.hasSavedSize = false; }
             this.on("beforedestroy", function () { this.stopTitleSync(); this.guardOff(); }, this);
+            this.on("activate", this.focusTerminal, this);
         },
 
         onOpen: function () {
@@ -111,6 +125,11 @@
                     frame.dom.src = url; win.guardOn();
                 }
             }).catch(function () { help(0); });
+        },
+
+        focusTerminal: function () {
+            var frame = this.getEl() && this.getEl().child("iframe");
+            if (frame) { focusTerminal(frame.dom); }
         },
 
         // Ask before the page is left while this window shows a terminal (see the top of this file)
