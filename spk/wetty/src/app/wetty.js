@@ -10,6 +10,57 @@
         remove: function () { if (live > 0 && --live === 0) { window.removeEventListener("beforeunload", ask); } }
     };
 
+    // WeTTY draws the terminal edge to edge, so the first character of a line sits under the window's resize border and is
+    // almost impossible to select with the mouse. Give the terminal a small margin (the iframe is same-origin). xterm.js fits
+    // its grid to what is left, so no column is cut off. The margin takes the terminal's own background colour, which depends
+    // on WeTTY's theme and exists only once the terminal is drawn, so the page is polled until the terminal exists. The frame is
+    // kept hidden until then (and until xterm has re-fitted), so the text does not jump when the margin appears.
+    function addGutter(frame) {
+        try {
+            var doc = frame.contentDocument, view = frame.contentWindow, vp = doc && doc.querySelector(".xterm-viewport");
+            if (!vp) { return false; }
+            var st = doc.getElementById("wetty-gutter");
+            if (!st) { st = doc.createElement("style"); st.id = "wetty-gutter"; doc.head.appendChild(st); }
+            var css = "html,body{background:" + view.getComputedStyle(vp).backgroundColor + "}.xterm{padding:6px 10px;box-sizing:border-box}";
+            if (st.textContent !== css) { st.textContent = css; view.dispatchEvent(new Event("resize")); }
+            return true;
+        } catch (e) { return false; /* frame not ready, or not the terminal page */ }
+    }
+    // A new window opens with a terminal of 80 columns by 24 rows (the VT100 default). The cell size depends on the browser's
+    // font, so it is measured from the live terminal (its screen size divided by its columns and rows), and the DSM window is
+    // grown or shrunk by the difference. It is done while the frame is still hidden, so nothing visibly resizes. If the browser
+    // window is too small for that, the window keeps the size it has and the terminal simply has fewer rows or columns.
+    var COLS = 80, ROWS = 24, PAD_X = 20, PAD_Y = 12;
+    function sizeWindow(win, frame) {
+        try {
+            var doc = frame.contentDocument, term = frame.contentWindow.wetty_term, sc = doc.querySelector(".xterm-screen"),
+                vp = doc.querySelector(".xterm-viewport");
+            if (!term || !sc || !vp || !term.cols || !term.rows) { return; }
+            var cw = sc.clientWidth / term.cols, ch = sc.clientHeight / term.rows,
+                scrollbar = frame.clientWidth - vp.clientWidth,
+                dw = Math.ceil(COLS * cw) + PAD_X + scrollbar + 1 - frame.clientWidth,
+                dh = Math.ceil(ROWS * ch) + PAD_Y + 1 - frame.clientHeight,
+                w = win.getWidth() + dw, h = win.getHeight() + dh, room = Ext.getBody().getViewSize();
+            if (w < win.minWidth || h < win.minHeight || w > room.width || h > room.height) { return; }
+            win.setSize(w, h);
+            frame.contentWindow.dispatchEvent(new Event("resize"));
+        } catch (e) { /* keep the size the window has */ }
+    }
+    function showWhenReady(win, frame) {
+        var tries = 0, shown = false;
+        function show() { if (!shown) { shown = true; frame.style.visibility = ""; } }
+        (function poll() {
+            if (addGutter(frame)) {
+                sizeWindow(win, frame);
+                window.setTimeout(show, 150);
+                window.setTimeout(function () { addGutter(frame); }, 1500);
+                return;
+            }
+            if (++tries > 80) { show(); return; }   // about 4 s: never leave the window blank
+            window.setTimeout(poll, 50);
+        })();
+    }
+
     Ext.define("SYNO.SDS.WeTTY.Application", {
         extend: "SYNO.SDS.AppInstance",
         appWindowName: "SYNO.SDS.WeTTY.MainWindow"
@@ -54,7 +105,11 @@
             if (!frame) { return; }
             function help(code) { frame.dom.src = "/webman/3rdparty/wetty/unavailable.html?code=" + code + "#u=" + user; }
             fetch(url, {credentials: "same-origin", cache: "no-store", headers: {"X-SYNO-TOKEN": _S("SynoToken") || ""}}).then(function (r) {
-                if (r.status >= 400) { help(r.status); } else { frame.dom.src = url; win.guardOn(); }
+                if (r.status >= 400) { help(r.status); } else {
+                    frame.dom.style.visibility = "hidden";
+                    frame.dom.addEventListener("load", function () { showWhenReady(win, frame.dom); });
+                    frame.dom.src = url; win.guardOn();
+                }
             }).catch(function () { help(0); });
         },
 
