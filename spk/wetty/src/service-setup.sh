@@ -14,13 +14,22 @@ SSH_CONFIG="${SYNOPKG_PKGVAR}/ssh_config"
 # Fixed Origin: nginx sends exactly this and WeTTY allows only this
 WETTY_ORIGIN="http://wetty.invalid"
 
+PROOF_SOCK="${SYNOPKG_PKGVAR}/backend/proof.sock"          # private: the sshpass stand-in -> gate
+
 # BEGIN ssh-target
-# Which sshd WeTTY signs in to, found by reading sshd_config files, so no port is fixed here. DSM's own sshd comes first (it
-# keeps DSM's PAM: auto-block, IP blocklist, LDAP and domain accounts). The SynoCommunity OpenSSH package's sshd is used
-# only when DSM's is not listening on loopback, and then its own ssh client is put first in PATH (that sshd offers only
-# post-quantum key exchange, which DSM's ssh client cannot do). Decided each time the service starts.
+# Which sshd WeTTY signs in to, found by reading sshd_config files, so no port is fixed here: DSM's own sshd first (it keeps
+# DSM's PAM: auto-block, IP blocklist, LDAP and domain accounts), else the SynoCommunity OpenSSH package's sshd (then its own
+# ssh client is put first in PATH: that sshd offers only post-quantum key exchange, which DSM's ssh client cannot do).
+# Decided each time the service starts.
+# With the separate "WeTTY Extensions" package (wetty-exts) installed and set up (one root Task Scheduler task, see its docs), the
+# sign-in needs no password: its PAM module is in DSM's /etc/pam.d/sshd (the OpenSSH package's sshd reads the same file when its
+# PAM can use DSM's modules), and its "sshpass" stand-in, which WeTTY runs for the password, types the proof of the DSM session
+# the gate has verified instead of a password. Without that package nothing here changes.
 DSM_SSHD_CONFIG="${DSM_SSHD_CONFIG:-/etc/ssh/sshd_config}"
 OPENSSH_PKG="${OPENSSH_PKG:-/var/packages/openssh}"
+SEAMLESS_BIN="${SEAMLESS_BIN:-/var/packages/wetty-exts/target/bin/sshpass}"   # the stand-in, from the wetty-exts package
+SEAMLESS_MODULE="${SEAMLESS_MODULE:-/usr/local/lib/wetty-exts/pam_dsm_session.so}"   # the root-owned copy the PAM line names
+PAM_SSHD_FILE="${PAM_SSHD_FILE:-/etc/pam.d/sshd}"
 
 # Every port the sshd_config can listen on, in file order (Port, default 22, and any ListenAddress written host:port)
 sshd_ports () {
@@ -65,15 +74,37 @@ pick_ssh_target () {
     set -- ${dsm}
     echo "$1 dsm"
 }
+
+# Can the sign-in use the DSM session instead of a password with this kind of sshd ("dsm" or "openssh")? Needs the wetty-exts
+# sshpass stand-in, the PAM module (root-owned copy) and its line in the PAM file; the OpenSSH package's sshd must also be built with PAM.
+seamless_ok () {
+    [ -x "${SEAMLESS_BIN}" ] && [ -f "${SEAMLESS_MODULE}" ] && grep -qs 'pam_dsm_session\.so' "${PAM_SSHD_FILE}" || return 1
+    case "$1" in
+    dsm) return 0 ;;
+    openssh) grep -qs 'libpam\.so' "${OPENSSH_PKG}/target/sbin/sshd" "${OPENSSH_PKG}/target/libexec/sshd-auth" "${OPENSSH_PKG}/target/libexec/sshd-session" ;;
+    esac
+}
+
+# The environment prefix for the service command for a target kind
+target_env () {
+    path="${PATH}"
+    [ "$1" = openssh ] && path="${OPENSSH_PKG}/target/bin:${path}"
+    if seamless_ok "$1"; then
+        echo "env PATH=${SEAMLESS_BIN%/*}:${path} WETTY_PROOF_SOCKET=${PROOF_SOCK} "
+    elif [ "$1" = openssh ]; then
+        echo "env PATH=${path} "
+    fi
+}
 # END ssh-target
 
 SSH_TARGET="$(pick_ssh_target)"
 SSH_PORT="${SSH_TARGET% *}"
-if [ "${SSH_TARGET#* }" = "openssh" ]; then
-    SSH_ENV="env PATH=${OPENSSH_PKG}/target/bin:${PATH} "
-else
-    SSH_ENV=""
-fi
+SSH_ENV="$(target_env "${SSH_TARGET#* }")"
+# only when the sign-in uses the DSM session: the gate also answers the sshpass stand-in on this private socket
+GATE_PROOF=""
+SSH_PASS=""
+# WeTTY runs "sshpass -p <this> ssh ..." when it has a password; the stand-in ignores the value
+case "${SSH_ENV}" in *WETTY_PROOF_SOCKET*) GATE_PROOF="--proof-socket ${PROOF_SOCK} "; SSH_PASS="--ssh-pass unused " ;; esac
 
 # Node.js must be v22 and at least MIN_NODE
 node_ok () {
@@ -83,7 +114,7 @@ node_ok () {
 }
 
 # The gate starts WeTTY itself (everything after "--") and stops with it
-SERVICE_COMMAND="${SSH_ENV}${NODE_BIN} ${GATE_JS} --listen ${WETTY_SOCK} --backend ${BACKEND_SOCK} -- ${NODE_BIN} ${WETTY_HOME}/build/main.js --socket ${BACKEND_SOCK} --base /wetty --title WeTTY --ssh-host 127.0.0.1 --ssh-port ${SSH_PORT} --ssh-auth password --force-ssh --known-hosts /dev/null --ssh-config ${SSH_CONFIG} --allowed-origin ${WETTY_ORIGIN}"
+SERVICE_COMMAND="${SSH_ENV}${NODE_BIN} ${GATE_JS} --listen ${WETTY_SOCK} --backend ${BACKEND_SOCK} ${GATE_PROOF}-- ${NODE_BIN} ${WETTY_HOME}/build/main.js --socket ${BACKEND_SOCK} --base /wetty --title WeTTY --ssh-host 127.0.0.1 --ssh-port ${SSH_PORT} --ssh-auth password ${SSH_PASS}--force-ssh --known-hosts /dev/null --ssh-config ${SSH_CONFIG} --allowed-origin ${WETTY_ORIGIN}"
 SVC_CWD="${WETTY_HOME}"
 SVC_BACKGROUND=y
 SVC_WRITE_PID=y
@@ -97,9 +128,9 @@ restrict_socket_dir () {
 }
 
 service_prestart () {
-    rm -f "${WETTY_SOCK}" "${BACKEND_SOCK}"
+    rm -f "${WETTY_SOCK}" "${BACKEND_SOCK}" "${PROOF_SOCK}"
     printf 'Host *\n    LogLevel ERROR\n' > "${SSH_CONFIG}"
-    echo "${SSH_TARGET}" > "${SYNOPKG_PKGVAR}/ssh-target"   # which sshd this start chose, for troubleshooting
+    case "${SSH_ENV}" in *WETTY_PROOF_SOCKET*) echo "${SSH_TARGET} seamless" ;; *) echo "${SSH_TARGET}" ;; esac > "${SYNOPKG_PKGVAR}/ssh-target"   # which sshd this start chose, for troubleshooting
     if ! node_ok; then
         echo "Node.js v22 >= ${MIN_NODE} is required (install or update the Node.js v22 package in Package Center)"
         exit 1    # the start wrapper ignores a return value; exit stops the start

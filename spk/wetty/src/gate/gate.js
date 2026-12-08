@@ -41,6 +41,7 @@ const opt = {
   'recheck-ms': '30000', 'ws-recheck-ms': '120000', 'cgi-timeout-ms': '3000', 'max-cgi': '4',
   'idle-ms': String(2 * 3600 * 1000), 'max-session-ms': String(12 * 3600 * 1000),
   'max-sessions': '1000', 'max-sockets': '64', 'max-sockets-per-session': '8', 'neg-ttl-ms': '5000',
+  'proof-socket': '', 'proof-max-age-ms': '60000', 'proof-per-minute': '30',
 };
 for (let i = 0; i < own.length; i += 2) {
   const k = String(own[i]).replace(/^--/, '');
@@ -62,6 +63,8 @@ const MAX_SOCKETS = Number(opt['max-sockets']);
 const MAX_SOCKETS_PER_SESSION = Number(opt['max-sockets-per-session']);
 const NEG_TTL_MS = Number(opt['neg-ttl-ms']);
 const COOKIE = 'wetty_gate';
+const PROOF_MAX_AGE_MS = Number(opt['proof-max-age-ms']);
+const PROOF_PER_MINUTE = Number(opt['proof-per-minute']);
 
 // ---- logging (throttled so an anonymous flood cannot fill the disk) ----------------------------------------------
 const logSeen = new Map();
@@ -292,6 +295,63 @@ setInterval(() => {
   }
 }, 60000).unref();
 
+// ---- session proof for a helper (optional) -----------------------------------------------------------------------
+// With --proof-socket, a helper that runs as the package user (the sshpass stand-in that WeTTY starts) can ask for
+// the proof of a user's DSM session: "DSM1|<Cookie header>|<X-SYNO-TOKEN>|<client IP>". DSM's sshd (or the OpenSSH
+// package's) accepts that as the login through the WeTTY Extensions package's PAM module, which runs authenticate.cgi with it, so the user is
+// not asked for a password again.
+// The gate hands it out only for the user the helper names, and only for a session that DSM verified a moment ago and
+// that has a terminal window open now. The socket is in the private directory, so nobody else can reach it.
+let proofWindowStart = 0, proofWindowCount = 0;
+function proofRecord(user) {
+  let best;
+  const now = Date.now();
+  for (const rec of sessions.values()) {
+    if (rec.user !== user || rec.sockets.size === 0 || !rec.cookies || !rec.token) { continue; }
+    if (now - rec.verified > PROOF_MAX_AGE_MS) { continue; }
+    if (!best || rec.last > best.last) { best = rec; }
+  }
+  return best || null;
+}
+function proofString(best) {
+  // the gate's own cookie is not part of the DSM session
+  const cookies = best.cookies.split(';').map((c) => c.trim()).filter((c) => c && !c.startsWith(COOKIE + '=')).join('; ');
+  return 'DSM1|' + cookies + '|' + best.token + '|' + best.ip;
+}
+
+function startProofServer() {
+  const ps = net.createServer((c) => {
+    c.setTimeout(2000, () => c.destroy());
+    c.on('error', () => {});
+    let buf = '';
+    c.on('data', (d) => {
+      buf += d.toString('utf8');
+      if (buf.length > 300) { c.destroy(); return; }
+      const nl = buf.indexOf('\n');
+      if (nl === -1) { return; }
+      const user = buf.slice(0, nl).trim();
+      buf = '';
+      const now = Date.now();
+      if (now - proofWindowStart > 60000) { proofWindowStart = now; proofWindowCount = 0; }
+      const reply = (answer, why) => {
+        log((answer ? 'proof-grant user=' : 'proof-deny user=') + user.replace(/[^\w.@-]/g, '?') + (why ? ' reason=' + why : ''));
+        c.end(answer + '\n');
+      };
+      if (++proofWindowCount > PROOF_PER_MINUTE) { logThrottled('proof-limit', 'proof-limit: too many requests'); reply('', 'rate-limit'); return; }
+      const rec = validUser(user) ? proofRecord(user) : null;
+      if (!rec) { reply('', 'no-open-terminal'); return; }
+      // ask DSM right now: a session that was signed out a moment ago must not get a proof
+      verify(rec.cookies, rec.token, rec.ip).then((r) => {
+        if (r.state === 'ok' && r.user === user) { rec.verified = Date.now(); reply(proofString(rec)); }
+        else if (r.state === 'denied') { dropSession(rec, 'signed-out'); reply('', 'signed-out'); }
+        else { reply('', 'dsm-check-failed'); }
+      }).catch(() => reply('', 'dsm-check-failed'));
+    });
+  });
+  try { fs.unlinkSync(opt['proof-socket']); } catch (e) { /* not there */ }
+  ps.listen(opt['proof-socket'], () => { fs.chmodSync(opt['proof-socket'], 0o600); });
+}
+
 // ---- startup -----------------------------------------------------------------------------------------------------
 try { fs.accessSync(opt.cgi, fs.constants.X_OK); } catch (e) {
   log('WARNING: ' + opt.cgi + ' is missing or not executable; every connection will be refused (503)');
@@ -305,6 +365,7 @@ child.on('error', (e) => { log('cannot start WeTTY: ' + e.message); process.exit
 child.on('exit', (code, sig) => { log('WeTTY exited (' + (sig || code) + '); stopping'); process.exit(1); });
 
 server.listen(opt.listen, () => { log('gate listening on ' + opt.listen + ', WeTTY on ' + opt.backend); });
+if (opt['proof-socket']) { startProofServer(); }
 function shutdown() { try { child.kill('SIGTERM'); } catch (e) { /* gone */ } server.close(); setTimeout(() => process.exit(0), 500).unref(); }
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
