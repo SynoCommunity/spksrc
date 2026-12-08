@@ -1,0 +1,13 @@
+--- meson.build-orig
++++ meson.build
+@@ -47,8 +47,8 @@
+ 
+ # Check compiler is recent enough (see "Toolchain Roadmap" for details)
+ if cc.get_id() == 'gcc'
+-  if not cc.version().version_compare('>=10.3')
+-    error('SciPy requires GCC >= 10.3')
++  if not cc.version().version_compare('>=8.5')
++    error('SciPy requires GCC >= 8.5')
+   endif
+ elif cc.get_id() == 'clang' or cc.get_id() == 'clang-cl'
+   if not cc.version().version_compare('>=15.0')
