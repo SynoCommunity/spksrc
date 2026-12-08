@@ -21,32 +21,10 @@ ifeq ($(strip $(PATCHES_LEVEL)),)
 PATCHES_LEVEL = 0
 endif
 
-# find patches into the following directory order:
-#    patches/*.patch                                   ## this is the default location (and the only location for native)
-#    patches/kernel-$(subst +,,$(TC_KERNEL))/*.patch   ## Discards trailing + in version number
-#    patches/DSM-$(TCVERSION)/*.patch                  ## Ex: DSM-6.2.4, DSM-7.2, also applies to noarch
-#    patches/DSM-<major>/*.patch                       ## Ex: DSM-6, DSM-7, also applies to noarch
-#    patches/$(arch)-$(TCVERSION)/*.patch
-#    patches/$(arch)/*.patch
-#    patches/$(group)-$(TCVERSION)/*.patch
-#    patches/$(group)/*.patch                          ## supported groups: arm, armv5, armv7, armv7l, armv8, ppc, i686, x64
-#    patches/$(arch)-gcc<major>/*.patch                ## Ex: aarch64-gcc8: a compiler bug, on every DSM with that gcc
-#    patches/$(group)-gcc<major>/*.patch               ## Ex: armv8-gcc8 (TC_GCC: the gcc the build uses, overlay included)
-PATCHES += $(sort $(wildcard patches/*.patch))
-PATCHES += $(sort $(wildcard patches/kernel-$(subst +,,$(TC_KERNEL))/*.patch))
-PATCHES += $(sort $(wildcard patches/DSM-$(TCVERSION)/*.patch \
-	                     patches/DSM-$(firstword $(subst ., ,$(TCVERSION)))/*.patch))
-ifneq ($(ARCH),)
-_PATCH_GCC = $(addprefix gcc,$(firstword $(subst ., ,$(TC_GCC))))
-PATCHES += $(sort $(wildcard patches/$(ARCH)-$(TCVERSION)/*.patch \
-	                     patches/$(ARCH)/*.patch))
-PATCHES += $(if $(_PATCH_GCC),$(sort $(wildcard patches/$(ARCH)-$(_PATCH_GCC)/*.patch)))
-PATCHES += $(sort $(foreach group,ARM_ARCHS ARMv5_ARCHS ARMv7_ARCHS ARMv7L_ARCHS ARMv8_ARCHS PPC_ARCHS i686_ARCHS x64_ARCHS, \
-	   $(if $(filter $(ARCH),$($(group))), \
-	   $(wildcard patches/$(call lower,$(firstword $(subst _, ,$(group))))/*.patch \
-	              patches/$(call lower,$(firstword $(subst _, ,$(group))))-$(TCVERSION)/*.patch \
-	              $(if $(_PATCH_GCC),patches/$(call lower,$(firstword $(subst _, ,$(group))))-$(_PATCH_GCC)/*.patch)))))
-endif
+include $(BASEDIR)/mk/spksrc.common/patch-files.mk
+
+# find patches into the directory order documented in patch-files.mk
+PATCHES += $(call patch_files,patches)
 PATCHES := $(call dedup_files,$(call uniq,$(realpath $(PATCHES))))
 
 PATCH_COOKIE = $(WORK_DIR)/.$(COOKIE_PREFIX)patch_done
