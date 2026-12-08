@@ -59,13 +59,15 @@ build_python_wheel_target: prepare_crossenv
 	   echo "ERROR: crossenv not found!" ; \
 	   exit 2 ; \
 	fi ; \
-	$(MSG) _PYTHON_HOST_PLATFORM=$(TC_TARGET) $$(which cross-python) -m build $(BUILD_ARGS) \
+	$(MSG) $(if $(filter [$(WHEEL_META_NAME)],$(WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION)),SETUPTOOLS_SCM_PRETEND_VERSION=$(PKG_VERS)) _PYTHON_HOST_PLATFORM=$(TC_TARGET) $$(which cross-python) -m build $(BUILD_ARGS) \
 	          --no-isolation \
 	          --wheel $(WHEELS_BUILD_ARGS) \
+	          $(call wheel_config_build_args_quoted,$(WHEEL_META_NAME)) \
 	          --outdir $(WHEELHOUSE) ; \
-	$(RUN) _PYTHON_HOST_PLATFORM=$(TC_TARGET) $$(which cross-python) -m build $(BUILD_ARGS) \
+	$(RUN) $(if $(filter [$(WHEEL_META_NAME)],$(WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION)),SETUPTOOLS_SCM_PRETEND_VERSION=$(PKG_VERS)) _PYTHON_HOST_PLATFORM=$(TC_TARGET) $$(which cross-python) -m build $(BUILD_ARGS) \
 	          --no-isolation \
 	          --wheel $(WHEELS_BUILD_ARGS) \
+	          $(call wheel_config_build_args_quoted,$(WHEEL_META_NAME)) \
 	          --outdir $(WHEELHOUSE) ; \
 	} > >(tee --append $(WHEEL_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
 

@@ -1,0 +1,1 @@
+WHEELS_MESON += [scipy]
