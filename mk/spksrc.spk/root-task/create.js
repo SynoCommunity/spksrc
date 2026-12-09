@@ -1,5 +1,5 @@
 {
-  // deactivate_v2 of the root boot-up task step (install and upgrade wizards).
+  // spksrc:root-scheduled-task -- deactivate_v2 of the step (install and upgrade wizards).
   // The task and the step title are filled in by spksrc.spk/root-task/steps.jq.
   var step = arguments[0], wizard = arguments[1], action = arguments[2];
   var owner = step.owner || wizard;
@@ -66,7 +66,7 @@
             request('SYNO.Core.EventScheduler', 'run', 1, { task_name: task.task_name }, function () {
               idle();
               step.rootTaskDone = true;
-              show("The boot-up task \"" + task.task_name + "\" is in place and was started. Press Next to continue.");
+              show("The scheduled task \"" + task.task_name + "\" is in place and was started. Press Next to continue.");
             });
           });
         };

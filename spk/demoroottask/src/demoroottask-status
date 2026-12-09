@@ -1,0 +1,8 @@
+#!/bin/sh
+# What the root scheduled task of demoroottask has done so far.
+LOG=/var/packages/demoroottask/var/root-task.log
+if [ -s "$LOG" ]; then
+    cat "$LOG"
+else
+    echo "The root scheduled task has not run yet: check the \"demoroottask\" task in Control Panel > Task Scheduler."
+fi

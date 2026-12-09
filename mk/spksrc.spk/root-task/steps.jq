@@ -1,4 +1,4 @@
-# The wizard steps of a root boot-up task, as {create, delete}: spksrc.spk/root-task.mk
+# The wizard steps of a root scheduled task, as {create, delete}: spksrc.spk/root-task.mk
 # merges create into the install and upgrade wizards, delete into the uninstall one.
 # Inputs: $script (the task text), $create_js, $current_js, $delete_js, and $name,
 # $title, $display, $desc, $manual (the run command of the manual setup).
@@ -7,18 +7,18 @@ def fill($k; $v): gsub("@" + $k + "@"; $v);
 
 { task_name: $name, owner: {"0": "root"}, event: "bootup", enable: true,
   depend_on_task: "", notify_enable: false, notify_mail: "", notify_if_error: false,
-  description: ($display + " root boot-up task"), operation_type: "script",
+  description: ($display + " root scheduled task"), operation_type: "script",
   operation: $script } as $task
 | {
     create: {
       step_title: $title,
       items: [
         { desc: ("DSM 7 does not let a package run anything as root. " + ($display | html)
-                 + " needs a boot-up task run by root" + (if $desc == "" then "" else ": " + ($desc | html) end)
+                 + " needs a scheduled task run by root at boot-up" + (if $desc == "" then "" else ": " + ($desc | html) end)
                  + ". The task holds its own script, so root never runs a file the package can change."
                  + " DSM asks for your password to create a task that runs as root.") },
         { type: "multiselect",
-          subitems: [ { key: "root_task_create", desc: ("Create or update the boot-up task \"" + ($name | html) + "\" now (recommended)"),
+          subitems: [ { key: "root_task_create", desc: ("Create or update the scheduled task \"" + ($name | html) + "\" now (recommended)"),
                         defaultValue: true } ] },
         { type: "password",
           subitems: [ { key: "root_task_password", desc: "Your DSM password", defaultValue: "",
@@ -32,7 +32,7 @@ def fill($k; $v): gsub("@" + $k + "@"; $v);
     },
     delete: {
       step_title: $title,
-      items: [ { desc: ("The boot-up task \"" + ($name | html) + "\", run by root for " + ($display | html) + ", is deleted together with the package.") } ],
+      items: [ { desc: ("The scheduled task \"" + ($name | html) + "\", run by root for " + ($display | html) + ", is deleted together with the package.") } ],
       deactivate_v2: ($delete_js | fill("TASK_NAME"; $name | tojson))
     }
   }

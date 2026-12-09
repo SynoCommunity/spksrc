@@ -365,9 +365,9 @@ These variables apply to `spk/` package Makefiles.
 | `SERVICE_WIZARD_SHARENAME` | Wizard share variable for shared folder |
 | `FWPORTS` | Path to firewall port configuration file |
 | `SPK_COMMANDS` | List of `bin/command` paths for `/usr/local/bin` symlinks |
-| `ROOT_BOOT_TASK` | DSM 7: script of a boot-up task run by root, created and deleted by the wizards ([Root Boot-up Task](wizards.md#root-boot-up-task-dsm-7)) |
-| `ROOT_BOOT_TASK_NAME` | Its name in Task Scheduler (default: `SPK_NAME`) |
-| `ROOT_BOOT_TASK_DESC` | What it does, shown in the wizard |
+| `ROOT_SCHEDULED_TASK` | DSM 7: script of a scheduled task run by root at boot-up, created and deleted by the wizards ([Root Scheduled Task](wizards.md#root-scheduled-task-dsm-7)) |
+| `ROOT_SCHEDULED_TASK_NAME` | Its name in Task Scheduler (default: `SPK_NAME`) |
+| `ROOT_SCHEDULED_TASK_DESC` | What it does, shown in the wizard |
 
 ```makefile
 STARTABLE = yes

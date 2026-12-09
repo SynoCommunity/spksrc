@@ -258,16 +258,16 @@ SHARE_NAME_INVALID: "Nom de dossier invalide."
 5. **Translate** - Provide at least English strings
 6. **Test thoroughly** - Test on actual DSM installations
 
-## Root Boot-up Task (DSM 7)
+## Root Scheduled Task (DSM 7)
 
 DSM 7 runs no package code as root. A package that needs root for one thing (load a
 kernel module, grant a capability, start a daemon that must be root) can ask the
-administrator for a **boot-up task run by root**, which Task Scheduler runs at every boot.
-With `ROOT_BOOT_TASK`, the framework adds the wizard steps that manage it:
+administrator for a **scheduled task run by root**, which Task Scheduler runs at every boot.
+With `ROOT_SCHEDULED_TASK`, the framework adds the wizard steps that manage it:
 
 ```makefile
-ROOT_BOOT_TASK = src/mypackage-boot.sh
-ROOT_BOOT_TASK_DESC = it loads the tun module and grants the network capability
+ROOT_SCHEDULED_TASK = src/mypackage-boot.sh
+ROOT_SCHEDULED_TASK_DESC = it loads the tun module and grants the network capability
 ```
 
 - **Install and upgrade:** a step, last in the wizard, offers to create the task (or to
@@ -278,7 +278,7 @@ ROOT_BOOT_TASK_DESC = it loads the tun module and grants the network capability
   wizard goes on, so it never reaches the package scripts.
 - **Uninstall:** a step deletes the task.
 - **Manual setup:** the step also explains how to create the task by hand. The script ships
-  as `scripts/root_boot_task`, owned by root on the NAS, and the run command checks its
+  as `scripts/root_scheduled_task`, owned by root on the NAS, and the run command checks its
   sha256 before running it.
 
 The script's text **is** the task command: root never runs a file the package can change.
@@ -296,8 +296,11 @@ Write it with that in mind:
 
 The step is added to the wizards the package ships, generates or does not have, in every
 language file, in English. A wizard written by a script (`install_uifile.sh`) cannot take
-it. `ROOT_BOOT_TASK_NAME` names the task (default: the package name). Below DSM 7, where a
-package already runs as root, `ROOT_BOOT_TASK` is ignored.
+it. `ROOT_SCHEDULED_TASK_NAME` names the task (default: the package name). Below DSM 7, where a
+package already runs as root, `ROOT_SCHEDULED_TASK` is ignored.
+
+`spk/demoroottask` is a working example: its task appends a line to the package log at each
+boot, as the package user, and shows a DSM notification.
 
 ## Example: Share Name Wizard
 

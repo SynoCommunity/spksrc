@@ -1,5 +1,5 @@
 {
-  // activate_v2 of the root boot-up task step (install and upgrade wizards): when
+  // activate_v2 of the root scheduled task step (install and upgrade wizards): when
   // the task is already in place with this very text, the box starts unticked.
   var step = arguments[0], wizard = arguments[1];
   try {

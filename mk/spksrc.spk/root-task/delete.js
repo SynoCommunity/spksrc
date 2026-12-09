@@ -1,5 +1,5 @@
 {
-  // deactivate_v2 of the root boot-up task step (uninstall wizard): deletes the task.
+  // spksrc:root-scheduled-task -- deactivate_v2 of the step (uninstall wizard): deletes the task.
   var step = arguments[0], wizard = arguments[1], action = arguments[2];
   if (action !== 'next' || step.rootTaskDone) { return true; }
   step.rootTaskDone = true;
