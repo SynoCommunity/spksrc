@@ -276,7 +276,7 @@ SCHEDULED_TASK_DESC     = It loads the tun module and starts the daemon, then st
 | `SCHEDULED_TASK_SHUTDOWN` | The shutdown task: its script, then its arguments |
 | `SCHEDULED_TASK_USER` | Who runs them: `root` (default), or a regular DSM user. Not the package user: DSM gives no task to a system account such as `sc-<package>`, and the build stops on one |
 | `SCHEDULED_TASK_NAME` | Their names' prefix: `<name>-bootup`, `<name>-shutdown` (default: the package name) |
-| `SCHEDULED_TASK_DESC` | What they do, shown in the wizard |
+| `SCHEDULED_TASK_DESC` | What they do, shown in the wizard; `SCHEDULED_TASK_DESC_<LANG>` in another language |
 
 Either task may be set alone. A task's command is its script's text, after a
 `set -- <arguments>` line: the script reads `$1` as an init.d script does, and no file the
@@ -314,9 +314,14 @@ Write the script with these rules in mind:
   package: a root task that must follow the package keeps running and watches it
   (`synopkg status <package>`).
 
-The step is added to the wizards the package ships, generates or does not have, in every
-language file, in English. A wizard written by a script (`install_uifile.sh`) cannot take
-it. The tasks are ignored below DSM 7: there a package already runs as root, and can do the
+The step is added to the wizards the package ships, generates or does not have. Each wizard
+file takes it in its own language (`install_uifile_fre` in French), from the texts in
+`mk/spksrc.spk/scheduled-task/texts/<lang>.json`, English when there are none for it;
+`SCHEDULED_TASK_DESC_<LANG>` gives the package's description in that language
+(`SCHEDULED_TASK_DESC_FRE`). Only the languages the package already has are written, so a
+French file never holds the tasks' steps without the package's own; a package with no
+wizard of a kind gets every language there are texts for. A wizard written by a script
+(`install_uifile.sh`) cannot take it. The tasks are ignored below DSM 7: there a package already runs as root, and can do the
 same work from its own scripts (in `service_prestart`, for instance).
 
 `spk/demoscheduledtask` is a working example: one script, run by root with `start` at

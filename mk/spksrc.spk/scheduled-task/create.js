@@ -9,6 +9,9 @@
   var owner = step.owner || wizard;
   var title = "@TITLE@";
   var asRoot = @AS_ROOT@;
+  // The messages, in the language of this wizard file (texts/<lang>.json).
+  var T = @TEXTS@;
+  var withCode = function (text, e) { return text.replace("{code}", e ? " [" + e.code + (e.errors ? " " + JSON.stringify(e.errors) : "") + "]" : ""); };
   var show = function (text) {
     try { if (owner.getMsgBox) { owner.getMsgBox().alert(title, text); return; } } catch (ignore) {}
     window.alert(text);
@@ -33,8 +36,8 @@
   // Moves on as the Next button would, once this step lets it (taskDone).
   var goOn = function (target) {
     if (target && owner.goNext) {
-      setTimeout(function () { try { owner.goNext(target); } catch (e) { show("Press Next to continue."); } }, 0);
-    } else { show("Press Next to continue."); }
+      setTimeout(function () { try { owner.goNext(target); } catch (e) { show(T.press_next); } }, 0);
+    } else { show(T.press_next); }
   };
   try {
     if (action !== 'next' || step.taskDone) { return true; }
@@ -47,7 +50,7 @@
     var pw = '';
     if (asRoot) {
       pw = pwField ? pwField.getValue() : '';
-      if (!pw) { show("Enter your password, or untick the box to set the tasks up by hand."); return false; }
+      if (!pw) { show(T.enter_password); return false; }
       pwField.setValue('');
     }
     // DSM refused the tasks: say why, then show the manual setup page.
@@ -57,8 +60,7 @@
       var e = errOf(r);
       var target = route(false);
       step.taskDone = true;
-      show("DSM did not create the scheduled tasks" + (e ? ' [' + e.code + (e.errors ? ' ' + JSON.stringify(e.errors) : '') + ']' : '')
-           + ". The next page shows how to set them up by hand.");
+      show(withCode(T.not_created, e));
       goOn(target);
     };
     var request = function (api, method, version, params, cb) {
@@ -127,7 +129,7 @@
         if (!ok) {
           pw = ''; idle();
           var e = errOf(res);
-          show("DSM did not accept the password" + (e ? ' [' + e.code + ']' : '') + ". Type it again, or untick the box to set the tasks up by hand.");
+          show(withCode(T.wrong_password, e));
           return;
         }
         var token = res && res.SynoConfirmPWToken ? res.SynoConfirmPWToken : null;
@@ -146,7 +148,7 @@
     idle();
     var fallback = route(false);
     step.taskDone = true;
-    show("DSM did not create the scheduled tasks (" + e + "). The next page shows how to set them up by hand.");
+    show(withCode(T.not_created, { code: String(e) }));
     goOn(fallback);
     return false;
   }

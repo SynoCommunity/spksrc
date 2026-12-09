@@ -25,6 +25,7 @@ STARTABLE = no
 SCHEDULED_TASK_BOOTUP = src/demoscheduledtask.sh start
 SCHEDULED_TASK_SHUTDOWN = src/demoscheduledtask.sh stop
 SCHEDULED_TASK_DESC = Each appends a line saying what ran and as whom to the package log, and shows a DSM notification
+SCHEDULED_TASK_DESC_FRE = Chacune ajoute au journal du paquet une ligne qui dit ce qui a tourné et sous quel compte, et affiche une notification DSM
 
 SPK_COMMANDS = bin/demoscheduledtask-status
 
