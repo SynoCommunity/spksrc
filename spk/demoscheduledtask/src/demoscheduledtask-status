@@ -1,0 +1,8 @@
+#!/bin/sh
+# What the scheduled task of demoscheduledtask has done so far, and as whom.
+LOG=/var/packages/demoscheduledtask/var/scheduled-task.log
+if [ -s "$LOG" ]; then
+    cat "$LOG"
+else
+    echo "The scheduled task has not run yet: check the \"demoscheduledtask\" task in Control Panel > Task Scheduler."
+fi
