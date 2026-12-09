@@ -163,7 +163,7 @@ endif
 # Generic service scripts
 include ../../mk/spksrc.service.mk
 
-# Task Scheduler task created by the DSM 7 wizards (SCHEDULED_TASK)
+# Task Scheduler tasks created by the DSM 7 wizards (SCHEDULED_TASK_BOOTUP, _SHUTDOWN)
 include ../../mk/spksrc.spk/scheduled-task.mk
 
 icon: strip

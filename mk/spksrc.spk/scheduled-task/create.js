@@ -1,6 +1,6 @@
 {
   // spksrc:scheduled-task -- deactivate_v2 of the step (install and upgrade wizards).
-  // The task, whether it runs as root, and the step title come from steps.jq.
+  // The tasks, whether they run as root, and the step title come from steps.jq.
   var step = arguments[0], wizard = arguments[1], action = arguments[2];
   var owner = step.owner || wizard;
   var title = "@TITLE@";
@@ -43,57 +43,73 @@
       var e = errOf(r);
       show(text + (e ? ' [' + e.code + (e.errors ? ' ' + JSON.stringify(e.errors) : '') + ']' : ''));
     };
-    var task = @TASK@;
+    var tasks = @TASKS@;
     try { if (owner.setStatusBusy) { owner.setStatusBusy(); } } catch (ignore) {}
-    var save = function (ok, res) {
+    // Once every task is saved: check they are all listed, then run the boot-up one.
+    var finish = function () {
       pw = '';
-      if (!ok) { fail("DSM did not accept the password.", res); return; }
-      if (res && res.SynoConfirmPWToken) { task.SynoConfirmPWToken = res.SynoConfirmPWToken; }
-      // get answers success with no data for a task that does not exist: "exists"
-      // means get returned it, and the result is checked with list at the end.
-      request('SYNO.Core.EventScheduler', 'get', 1, { task_name: task.task_name }, function (okGet, found) {
-        var exists = !!(okGet && found && found.task_name === task.task_name);
-        if (exists) { task.old_task_name = task.task_name; }
-        var method = exists ? 'set' : 'create';
-        var created = function (ok2, res2) {
-          if (!ok2) { fail(manual, res2); return; }
-          request('SYNO.Core.EventScheduler', 'list', 1, {}, function (okList, tasks) {
-            var present = false;
-            if (okList && tasks && tasks.length) {
-              for (var i = 0; i < tasks.length; i++) { if (tasks[i].task_name === task.task_name) { present = true; } }
-            }
-            if (!present) { fail(manual, res2); return; }
-            request('SYNO.Core.EventScheduler', 'run', 1, { task_name: task.task_name }, function () {
-              idle();
-              step.taskDone = true;
-              show("The scheduled task \"" + task.task_name + "\" is in place and was started. Press Next to continue.");
-            });
-          });
+      request('SYNO.Core.EventScheduler', 'list', 1, {}, function (okList, listed) {
+        var names = {};
+        if (okList && listed && listed.length) { for (var i = 0; i < listed.length; i++) { names[listed[i].task_name] = true; } }
+        var boot = null, all = [];
+        for (var j = 0; j < tasks.length; j++) {
+          if (!names[tasks[j].task_name]) { fail(manual); return; }
+          if (tasks[j].event === 'bootup') { boot = tasks[j].task_name; }
+          all.push('"' + tasks[j].task_name + '"');
+        }
+        var done = function () {
+          idle();
+          step.taskDone = true;
+          show("The scheduled tasks " + all.join(" and ") + " are in place" + (boot ? ", and \"" + boot + "\" was started" : "") + ". Press Next to continue.");
         };
-        var plain = function () {
-          var t = {};
-          for (var k in task) { if (k !== 'SynoConfirmPWToken') { t[k] = task[k]; } }
-          request('SYNO.Core.EventScheduler', method, 1, t, created);
-        };
-        // A root task on DSM 7.2 goes through EventScheduler.Root with the password
-        // token; any other task, and a root one on DSM 7.0/7.1 (no token, no .Root),
-        // through EventScheduler. A missing .Root (102, 103, 104) falls back too.
-        if (!task.SynoConfirmPWToken) { plain(); return; }
-        request('SYNO.Core.EventScheduler.Root', method, 1, task, function (ok2, res2) {
-          var code = codeOf(res2);
-          if (!ok2 && (code === 102 || code === 103 || code === 104)) { plain(); return; }
-          created(ok2, res2);
-        });
+        if (boot) { request('SYNO.Core.EventScheduler', 'run', 1, { task_name: boot }, done); } else { done(); }
       });
     };
-    if (!asRoot) { save(true, null); return false; }
-    // DSM 7.2 answers PasswordConfirm version 2 with the token; DSM 7.0/7.1 only
-    // have version 1, which proves the password and gives none.
-    var confirm = function (version, cb) { request('SYNO.Core.User.PasswordConfirm', 'auth', version, { password: pw }, cb); };
-    confirm(2, function (ok, res) {
-      if (!ok && codeOf(res) === 104) { confirm(1, save); return; }
-      save(ok, res);
-    });
+    // Saves tasks[n], then the next. A root task on DSM 7.2 goes through
+    // EventScheduler.Root with a password token, asked for each task; any other task,
+    // and a root one on DSM 7.0/7.1 (no token, no .Root), through EventScheduler.
+    var save = function (n) {
+      if (n === tasks.length) { finish(); return; }
+      var task = tasks[n];
+      var store = function (token) {
+        // get answers success with no data for a task that does not exist: "exists"
+        // means get returned it, and the result is checked with list at the end.
+        request('SYNO.Core.EventScheduler', 'get', 1, { task_name: task.task_name }, function (okGet, found) {
+          var exists = !!(okGet && found && found.task_name === task.task_name);
+          if (exists) { task.old_task_name = task.task_name; }
+          var method = exists ? 'set' : 'create';
+          var saved = function (ok2, res2) { if (!ok2) { pw = ''; fail(manual, res2); return; } save(n + 1); };
+          var plain = function () { request('SYNO.Core.EventScheduler', method, 1, task, saved); };
+          if (!token) { plain(); return; }
+          var withToken = {};
+          for (var k in task) { withToken[k] = task[k]; }
+          withToken.SynoConfirmPWToken = token;
+          // A missing .Root (102: no such API, 103/104: method or version) falls back.
+          request('SYNO.Core.EventScheduler.Root', method, 1, withToken, function (ok2, res2) {
+            var code = codeOf(res2);
+            if (!ok2 && (code === 102 || code === 103 || code === 104)) { plain(); return; }
+            saved(ok2, res2);
+          });
+        });
+      };
+      // Without a token (DSM 7.0/7.1), the password was proved once: nothing to ask again.
+      if (!asRoot || confirmedOnce === 'no-token') { store(null); return; }
+      // DSM 7.2 answers PasswordConfirm version 2 with the token, asked for each root
+      // task as it may serve once; DSM 7.0/7.1 only have version 1, which proves the
+      // password and gives none.
+      var confirmed = function (ok, res) {
+        if (!ok) { pw = ''; fail("DSM did not accept the password.", res); return; }
+        var token = res && res.SynoConfirmPWToken ? res.SynoConfirmPWToken : null;
+        confirmedOnce = token ? 'token' : 'no-token';
+        store(token);
+      };
+      request('SYNO.Core.User.PasswordConfirm', 'auth', 2, { password: pw }, function (ok, res) {
+        if (!ok && codeOf(res) === 104) { request('SYNO.Core.User.PasswordConfirm', 'auth', 1, { password: pw }, confirmed); return; }
+        confirmed(ok, res);
+      });
+    };
+    var confirmedOnce = '';
+    save(0);
     return false;
   } catch (e) {
     idle();

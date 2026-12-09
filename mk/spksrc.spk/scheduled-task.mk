@@ -1,58 +1,67 @@
 ###############################################################################
 # spksrc.spk/scheduled-task.mk
 #
-# A Task Scheduler task for a DSM 7 package, created by its wizards: the install and
-# upgrade wizards create or update the task and run it at once, the uninstall wizard
-# deletes it. Mostly run by root, which DSM 7 allows no package code to be: the
-# administrator then confirms with their password.
+# Task Scheduler tasks for a DSM 7 package, created by its wizards, at boot-up and at
+# shutdown, like an init.d script: the install and upgrade wizards create or update them
+# and run the boot-up one at once, the uninstall wizard runs the shutdown one and deletes
+# them. Mostly run by root, which DSM 7 allows no package code to be: the administrator
+# then confirms with their password.
 #
 # Variables:
-#  SCHEDULED_TASK        the task's script, e.g. src/myapp-task.sh. Its text IS the task
-#                        command: no file the package can change is run.
-#  SCHEDULED_TASK_USER   who runs it: root (default), or a regular DSM user. Not the package
-#                        user: DSM gives no task to a system account (sc-*).
-#  SCHEDULED_TASK_EVENT  bootup (default) or shutdown
-#  SCHEDULED_TASK_NAME   its name in Task Scheduler (default: SPK_NAME)
-#  SCHEDULED_TASK_DESC   what it does, shown in the wizard
+#  SCHEDULED_TASK_BOOTUP    the boot-up task: its script, then its arguments, e.g.
+#                           src/myapp.sh --start
+#  SCHEDULED_TASK_SHUTDOWN  the shutdown task, e.g. src/myapp.sh --stop
+#  SCHEDULED_TASK_USER      who runs them: root (default), or a regular DSM user. Not the
+#                           package user: DSM gives no task to a system account (sc-*).
+#  SCHEDULED_TASK_NAME      their names' prefix: <name>-bootup, <name>-shutdown
+#                           (default: SPK_NAME)
+#  SCHEDULED_TASK_DESC      what they do, shown in the wizard
 #  spk/demoscheduledtask is a working example.
 #
-# The script runs at every boot (or shutdown) and once from the install wizard, before
-# the package is installed: it must wait for the package, or do nothing until it is
-# there. One that runs on detaches itself (setsid ... &), or Task Scheduler waits for it.
-# DSM refuses a "%" in a task command: build one with $(printf '\045').
+# A task's command is its script's text, after a "set -- <arguments>" line: no file the
+# package can change is run. The boot-up task also runs from the install wizard, before
+# the package is installed: it must wait for the package, or do nothing until it is there.
+# One that runs on detaches itself (setsid ... &), or Task Scheduler waits for it. DSM
+# refuses a "%" in a task command: build one with $(printf '\045').
 #
-# The script also ships as scripts/scheduled_task (root-owned on the NAS), for the
-# manual setup the wizard describes, which checks its sha256 before running it.
+# Each script also ships as scripts/scheduled_task_<event> (root-owned on the NAS), for
+# the manual setup the wizard describes, which checks its sha256 before running it.
 # Ignored below DSM 7.
 ###############################################################################
 
-ifneq ($(strip $(SCHEDULED_TASK)),)
+SCHEDULED_TASK_EVENTS = $(if $(strip $(SCHEDULED_TASK_BOOTUP)),bootup) $(if $(strip $(SCHEDULED_TASK_SHUTDOWN)),shutdown)
+
+ifneq ($(strip $(SCHEDULED_TASK_EVENTS)),)
 ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
 
 SCHEDULED_TASK_USER  ?= root
-SCHEDULED_TASK_EVENT ?= bootup
 SCHEDULED_TASK_NAME  ?= $(SPK_NAME)
 SCHEDULED_TASK_DESC  ?=
 SCHEDULED_TASK_DIR    = $(MKDIR)/spksrc.spk/scheduled-task
-SCHEDULED_TASK_FILE   = /var/packages/$(SPK_NAME)/scripts/scheduled_task
+# Per event: the script (first word) and its arguments (the others)
+scheduled_task_var    = SCHEDULED_TASK_$(if $(filter bootup,$(1)),BOOTUP,SHUTDOWN)
+scheduled_task_spec   = $($(call scheduled_task_var,$(1)))
+scheduled_task_script = $(firstword $(call scheduled_task_spec,$(1)))
+scheduled_task_args   = $(wordlist 2,99,$(call scheduled_task_spec,$(1)))
 
 ifneq ($(filter sc-%,$(SCHEDULED_TASK_USER)),)
 $(error SCHEDULED_TASK_USER '$(SCHEDULED_TASK_USER)' is a system account, which DSM gives no task: use root or a regular DSM user)
 endif
-ifeq ($(filter bootup shutdown,$(SCHEDULED_TASK_EVENT)),)
-$(error SCHEDULED_TASK_EVENT is bootup or shutdown, not '$(SCHEDULED_TASK_EVENT)')
-endif
 
-DSM_SCRIPT_FILES += scheduled_task
-$(DSM_SCRIPTS_DIR)/scheduled_task: $(CURDIR)/$(SCHEDULED_TASK)
-	@if grep -q '%' $<; then \
-	   printf '%s\n' "ERROR: $(SCHEDULED_TASK) has a \"%\", which DSM refuses in a task command: use \$$(printf '\\045')" ; \
+# One rule per event, its script as prerequisite: an edited script ships again.
+DSM_SCRIPT_FILES += $(addprefix scheduled_task_,$(SCHEDULED_TASK_EVENTS))
+define scheduled_task_rule
+$(DSM_SCRIPTS_DIR)/scheduled_task_$(1): $(CURDIR)/$(call scheduled_task_script,$(1))
+	@if grep -q '%' $$< || echo '$(call scheduled_task_args,$(1))' | grep -q '%' ; then \
+	   printf '%s\n' "ERROR: $(call scheduled_task_var,$(1)) has a \"%\", which DSM refuses in a task command: use \$$$$(printf '\\045')" ; \
 	   exit 1 ; \
 	 fi
-	$(create_target_dir)
-	@$(MSG) "Creating $@"
-	@cp $< $@
-	@chmod 644 $@
+	$$(create_target_dir)
+	@$$(MSG) "Creating $$@"
+	@cp $$< $$@
+	@chmod 644 $$@
+endef
+$(foreach e,$(SCHEDULED_TASK_EVENTS),$(eval $(call scheduled_task_rule,$(e))))
 
 # Merged into the wizards DSM_WIZARDS_DIR holds by then, whether the package ships
 # them, generates them or has none: the create step goes last in install_uifile and
@@ -60,22 +69,27 @@ $(DSM_SCRIPTS_DIR)/scheduled_task: $(CURDIR)/$(SCHEDULED_TASK)
 # one a previous run added (its functions carry spksrc:scheduled-task). A wizard
 # written by a script (*_uifile.sh) cannot take it.
 define scheduled_task_wizards
-@$(MSG) "Add the scheduled task \"$(SCHEDULED_TASK_NAME)\" ($(SCHEDULED_TASK_USER), $(SCHEDULED_TASK_EVENT)) to the DSM wizards"
+@$(MSG) "Add the scheduled tasks $(foreach e,$(SCHEDULED_TASK_EVENTS),$(SCHEDULED_TASK_NAME)-$(e)) ($(SCHEDULED_TASK_USER)) to the DSM wizards"
 @mkdir -p $(DSM_WIZARDS_DIR)
 @for f in install_uifile.sh upgrade_uifile.sh uninstall_uifile.sh ; do \
    if [ -f "$(DSM_WIZARDS_DIR)/$$f" ] ; then \
-      echo "ERROR: SCHEDULED_TASK cannot be added to $$f, a wizard written by a script" ; exit 1 ; \
+      echo "ERROR: scheduled tasks cannot be added to $$f, a wizard written by a script" ; exit 1 ; \
    fi ; \
 done
-@sha=$$(sha256sum $(CURDIR)/$(SCHEDULED_TASK) | cut -d' ' -f1) ; \
-jq -n --rawfile script $(CURDIR)/$(SCHEDULED_TASK) \
+@$(foreach e,$(SCHEDULED_TASK_EVENTS),\
+   jq -n --arg event $(e) --arg name "$(SCHEDULED_TASK_NAME)-$(e)" \
+         --rawfile script $(CURDIR)/$(call scheduled_task_script,$(e)) \
+         --arg file /var/packages/$(SPK_NAME)/scripts/scheduled_task_$(e) \
+         --arg sha "$$(sha256sum $(CURDIR)/$(call scheduled_task_script,$(e)) | cut -d' ' -f1)" \
+         '{ event: $$event, name: $$name, script: $$script, file: $$file, sha: $$sha, args: $$ARGS.positional }' \
+         --args $(call scheduled_task_args,$(e)) > $(WORK_DIR)/scheduled-task-$(e).json || exit 1 ;) true
+@cat $(foreach e,$(SCHEDULED_TASK_EVENTS),$(WORK_DIR)/scheduled-task-$(e).json) > $(WORK_DIR)/scheduled-tasks.json
+@jq -n --slurpfile tasks $(WORK_DIR)/scheduled-tasks.json \
       --rawfile create_js $(SCHEDULED_TASK_DIR)/create.js \
       --rawfile current_js $(SCHEDULED_TASK_DIR)/current.js \
       --rawfile delete_js $(SCHEDULED_TASK_DIR)/delete.js \
-      --arg name "$(SCHEDULED_TASK_NAME)" --arg user "$(SCHEDULED_TASK_USER)" \
-      --arg event "$(SCHEDULED_TASK_EVENT)" --arg title "Scheduled task" \
+      --arg user "$(SCHEDULED_TASK_USER)" --arg title "Scheduled tasks" \
       --arg display "$(DISPLAY_NAME)" --arg desc "$(SCHEDULED_TASK_DESC)" \
-      --arg manual "echo \"$${sha}  $(SCHEDULED_TASK_FILE)\" | sha256sum -c --status && /bin/sh $(SCHEDULED_TASK_FILE)" \
       -f $(SCHEDULED_TASK_DIR)/steps.jq > $(WORK_DIR)/scheduled-task-steps.json
 @for kind in install upgrade uninstall ; do \
    step=create ; [ "$$kind" = uninstall ] && step=delete ; \
