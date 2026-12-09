@@ -30,8 +30,11 @@ def fill($k; $v): gsub("@" + $k + "@"; $v);
                         validator: { allowBlank: true } } ] }
       ] else [] end) + [
         { desc: ("<b>Manual setup, only if you untick the box</b><br>Once the package is installed: Control Panel &gt; Task Scheduler &gt; Create &gt; Triggered Task &gt; User-defined script."
-                 + " General: task " + ($name | html) + ", user " + ($user | html) + ", event " + $When + ". Task Settings &gt; Run command: <code>" + ($manual | html)
-                 + "</code><br>Save, select the task, and Run.") }
+                 + " General: task " + ($name | html) + ", user " + ($user | html) + ", event " + $When
+                 + ". Task Settings &gt; Run command: the command below (click it, select all, copy). Save, select the task, and Run.") },
+        # A text field, so the command can be selected and copied; its value is not used.
+        { type: "textfield",
+          subitems: [ { key: "scheduled_task_command", desc: "Run command", defaultValue: $manual } ] }
       ]),
       activate_v2: ($current_js | fill("OPERATION"; $script | tojson) | fill("TASK_NAME"; $name | tojson)),
       deactivate_v2: ($create_js | fill("TASK"; $task | tojson) | fill("AS_ROOT"; $root | tojson) | fill("TITLE"; $title))
