@@ -64,10 +64,10 @@ endef
 $(foreach e,$(SCHEDULED_TASK_EVENTS),$(eval $(call scheduled_task_rule,$(e))))
 
 # Merged into the wizards DSM_WIZARDS_DIR holds by then, whether the package ships
-# them, generates them or has none: the create step goes last in install_uifile and
-# upgrade_uifile (each language too), the delete step in uninstall_uifile, replacing the
-# one a previous run added (its functions carry spksrc:scheduled-task). A wizard
-# written by a script (*_uifile.sh) cannot take it.
+# them, generates them or has none: the create step and the manual setup page go last in
+# install_uifile and upgrade_uifile (each language too), the delete step in
+# uninstall_uifile, replacing the steps a previous run added (their functions carry
+# spksrc:scheduled-task). A wizard written by a script (*_uifile.sh) cannot take it.
 define scheduled_task_wizards
 @$(MSG) "Add the scheduled tasks $(foreach e,$(SCHEDULED_TASK_EVENTS),$(SCHEDULED_TASK_NAME)-$(e)) ($(SCHEDULED_TASK_USER)) to the DSM wizards"
 @mkdir -p $(DSM_WIZARDS_DIR)
@@ -87,6 +87,7 @@ done
 @jq -n --slurpfile tasks $(WORK_DIR)/scheduled-tasks.json \
       --rawfile create_js $(SCHEDULED_TASK_DIR)/create.js \
       --rawfile current_js $(SCHEDULED_TASK_DIR)/current.js \
+      --rawfile manual_js $(SCHEDULED_TASK_DIR)/manual.js \
       --rawfile delete_js $(SCHEDULED_TASK_DIR)/delete.js \
       --arg user "$(SCHEDULED_TASK_USER)" --arg title "Scheduled tasks" \
       --arg display "$(DISPLAY_NAME)" --arg desc "$(SCHEDULED_TASK_DESC)" \
@@ -97,7 +98,7 @@ done
    for f in $(DSM_WIZARDS_DIR)/$${kind}_uifile $(DSM_WIZARDS_DIR)/$${kind}_uifile_??? ; do \
       [ -f "$$f" ] || continue ; \
       jq --slurpfile s $(WORK_DIR)/scheduled-task-steps.json --arg step "$$step" \
-         'map(select((.deactivate_v2 // "") | contains("spksrc:scheduled-task") | not)) + [ $$s[0][$$step] ]' "$$f" > "$$f.new" \
+         'map(select(((.activate_v2 // "") + (.deactivate_v2 // "")) | contains("spksrc:scheduled-task") | not)) + $$s[0][$$step]' "$$f" > "$$f.new" \
          && mv -f "$$f.new" "$$f" && chmod 0644 "$$f" || exit 1 ; \
    done ; \
 done

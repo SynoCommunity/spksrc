@@ -1,16 +1,27 @@
 {
   // spksrc:scheduled-task -- deactivate_v2 of the step (install and upgrade wizards).
   // The tasks, whether they run as root, and the step title come from steps.jq.
+  // Created: the wizard goes on by itself and the manual setup page is skipped. Not
+  // created (box unticked, or DSM refused): the manual setup page comes next. A wrong
+  // or missing password keeps this page, to type it again.
   var step = arguments[0], wizard = arguments[1], action = arguments[2];
   var owner = step.owner || wizard;
   var title = "@TITLE@";
   var asRoot = @AS_ROOT@;
+  // Shared with the manual setup page (manual.js), which reads it.
+  var state = owner.spksrcScheduledTasks = owner.spksrcScheduledTasks || {};
+  state.forward = (action === 'next');
   var show = function (text) {
     try { if (owner.getMsgBox) { owner.getMsgBox().alert(title, text); return; } } catch (ignore) {}
     window.alert(text);
   };
   var idle = function () { try { if (owner.clearStatusBusy) { owner.clearStatusBusy(); } } catch (ignore) {} };
-  var manual = "DSM did not create the task. Untick the box and follow the manual steps below.";
+  // Moves on as the Next button would, once this step lets it (taskDone).
+  var goOn = function () {
+    var target = owner.goNext ? owner : (wizard && wizard.goNext ? wizard : null);
+    if (target) { setTimeout(function () { try { target.goNext(); } catch (e) { show("Press Next to continue."); } }, 0); }
+    else { show("Press Next to continue."); }
+  };
   try {
     if (action !== 'next' || step.taskDone) { return true; }
     var form = step.getForm();
@@ -18,17 +29,28 @@
     var pwField = form.findField('scheduled_task_password');
     // The password never leaves this step: the field is emptied before the wizard
     // goes on, so it is not handed to the package scripts with the other answers.
-    if (!box || !box.getValue()) { if (pwField) { pwField.setValue(''); } step.taskDone = true; return true; }
+    if (!box || !box.getValue()) { if (pwField) { pwField.setValue(''); } state.created = false; step.taskDone = true; return true; }
     var pw = '';
     if (asRoot) {
       pw = pwField ? pwField.getValue() : '';
-      if (!pw) { show("Enter your password, or untick the box to set the task up by hand."); return false; }
+      if (!pw) { show("Enter your password, or untick the box to set the tasks up by hand."); return false; }
       pwField.setValue('');
     }
+    // DSM refused the tasks: say why, then show the manual setup page.
+    var notCreated = function (r) {
+      pw = '';
+      idle();
+      var e = errOf(r);
+      state.created = false;
+      step.taskDone = true;
+      show("DSM did not create the scheduled tasks" + (e ? ' [' + e.code + (e.errors ? ' ' + JSON.stringify(e.errors) : '') + ']' : '')
+           + ". The next page shows how to set them up by hand.");
+      goOn();
+    };
     var request = function (api, method, version, params, cb) {
       var call = { api: api, method: method, version: version, params: params, scope: step,
         callback: function (success, response) {
-          try { cb(success, response); } catch (e) { idle(); show(manual + ' (' + e + ')'); }
+          try { cb(success, response); } catch (e) { notCreated({ code: String(e) }); }
         } };
       if (owner.sendWebAPI) { owner.sendWebAPI(call); }
       else if (step.sendWebAPI) { step.sendWebAPI(call); }
@@ -38,30 +60,20 @@
     // DSM's WebAPI clients hand errors over either as { code } or as { error: { code } }.
     var errOf = function (r) { if (!r) { return null; } if (r.code) { return r; } return r.error && r.error.code ? r.error : null; };
     var codeOf = function (r) { var e = errOf(r); return e ? e.code : 0; };
-    var fail = function (text, r) {
-      idle();
-      var e = errOf(r);
-      show(text + (e ? ' [' + e.code + (e.errors ? ' ' + JSON.stringify(e.errors) : '') + ']' : ''));
-    };
     var tasks = @TASKS@;
     try { if (owner.setStatusBusy) { owner.setStatusBusy(); } } catch (ignore) {}
-    // Once every task is saved: check they are all listed, then run the boot-up one.
+    // Once every task is saved: check they are all listed, run the boot-up one, go on.
     var finish = function () {
       pw = '';
       request('SYNO.Core.EventScheduler', 'list', 1, {}, function (okList, listed) {
         var names = {};
         if (okList && listed && listed.length) { for (var i = 0; i < listed.length; i++) { names[listed[i].task_name] = true; } }
-        var boot = null, all = [];
+        var boot = null;
         for (var j = 0; j < tasks.length; j++) {
-          if (!names[tasks[j].task_name]) { fail(manual); return; }
+          if (!names[tasks[j].task_name]) { notCreated(null); return; }
           if (tasks[j].event === 'bootup') { boot = tasks[j].task_name; }
-          all.push('"' + tasks[j].task_name + '"');
         }
-        var done = function () {
-          idle();
-          step.taskDone = true;
-          show("The scheduled tasks " + all.join(" and ") + " are in place" + (boot ? ", and \"" + boot + "\" was started" : "") + ". Press Next to continue.");
-        };
+        var done = function () { idle(); state.created = true; step.taskDone = true; goOn(); };
         if (boot) { request('SYNO.Core.EventScheduler', 'run', 1, { task_name: boot }, done); } else { done(); }
       });
     };
@@ -78,7 +90,7 @@
           var exists = !!(okGet && found && found.task_name === task.task_name);
           if (exists) { task.old_task_name = task.task_name; }
           var method = exists ? 'set' : 'create';
-          var saved = function (ok2, res2) { if (!ok2) { pw = ''; fail(manual, res2); return; } save(n + 1); };
+          var saved = function (ok2, res2) { if (!ok2) { notCreated(res2); return; } save(n + 1); };
           var plain = function () { request('SYNO.Core.EventScheduler', method, 1, task, saved); };
           if (!token) { plain(); return; }
           var withToken = {};
@@ -96,9 +108,14 @@
       if (!asRoot || confirmedOnce === 'no-token') { store(null); return; }
       // DSM 7.2 answers PasswordConfirm version 2 with the token, asked for each root
       // task as it may serve once; DSM 7.0/7.1 only have version 1, which proves the
-      // password and gives none.
+      // password and gives none. A refused password keeps this page.
       var confirmed = function (ok, res) {
-        if (!ok) { pw = ''; fail("DSM did not accept the password.", res); return; }
+        if (!ok) {
+          pw = ''; idle();
+          var e = errOf(res);
+          show("DSM did not accept the password" + (e ? ' [' + e.code + ']' : '') + ". Type it again, or untick the box to set the tasks up by hand.");
+          return;
+        }
         var token = res && res.SynoConfirmPWToken ? res.SynoConfirmPWToken : null;
         confirmedOnce = token ? 'token' : 'no-token';
         store(token);
@@ -113,7 +130,10 @@
     return false;
   } catch (e) {
     idle();
-    show(manual + ' (' + e + ')');
+    state.created = false;
+    step.taskDone = true;
+    show("DSM did not create the scheduled tasks (" + e + "). The next page shows how to set them up by hand.");
+    goOn();
     return false;
   }
 }

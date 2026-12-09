@@ -1,9 +1,11 @@
 {
   // spksrc:scheduled-task -- activate_v2 of the step (install and upgrade wizards):
   // when every task is already in place with this very text, the box starts unticked.
+  // Back on this step without the tasks created, it takes a new try.
   var step = arguments[0], wizard = arguments[1];
   try {
     var owner = step.owner || wizard;
+    if (!(owner.spksrcScheduledTasks || {}).created) { step.taskDone = false; }
     var tasks = @TASKS@;
     var current = 0;
     var check = function (t) {

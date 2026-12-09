@@ -283,9 +283,9 @@ Either task may be set alone. A task's command is its script's text, after a
 package can change is run.
 
 - **Install and upgrade:** a step, last in the wizard, offers to create the tasks (or to
-  update them, when their text changed), then runs the boot-up task at once, never the
-  shutdown one. When every task is already there with the same text, the box starts
-  unticked.
+  update them, when their text changed), runs the boot-up task at once, never the shutdown
+  one, and goes on by itself. When every task is already there with the same text, the box
+  starts unticked. A wrong password keeps the step, to type it again.
 - **Run by root:** the administrator types their DSM password once, as DSM asks for any
   task that runs as root. DSM 7.2 creates the tasks through `SYNO.Core.EventScheduler.Root`
   with a password token (asked for each task, as one may serve once), DSM 7.0 and 7.1
@@ -295,9 +295,10 @@ package can change is run.
 - **Run by a regular user:** no password, the installing administrator's session creates
   them. A package cannot know the users of a NAS, so this is for a build of your own.
 - **Uninstall:** a step runs the shutdown task, if any, then deletes the tasks.
-- **Manual setup:** the step also explains how to create the tasks by hand, each command in
-  a text field that can be copied. Each script ships as `scripts/scheduled_task_<event>`,
-  owned by root on the NAS, and the command checks its sha256 before running it.
+- **Manual setup:** when the box is unticked or DSM refuses the tasks, the next page explains
+  how to create them by hand, each command in a text field that can be copied; it is skipped
+  once they are created. Each script ships as `scripts/scheduled_task_<event>`, owned by root
+  on the NAS, and the command checks its sha256 before running it.
 
 Write the script with these rules in mind:
 
