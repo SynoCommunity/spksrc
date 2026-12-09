@@ -284,8 +284,9 @@ package can change is run.
 
 - **Install and upgrade:** a step, last in the wizard, offers to create the tasks (or to
   update them, when their text changed), runs the boot-up task at once, never the shutdown
-  one, and goes on by itself. When every task is already there with the same text, the box
-  starts unticked. A wrong password keeps the step, to type it again.
+  one, and goes on by itself. When every task is already there, with the same text, owner
+  and enabled state, there is nothing to do: the password field is greyed out and Next goes
+  on. A wrong password keeps the step, to type it again.
 - **Run by root:** the administrator types their DSM password once, as DSM asks for any
   task that runs as root. DSM 7.2 creates the tasks through `SYNO.Core.EventScheduler.Root`
   with a password token (asked for each task, as one may serve once), DSM 7.0 and 7.1

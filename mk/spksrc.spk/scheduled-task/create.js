@@ -46,8 +46,10 @@
     var pwField = form.findField('scheduled_task_password');
     // The password never leaves this step: the field is emptied before the wizard
     // goes on, so it is not handed to the package scripts with the other answers.
-    // Unticked: by hand on the manual setup page, unless the tasks are already current.
-    if (!box || !box.getValue()) { if (pwField) { pwField.setValue(''); } route(!!step.tasksCurrent); step.taskDone = true; return true; }
+    // Already current (current.js): nothing to create, go on past the manual setup page.
+    if (step.tasksCurrent) { if (pwField) { pwField.setValue(''); } route(true); step.taskDone = true; return true; }
+    // Unticked: by hand, on the manual setup page.
+    if (!box || !box.getValue()) { if (pwField) { pwField.setValue(''); } route(false); step.taskDone = true; return true; }
     var pw = '';
     if (asRoot) {
       pw = pwField ? pwField.getValue() : '';

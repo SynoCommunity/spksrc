@@ -1,9 +1,9 @@
 {
   // spksrc:scheduled-task -- activate_v2 of the step (install and upgrade wizards):
-  // when every task is already in place, the same text, owner and enabled, the box starts
-  // unticked and the step remembers it (tasksCurrent): Next then goes on past the manual
-  // setup page, as after creating them. Back on this step without the tasks created, it
-  // takes a new try.
+  // when every task is already in place, the same text, owner and enabled, there is
+  // nothing to do: the step remembers it (tasksCurrent), greys the password field out, and
+  // Next goes on past the manual setup page. Back on this step without the tasks created,
+  // it takes a new try.
   var step = arguments[0], wizard = arguments[1];
   try {
     var owner = step.owner || wizard;
@@ -23,8 +23,8 @@
           current++;
           if (current !== tasks.length) { return; }
           step.tasksCurrent = true;
-          var box = step.getForm().findField('scheduled_task_create');
-          if (box) { box.setValue(false); }
+          var pwField = step.getForm().findField('scheduled_task_password');
+          if (pwField && pwField.setDisabled) { pwField.setDisabled(true); }
         } };
       if (owner.sendWebAPI) { owner.sendWebAPI(call); }
       else if (window.SYNO && SYNO.API && SYNO.API.Request) { SYNO.API.Request(call); }
