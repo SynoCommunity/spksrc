@@ -13,6 +13,10 @@ DESCRIPTION = Demonstration package for Task Scheduler tasks created by the inst
 DISPLAY_NAME = Demo Scheduled Task
 CHANGELOG = "Initial package release."
 LICENSE = GPLv2
+# A license to accept, and wizards in English and French: the scheduled task step goes
+# after the package's own steps
+LICENSE_FILE = src/LICENSE
+WIZARDS_DIR = src/wizard/
 
 SERVICE_USER = auto
 STARTABLE = no

@@ -1,0 +1,12 @@
+[{
+    "step_title": "Demo settings",
+    "items": [{
+        "type": "textfield",
+        "desc": "A demonstration step, to see the scheduled task step among the package's own steps. Its value is not used.",
+        "subitems": [{
+            "key": "wizard_demo_color",
+            "desc": "Favourite colour",
+            "defaultValue": "blue"
+        }]
+    }]
+}]
