@@ -258,6 +258,47 @@ SHARE_NAME_INVALID: "Nom de dossier invalide."
 5. **Translate** - Provide at least English strings
 6. **Test thoroughly** - Test on actual DSM installations
 
+## Root Boot-up Task (DSM 7)
+
+DSM 7 runs no package code as root. A package that needs root for one thing (load a
+kernel module, grant a capability, start a daemon that must be root) can ask the
+administrator for a **boot-up task run by root**, which Task Scheduler runs at every boot.
+With `ROOT_BOOT_TASK`, the framework adds the wizard steps that manage it:
+
+```makefile
+ROOT_BOOT_TASK = src/mypackage-boot.sh
+ROOT_BOOT_TASK_DESC = it loads the tun module and grants the network capability
+```
+
+- **Install and upgrade:** a step, last in the wizard, offers to create the task (or to
+  update it, when its text changed). The administrator confirms with their DSM password;
+  the task is created with that text, owned by root, on the Boot-up event, and run at once.
+  DSM 7.2 creates it through `SYNO.Core.EventScheduler.Root` with the password token, DSM
+  7.0 and 7.1 through `SYNO.Core.EventScheduler`. The password field is emptied before the
+  wizard goes on, so it never reaches the package scripts.
+- **Uninstall:** a step deletes the task.
+- **Manual setup:** the step also explains how to create the task by hand. The script ships
+  as `scripts/root_boot_task`, owned by root on the NAS, and the run command checks its
+  sha256 before running it.
+
+The script's text **is** the task command: root never runs a file the package can change.
+Write it with that in mind:
+
+- It runs once from the install wizard, **before** the package is installed, then at every
+  boot: wait for `/var/packages/<package>/INFO`, or do nothing until it is there.
+- A script that keeps running must detach itself (`setsid sh -c '...' &`), or Task
+  Scheduler waits for it.
+- Never run, as root, a file under `target/` or `var/` (the package user owns them), and
+  never write as root into a directory the package user controls: a symlink there would
+  send the write anywhere. Do such work as the package user
+  (`su -s /bin/sh sc-<package> -c ...`).
+- DSM refuses a `%` in a task command, and the build stops on one: write `$(printf '\045')`.
+
+The step is added to the wizards the package ships, generates or does not have, in every
+language file, in English. A wizard written by a script (`install_uifile.sh`) cannot take
+it. `ROOT_BOOT_TASK_NAME` names the task (default: the package name). Below DSM 7, where a
+package already runs as root, `ROOT_BOOT_TASK` is ignored.
+
 ## Example: Share Name Wizard
 
 A common pattern for packages needing a shared folder:

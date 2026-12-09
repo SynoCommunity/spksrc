@@ -126,6 +126,19 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 9th 2026 — A root boot-up task, created and deleted by the wizards"
+
+    - **What:** `ROOT_BOOT_TASK = src/<script>` in an spk Makefile adds a step to the DSM 7
+      install and upgrade wizards that creates, or updates, a Task Scheduler boot-up task run
+      by root, whose command is the script's text, and runs it; the uninstall wizard deletes
+      it. The administrator confirms with their password: `SYNO.Core.EventScheduler.Root` and
+      its token on DSM 7.2, `SYNO.Core.EventScheduler` on 7.0 and 7.1. The script also ships
+      as `scripts/root_boot_task`, for a manual setup that checks its sha256.
+    - **Why:** DSM 7 runs no package code as root, and packages that need it once at boot
+      (a kernel module, a capability, a root daemon) asked users to create the task by hand.
+      Based on the wizard of the ZeroTier package (#7794); OpenSSH (#7872) is the other user.
+    - **Details:** [Root Boot-up Task](../developer-guide/packaging/wizards.md#root-boot-up-task-dsm-7).
+
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
     - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships

@@ -163,6 +163,9 @@ endif
 # Generic service scripts
 include ../../mk/spksrc.service.mk
 
+# Root boot-up task created by the DSM 7 wizards (ROOT_BOOT_TASK)
+include ../../mk/spksrc.spk/root-task.mk
+
 icon: strip
 ifneq ($(strip $(SPK_ICON)),)
 include ../../mk/spksrc.spk/icon.mk
@@ -513,6 +516,10 @@ ifneq ($(strip $(WIZARDS_DIR)),)
 	   find $(DSM_WIZARDS_DIR) -maxdepth 1 -type f -not -name "*.sh" -print -exec chmod 0644 {} \; ;\
 	   find $(DSM_WIZARDS_DIR) -maxdepth 1 -type f -name "*.sh" -print -exec chmod 0755 {} \; ;\
 	fi
+endif
+ifdef root_boot_task_wizards
+	$(if $(filter WIZARD_UIFILES,$(SPK_CONTENT)),,$(eval SPK_CONTENT += WIZARD_UIFILES))
+	$(root_boot_task_wizards)
 endif
 
 .PHONY: conf
