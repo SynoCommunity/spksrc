@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 9th 2026 — A root boot-up task, created and deleted by the wizards"
+??? note "December 9th 2026 — A root boot-up task, created and deleted by the wizards (#7899)"
 
     - **What:** `ROOT_BOOT_TASK = src/<script>` in an spk Makefile adds a step to the DSM 7
       install and upgrade wizards that creates, or updates, a Task Scheduler boot-up task run
@@ -138,6 +138,7 @@ If you only read one thing, read this. The details are in the dated log below.
       (a kernel module, a capability, a root daemon) asked users to create the task by hand.
       Based on the wizard of the ZeroTier package (#7794); OpenSSH (#7872) is the other user.
     - **Details:** [Root Boot-up Task](../developer-guide/packaging/wizards.md#root-boot-up-task-dsm-7).
+    - **PR:** [#7899](https://github.com/SynoCommunity/spksrc/pull/7899)
 
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
