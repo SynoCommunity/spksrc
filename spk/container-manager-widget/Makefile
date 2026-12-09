@@ -1,5 +1,5 @@
 SPK_NAME = container-manager-widget
-SPK_VERS = 0.1.3
+SPK_VERS = 0.1.4
 SPK_REV = 1
 SPK_ICON = src/container-manager-widget.png
 
@@ -22,7 +22,7 @@ DESCRIPTION_RUS = Виджет для панели виджетов DSM, кот�
 DESCRIPTION_SPN = Un widget para el cuadro de widgets de DSM que muestra sus contenedores de un vistazo: cuántos se están ejecutando, cuáles necesitan atención y qué consumen los más activos. Lee Container Manager y, como este, es para administradores.
 HOMEPAGE = https://github.com/mattcarvercom/container-manager-widget-spk
 LICENSE = MIT
-CHANGELOG = "New gray note for images no container uses (a count and the most their removal could free), so they are easy to spot and clean up in Container Manager."
+CHANGELOG = "The unused images note now shows only the count, in gray, so it no longer wraps; the most they could free is in the hover text."
 
 STARTABLE = no
 

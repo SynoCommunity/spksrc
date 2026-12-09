@@ -171,8 +171,8 @@
     };
     // the blue note beside the headline: an update is not a problem, so the status color stays as it is
     CW.updateText = function (s) { return s && s.updates ? "\u2191 " + s.updates + (s.updates === 1 ? " update" : " updates") : ""; };
-    // the gray note beside the update note: unused images and the most their removal could free
-    CW.unusedText = function (s) { return s && s.unused ? s.unused + " unused \u00b7 " + CW.memory(s.unusedBytes) : ""; };
+    // the gray note beside the update note: just the count, so it stays on one line; the size is in the hover text
+    CW.unusedText = function (s) { return s && s.unused ? s.unused + " unused" : ""; };
     CW.memory = function (bytes) {
         var mb = bytes / 1048576;
         return mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + " MB";
@@ -278,7 +278,7 @@
         var html = "<div style=\"" + head + "background:" + t.bg + ";color:" + t.fg + ";\">" +
             "<span" + open + " style=\"flex:none;width:9px;height:9px;border-radius:50%;background:" + t.dot + ";\"></span><b" + open + ">" + esc(CW.headline(s)) + "</b>" +
             (s.updates ? "<span ext:qtip=\"Image updates available in Container Manager\" style=\"flex:none;color:" + UPDATE + ";font-weight:bold;\">" + esc(CW.updateText(s)) + "</span>" : "") +
-            (s.unused ? "<span ext:qtip=\"" + esc(s.unused + (s.unused === 1 ? " image is" : " images are") + " not used by any container: up to " + CW.memory(s.unusedBytes) + " could be freed (images share layers, so the real figure is lower). Remove them on Container Manager's Image page.") + "\" style=\"flex:none;opacity:.7;\">" + esc(CW.unusedText(s)) + "</span>" : "") + GEAR + "</div>";
+            (s.unused ? "<span ext:qtip=\"" + esc(s.unused + (s.unused === 1 ? " image is" : " images are") + " not used by any container: up to " + CW.memory(s.unusedBytes) + " could be freed (images share layers, so the real figure is lower). Remove them on Container Manager's Image page.") + "\" style=\"flex:none;color:#8b9099;\">" + esc(CW.unusedText(s)) + "</span>" : "") + GEAR + "</div>";
         if (compact) { return html; }
         var pr = CW.prefs(prefs);
         return html + "<div style=\"margin-top:6px;\">" + s.rows.map(function (r) { return rowHtml(r, pr, s.now); }).join("") + "</div>";
