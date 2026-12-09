@@ -16,7 +16,7 @@ def manual: "echo \"" + .sha + "  " + .file + "\" | sha256sum -c --status && /bi
             + (if (.args | length) == 0 then "" else " " + (.args | map(squote) | join(" ")) end);
 
 ($user == "root") as $root
-| [ $tasks[] | { name, event, operation: (setline + .script) } ] as $defs
+| [ $tasks[] | { name, event, owner: $user, operation: (setline + .script) } ] as $defs
 | [ $defs[] | { task_name: .name, owner: {"0": $user}, event: .event, enable: true,
                 depend_on_task: "", notify_enable: false, notify_mail: "", notify_if_error: false,
                 description: ($display + " scheduled task"), operation_type: "script",
@@ -47,7 +47,8 @@ def manual: "echo \"" + .sha + "  " + .file + "\" | sha256sum -c --status && /bi
       # Shown when the tasks were not created: the step before routes Next past it otherwise.
       # Its title is how that step finds it (MANUAL_TITLE), in the same language.
       step_title: $t.manual_title,
-      items: ([ { desc: ($t.manual | fmt($words)) } ] + [ $tasks[] |
+      items: ([ { desc: (($t.manual | fmt($words))
+                         + (if any($tasks[]; .event == "bootup") then $t.manual_run else $t.manual_save end)) } ] + [ $tasks[] |
         # Text fields, so the commands can be selected and copied; their values are not used.
         { type: "textfield",
           subitems: [ { key: ("scheduled_task_command_" + .event),

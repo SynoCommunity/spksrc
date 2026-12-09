@@ -293,7 +293,8 @@ package can change is run.
   package works on both. The password field is emptied before the wizard goes on, so it
   never reaches the package scripts.
 - **Run by a regular user:** no password, the installing administrator's session creates
-  them. A package cannot know the users of a NAS, so this is for a build of your own.
+  them. A package cannot know the users of a NAS, so this is for a build of your own; only
+  root has been tested on a NAS so far.
 - **Uninstall:** a step runs the shutdown task, if any, then deletes the tasks.
 - **Manual setup:** when the box is unticked or DSM refuses the tasks, the next page explains
   how to create them by hand, each command in a text field that can be copied; it is skipped
@@ -310,6 +311,12 @@ Write the script with these rules in mind:
   never write into a directory the package user controls: a symlink there would send the
   write anywhere. Do such work as the package user (`su -s /bin/sh sc-<package> -c ...`).
 - DSM refuses a `%` in a task command, and the build stops on one: write `$(printf '\045')`.
+- The command starts with the `set -- <arguments>` line, so the script's shebang is not its
+  first line: write it for `/bin/sh`, not Bash.
+- The arguments are Make words: no spaces or quotes inside one.
+- At uninstall the wizard starts the shutdown task, then deletes the tasks; it does not
+  wait for the script to end, and the package's files go right after: keep what the
+  shutdown script needs in its own text.
 - Task Scheduler knows the boot-up and shutdown of the NAS, not the start and stop of a
   package: a root task that must follow the package keeps running and watches it
   (`synopkg status <package>`).

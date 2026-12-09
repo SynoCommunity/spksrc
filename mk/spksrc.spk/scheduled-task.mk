@@ -23,7 +23,8 @@
 # package can change is run. The boot-up task also runs from the install wizard, before
 # the package is installed: it must wait for the package, or do nothing until it is there.
 # One that runs on detaches itself (setsid ... &), or Task Scheduler waits for it. DSM
-# refuses a "%" in a task command: build one with $(printf '\045').
+# refuses a "%" in a task command: build one with $(printf '\045'). The script is run by
+# /bin/sh, its shebang no longer first; its arguments are Make words (no spaces, quotes).
 #
 # Each script also ships as scripts/scheduled_task_<event> (root-owned on the NAS), for
 # the manual setup the wizard describes, which checks its sha256 before running it.

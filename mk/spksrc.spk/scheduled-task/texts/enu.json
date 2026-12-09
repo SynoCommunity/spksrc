@@ -10,7 +10,7 @@
   "untick": "Untick the box to set them up by hand: the next page shows how.",
   "checkbox": "Create or update the scheduled tasks now (recommended)",
   "password": "Your DSM password",
-  "manual": "Once the package is installed, for each task below: Control Panel &gt; Task Scheduler &gt; Create &gt; Triggered Task &gt; User-defined script. General: the task's name, user {user}, its event. Task Settings &gt; Run command: its command (click it, select all, copy). Save, then Run the boot-up task.",
+  "manual": "Once the package is installed, for each task below: Control Panel &gt; Task Scheduler &gt; Create &gt; Triggered Task &gt; User-defined script. General: the task's name, user {user}, its event. Task Settings &gt; Run command: its command (click it, select all, copy).",
   "event_bootup": "Boot-up",
   "event_shutdown": "Shutdown",
   "uninstall": "The scheduled tasks {list}, run by {user} for {display}, are deleted together with the package.",
@@ -20,5 +20,7 @@
     "wrong_password": "DSM did not accept the password{code}. Type it again, or untick the box to set the tasks up by hand.",
     "not_created": "DSM did not create the scheduled tasks{code}. The next page shows how to set them up by hand.",
     "press_next": "Press Next to continue."
-  }
+  },
+  "manual_save": " Save.",
+  "manual_run": " Save, then Run the boot-up task."
 }
