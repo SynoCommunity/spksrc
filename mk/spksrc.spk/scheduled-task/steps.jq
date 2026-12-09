@@ -16,7 +16,7 @@ def manual: "echo \"" + .sha + "  " + .file + "\" | sha256sum -c --status && /bi
             + (if (.args | length) == 0 then "" else " " + (.args | map(squote) | join(" ")) end);
 
 ($user == "root") as $root
-| [ $tasks[] | { name, event, owner: $user, operation: (setline + .script) } ] as $defs
+| [ $tasks[] | { name, event, operation: (setline + .script) } ] as $defs
 | [ $defs[] | { task_name: .name, owner: {"0": $user}, event: .event, enable: true,
                 depend_on_task: "", notify_enable: false, notify_mail: "", notify_if_error: false,
                 description: ($display + " scheduled task"), operation_type: "script",
@@ -40,7 +40,7 @@ def manual: "echo \"" + .sha + "  " + .file + "\" | sha256sum -c --status && /bi
           subitems: [ { key: "scheduled_task_password", desc: $t.password, defaultValue: "",
                         validator: { allowBlank: true } } ] }
       ] else [] end)),
-      activate_v2: ($current_js | fill("TASKS"; $defs | tojson)),
+      activate_v2: $current_js,
       deactivate_v2: ($create_js | fill("TASKS"; $taskobjs | tojson) | fill("AS_ROOT"; $root | tojson)
                       | fill("MANUAL_TITLE"; $t.manual_title) | fill("TEXTS"; $t.js | tojson) | fill("TITLE"; $t.title))
     }, {
