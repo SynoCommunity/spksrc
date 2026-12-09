@@ -5,7 +5,7 @@
   var step = arguments[0], wizard = arguments[1];
   try {
     var owner = step.owner || wizard;
-    if (!(owner.spksrcScheduledTasks || {}).created) { step.taskDone = false; }
+    if (!step.tasksCreated) { step.taskDone = false; }
     var tasks = @TASKS@;
     var current = 0;
     var check = function (t) {

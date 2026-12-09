@@ -1,26 +1,40 @@
 {
   // spksrc:scheduled-task -- deactivate_v2 of the step (install and upgrade wizards).
   // The tasks, whether they run as root, and the step title come from steps.jq.
-  // Created: the wizard goes on by itself and the manual setup page is skipped. Not
-  // created (box unticked, or DSM refused): the manual setup page comes next. A wrong
-  // or missing password keeps this page, to type it again.
+  // Created: the wizard goes on by itself, past the manual setup page. Not created (box
+  // unticked, or DSM refused): the manual setup page comes next. A wrong or missing
+  // password keeps this page, to type it again. The route is this step's nextId, as
+  // DSM's wizard (step.owner) reads it, and goNext(<step id>) moves on.
   var step = arguments[0], wizard = arguments[1], action = arguments[2];
   var owner = step.owner || wizard;
   var title = "@TITLE@";
   var asRoot = @AS_ROOT@;
-  // Shared with the manual setup page (manual.js), which reads it.
-  var state = owner.spksrcScheduledTasks = owner.spksrcScheduledTasks || {};
-  state.forward = (action === 'next');
   var show = function (text) {
     try { if (owner.getMsgBox) { owner.getMsgBox().alert(title, text); return; } } catch (ignore) {}
     window.alert(text);
   };
   var idle = function () { try { if (owner.clearStatusBusy) { owner.clearStatusBusy(); } } catch (ignore) {} };
+  // The manual setup page, found by its title among the package's steps.
+  var manualStep = null;
+  try {
+    var ids = owner.customuiIds || [];
+    for (var m = 0; m < ids.length; m++) {
+      var candidate = owner.getStep(ids[m]);
+      if (candidate && candidate.headline === "@MANUAL_TITLE@") { manualStep = candidate; }
+    }
+  } catch (ignore) {}
+  // Next leads to the manual setup page, or past it once the tasks are created.
+  var route = function (created) {
+    step.tasksCreated = created;
+    if (!manualStep) { return null; }
+    step.nextId = created ? (manualStep.nextId || 'applyStep') : manualStep.itemId;
+    return step.nextId;
+  };
   // Moves on as the Next button would, once this step lets it (taskDone).
-  var goOn = function () {
-    var target = owner.goNext ? owner : (wizard && wizard.goNext ? wizard : null);
-    if (target) { setTimeout(function () { try { target.goNext(); } catch (e) { show("Press Next to continue."); } }, 0); }
-    else { show("Press Next to continue."); }
+  var goOn = function (target) {
+    if (target && owner.goNext) {
+      setTimeout(function () { try { owner.goNext(target); } catch (e) { show("Press Next to continue."); } }, 0);
+    } else { show("Press Next to continue."); }
   };
   try {
     if (action !== 'next' || step.taskDone) { return true; }
@@ -29,7 +43,7 @@
     var pwField = form.findField('scheduled_task_password');
     // The password never leaves this step: the field is emptied before the wizard
     // goes on, so it is not handed to the package scripts with the other answers.
-    if (!box || !box.getValue()) { if (pwField) { pwField.setValue(''); } state.created = false; step.taskDone = true; return true; }
+    if (!box || !box.getValue()) { if (pwField) { pwField.setValue(''); } route(false); step.taskDone = true; return true; }
     var pw = '';
     if (asRoot) {
       pw = pwField ? pwField.getValue() : '';
@@ -41,11 +55,11 @@
       pw = '';
       idle();
       var e = errOf(r);
-      state.created = false;
+      var target = route(false);
       step.taskDone = true;
       show("DSM did not create the scheduled tasks" + (e ? ' [' + e.code + (e.errors ? ' ' + JSON.stringify(e.errors) : '') + ']' : '')
            + ". The next page shows how to set them up by hand.");
-      goOn();
+      goOn(target);
     };
     var request = function (api, method, version, params, cb) {
       var call = { api: api, method: method, version: version, params: params, scope: step,
@@ -73,7 +87,7 @@
           if (!names[tasks[j].task_name]) { notCreated(null); return; }
           if (tasks[j].event === 'bootup') { boot = tasks[j].task_name; }
         }
-        var done = function () { idle(); state.created = true; step.taskDone = true; goOn(); };
+        var done = function () { idle(); var target = route(true); step.taskDone = true; goOn(target); };
         if (boot) { request('SYNO.Core.EventScheduler', 'run', 1, { task_name: boot }, done); } else { done(); }
       });
     };
@@ -130,10 +144,10 @@
     return false;
   } catch (e) {
     idle();
-    state.created = false;
+    var fallback = route(false);
     step.taskDone = true;
     show("DSM did not create the scheduled tasks (" + e + "). The next page shows how to set them up by hand.");
-    goOn();
+    goOn(fallback);
     return false;
   }
 }

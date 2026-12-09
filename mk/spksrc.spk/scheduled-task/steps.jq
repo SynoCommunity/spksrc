@@ -39,9 +39,9 @@ def manual: "echo \"" + .sha + "  " + .file + "\" | sha256sum -c --status && /bi
                         validator: { allowBlank: true } } ] }
       ] else [] end)),
       activate_v2: ($current_js | fill("TASKS"; $defs | tojson)),
-      deactivate_v2: ($create_js | fill("TASKS"; $taskobjs | tojson) | fill("AS_ROOT"; $root | tojson) | fill("TITLE"; $title))
+      deactivate_v2: ($create_js | fill("TASKS"; $taskobjs | tojson) | fill("AS_ROOT"; $root | tojson) | fill("MANUAL_TITLE"; $title + ": manual setup") | fill("TITLE"; $title))
     }, {
-      # Shown when the tasks were not created; skipped once they are (manual.js).
+      # Shown when the tasks were not created: the step before routes Next past it otherwise.
       step_title: ($title + ": manual setup"),
       items: ([
         { desc: ("Once the package is installed, for each task below: Control Panel &gt; Task Scheduler &gt; Create &gt; Triggered Task &gt; User-defined script."
