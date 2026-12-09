@@ -330,7 +330,7 @@ file takes it in its own language (`install_uifile_fre` in French), from the tex
 French file never holds the tasks' steps without the package's own; a package with no
 wizard of a kind gets every language there are texts for. A wizard written by a script
 (`install_uifile.sh`) cannot take it. The tasks are ignored below DSM 6. They have been tested on
-DSM 6, 7.1 and 7.2.
+DSM 6, 7.1 and 7.4, on both sides of the change DSM 7.2 brought (`EventScheduler.Root`).
 
 `spk/demoscheduledtask` is a working example: one script, run by root with `start` at
 boot-up and `stop` at shutdown, appends a line saying what ran and as whom to the package
