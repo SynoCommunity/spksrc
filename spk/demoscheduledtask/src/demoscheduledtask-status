@@ -1,6 +1,8 @@
 #!/bin/sh
 # What the scheduled tasks of demoscheduledtask have done so far, and as whom.
 LOG=/var/packages/demoscheduledtask/var/scheduled-task.log
+# DSM 6 keeps the package's data under target/var
+[ -e "$LOG" ] || LOG=/var/packages/demoscheduledtask/target/var/scheduled-task.log
 if [ -s "$LOG" ]; then
     cat "$LOG"
 else

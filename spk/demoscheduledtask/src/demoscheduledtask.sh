@@ -5,6 +5,8 @@
 PKG=demoscheduledtask
 PKG_USER=sc-$PKG
 VAR=/var/packages/$PKG/var
+# DSM 6 keeps the package's data under target/var
+[ -d "$VAR" ] || VAR=/var/packages/$PKG/target/var
 
 # Appends a line to the package log. Root writes nothing into a folder the package user
 # owns, where a symlink would send the write anywhere: the package user appends it.
@@ -29,6 +31,8 @@ case "$1" in
             while [ ! -f /var/packages/$PKG/INFO ] || [ ! -d "$VAR" ]; do
                 i=$((i + 1)); [ $i -gt 120 ] && exit 0
                 sleep 5
+                [ -d /var/packages/$PKG/var ] && VAR=/var/packages/$PKG/var
+                [ -d /var/packages/$PKG/target/var ] && VAR=/var/packages/$PKG/target/var
             done
             log "start"
         ) </dev/null >/dev/null 2>&1 &

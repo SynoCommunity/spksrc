@@ -125,7 +125,8 @@
       if (!asRoot || confirmedOnce === 'no-token') { store(null); return; }
       // DSM 7.2 answers PasswordConfirm version 2 with the token, asked for each root
       // task as it may serve once; DSM 7.0/7.1 only have version 1, which proves the
-      // password and gives none. A refused password keeps this page.
+      // password and gives none; DSM 6 may not have the API at all (102), and then lets an
+      // administrator create the task as 7.0/7.1 do. A refused password keeps this page.
       var confirmed = function (ok, res) {
         if (!ok) {
           pw = ''; idle();
@@ -137,8 +138,16 @@
         confirmedOnce = token ? 'token' : 'no-token';
         store(token);
       };
+      var noApi = function (res) { var c = codeOf(res); return c === 102 || c === 103 || c === 104; };
       request('SYNO.Core.User.PasswordConfirm', 'auth', 2, { password: pw }, function (ok, res) {
-        if (!ok && codeOf(res) === 104) { request('SYNO.Core.User.PasswordConfirm', 'auth', 1, { password: pw }, confirmed); return; }
+        if (!ok && codeOf(res) === 102) { confirmed(true, null); return; }
+        if (!ok && codeOf(res) === 104) {
+          request('SYNO.Core.User.PasswordConfirm', 'auth', 1, { password: pw }, function (ok1, res1) {
+            if (!ok1 && noApi(res1)) { confirmed(true, null); return; }
+            confirmed(ok1, res1);
+          });
+          return;
+        }
         confirmed(ok, res);
       });
     };

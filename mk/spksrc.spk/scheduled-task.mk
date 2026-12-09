@@ -1,7 +1,7 @@
 ###############################################################################
 # spksrc.spk/scheduled-task.mk
 #
-# Task Scheduler tasks for a DSM 7 package, created by its wizards, at boot-up and at
+# Task Scheduler tasks for a DSM 6 or 7 package, created by its wizards, at boot-up and at
 # shutdown, like an init.d script: the install and upgrade wizards create or update them
 # and run the boot-up one at once, the uninstall wizard runs the shutdown one and deletes
 # them. Mostly run by root, which DSM 7 allows no package code to be: the administrator
@@ -28,13 +28,13 @@
 #
 # Each script also ships as scripts/scheduled_task_<event> (root-owned on the NAS), for
 # the manual setup the wizard describes, which checks its sha256 before running it.
-# Ignored below DSM 7.
+# From DSM 6 (where a package with SERVICE_USER runs as that user too), ignored below.
 ###############################################################################
 
 SCHEDULED_TASK_EVENTS = $(if $(strip $(SCHEDULED_TASK_BOOTUP)),bootup) $(if $(strip $(SCHEDULED_TASK_SHUTDOWN)),shutdown)
 
 ifneq ($(strip $(SCHEDULED_TASK_EVENTS)),)
-ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
+ifeq ($(call version_ge, ${TCVERSION}, 6.0),1)
 
 SCHEDULED_TASK_USER  ?= root
 SCHEDULED_TASK_NAME  ?= $(SPK_NAME)
