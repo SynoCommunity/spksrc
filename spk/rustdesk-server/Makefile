@@ -8,7 +8,7 @@ DEPENDS = cross/rustdesk-server
 MAINTAINER = SynoCommunity
 DESCRIPTION = RustDesk Server provides self-hosted relay and rendezvous services for RustDesk remote desktop clients. An open-source alternative to TeamViewer or AnyDesk server infrastructure.
 DISPLAY_NAME = RustDesk Server
-CHANGELOG = "Build RustDesk Server from source."
+CHANGELOG = "Update RustDesk Server to 1.1.16. Fix startup crash on 32-bit models with older kernels."
 
 HOMEPAGE = https://rustdesk.com/
 LICENSE  = AGPL-3.0

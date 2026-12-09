@@ -15,7 +15,7 @@ diff --git build.rs build.rs
 index 9f8c855..fa1ceb8 100644
 --- build.rs
 +++ build.rs
-@@ -1,3 +1,15 @@
+@@ -1,3 +1,16 @@
  fn main() {
 -    hbb_common::gen_version();
 +    println!("cargo:rerun-if-changed=Cargo.toml");
@@ -29,6 +29,7 @@ index 9f8c855..fa1ceb8 100644
 +        if ab.len() == 2 && ab[0] == "version" {
 +            file.write_all(format!("pub const VERSION: &str = {};\n", ab[1]).as_bytes())
 +                .ok();
++            break;
 +        }
 +    }
  }
