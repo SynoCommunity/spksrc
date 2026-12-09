@@ -1,0 +1,12 @@
+#!/bin/sh
+# What the scheduled tasks of demoscheduledtask have done so far, and as whom: run by root
+# they log to the package's log in /var/log/packages (beside the installer's lines), by
+# another user to the package's own log.
+LOG=/var/log/packages/demoscheduledtask.log
+if grep -q 'scheduled task:' "$LOG" 2>/dev/null; then grep 'scheduled task:' "$LOG"; exit 0; fi
+for LOG in \
+           /var/packages/demoscheduledtask/var/scheduled-task.log \
+           /var/packages/demoscheduledtask/target/var/scheduled-task.log; do
+    if [ -s "$LOG" ]; then cat "$LOG"; exit 0; fi
+done
+echo "The scheduled tasks have not run yet: check the demoscheduledtask-bootup task in Control Panel > Task Scheduler."

@@ -1,0 +1,25 @@
+{
+  "title": "Tâches planifiées",
+  "manual_title": "Tâches planifiées : configuration manuelle",
+  "needs": "{display} a besoin de tâches planifiées exécutées par {user} : {list}.",
+  "at_bootup": "{name} au démarrage",
+  "at_shutdown": "{name} à l'arrêt",
+  "and": " et ",
+  "root_note": "Chaque tâche contient son propre script : root n'exécute jamais un fichier que le paquet peut modifier. DSM demande votre mot de passe pour créer des tâches exécutées en tant que root.",
+  "untick": "Décochez la case pour les configurer à la main : la page suivante explique comment.",
+  "checkbox": "Créer ou mettre à jour les tâches planifiées maintenant (recommandé)",
+  "password": "Votre mot de passe DSM",
+  "manual": "Une fois le paquet installé, pour chaque tâche ci-dessous : Panneau de configuration &gt; Planificateur de tâches &gt; Créer &gt; Tâche déclenchée &gt; Script défini par l'utilisateur. Général : le nom de la tâche, l'utilisateur {user}, son événement. Paramètres de tâche &gt; Exécuter la commande : sa commande (cliquez dedans, sélectionnez tout, copiez).",
+  "event_bootup": "Démarrage",
+  "event_shutdown": "Arrêt",
+  "uninstall": "Les tâches planifiées {list}, exécutées par {user} pour {display}, sont supprimées avec le paquet.",
+  "uninstall_stop": "Les tâches planifiées {list}, exécutées par {user} pour {display}, sont supprimées avec le paquet, après l'exécution de la tâche d'arrêt.",
+  "js": {
+    "enter_password": "Saisissez votre mot de passe, ou décochez la case pour configurer les tâches à la main.",
+    "wrong_password": "DSM n'a pas accepté le mot de passe{code}. Saisissez-le de nouveau, ou décochez la case pour configurer les tâches à la main.",
+    "not_created": "DSM n'a pas créé les tâches planifiées{code}. La page suivante explique comment les configurer à la main.",
+    "press_next": "Appuyez sur Suivant pour continuer."
+  },
+  "manual_save": " Enregistrez.",
+  "manual_run": " Enregistrez, puis exécutez la tâche de démarrage."
+}

@@ -163,6 +163,9 @@ endif
 # Generic service scripts
 include ../../mk/spksrc.service.mk
 
+# Task Scheduler tasks created by the DSM 6 and 7 wizards (SCHEDULED_TASK_BOOTUP, _SHUTDOWN)
+include ../../mk/spksrc.spk/scheduled-task.mk
+
 icon: strip
 ifneq ($(strip $(SPK_ICON)),)
 include ../../mk/spksrc.spk/icon.mk
@@ -513,6 +516,10 @@ ifneq ($(strip $(WIZARDS_DIR)),)
 	   find $(DSM_WIZARDS_DIR) -maxdepth 1 -type f -not -name "*.sh" -print -exec chmod 0644 {} \; ;\
 	   find $(DSM_WIZARDS_DIR) -maxdepth 1 -type f -name "*.sh" -print -exec chmod 0755 {} \; ;\
 	fi
+endif
+ifdef scheduled_task_wizards
+	$(if $(filter WIZARD_UIFILES,$(SPK_CONTENT)),,$(eval SPK_CONTENT += WIZARD_UIFILES))
+	$(scheduled_task_wizards)
 endif
 
 .PHONY: conf

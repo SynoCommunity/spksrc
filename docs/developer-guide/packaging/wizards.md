@@ -258,6 +258,86 @@ SHARE_NAME_INVALID: "Nom de dossier invalide."
 5. **Translate** - Provide at least English strings
 6. **Test thoroughly** - Test on actual DSM installations
 
+## Scheduled Tasks (DSM 6 and 7)
+
+A package's wizards can create **Task Scheduler tasks** run at boot-up and at shutdown,
+like an init.d script. It is mostly for what DSM refuses to package code that runs as
+its own user (`SERVICE_USER`, always on DSM 7): running as **root** (load a kernel module, grant a capability, start a daemon that must be root):
+
+```makefile
+SCHEDULED_TASK_BOOTUP   = src/mypackage.sh --start
+SCHEDULED_TASK_SHUTDOWN = src/mypackage.sh --stop
+SCHEDULED_TASK_DESC     = It loads the tun module and starts the daemon, then stops it
+```
+
+| Variable | Description |
+|----------|-------------|
+| `SCHEDULED_TASK_BOOTUP` | The boot-up task: its script, then its arguments |
+| `SCHEDULED_TASK_SHUTDOWN` | The shutdown task: its script, then its arguments |
+| `SCHEDULED_TASK_USER` | Who runs them: `root` (default), or a regular DSM user. Not the package user: DSM gives no task to a system account such as `sc-<package>`, and the build stops on one |
+| `SCHEDULED_TASK_NAME` | Their names' prefix: `<name>-bootup`, `<name>-shutdown` (default: the package name) |
+| `SCHEDULED_TASK_DESC` | What they do, shown in the wizard; `SCHEDULED_TASK_DESC_<LANG>` in another language |
+
+Either task may be set alone. A task's command is its script's text, after a
+`set -- <arguments>` line: the script reads `$1` as an init.d script does, and no file the
+package can change is run.
+
+- **Install and upgrade:** a step, last in the wizard, offers to create the tasks (or to
+  update them, when their text changed), runs the boot-up task at once, never the shutdown
+  one, and goes on by itself. Tasks already there are updated all the same, so an upgrade
+  always leaves them as the package defines them. A wrong password keeps the step, to type
+  it again.
+- **Run by root:** the administrator types their DSM password once, as DSM asks for any
+  task that runs as root. DSM 7.2 creates the tasks through `SYNO.Core.EventScheduler.Root`
+  with a password token (asked for each task, as one may serve once), DSM 6, 7.0 and 7.1
+  through `SYNO.Core.EventScheduler`; the wizard finds out which at run time, so one
+  package works on both. The password field is emptied before the wizard goes on, so it
+  never reaches the package scripts.
+- **Run by a regular user:** no password, the installing administrator's session creates
+  them. A package cannot know the users of a NAS, so this is for a build of your own; only
+  root has been tested on a NAS so far.
+- **Uninstall:** a step runs the shutdown task, if any, then deletes the tasks.
+- **Manual setup:** when the box is unticked or DSM refuses the tasks, the next page explains
+  how to create them by hand, each command in a text field that can be copied; it is skipped
+  once they are created. Each script ships as `scripts/scheduled_task_<event>`, owned by root
+  on the NAS, and the command checks its sha256 before running it.
+
+Write the script with these rules in mind:
+
+- The boot-up task runs once from the install wizard, **before** the package is installed,
+  then at every boot: wait for `/var/packages/<package>/INFO`, or do nothing until it is
+  there.
+- A task that keeps running must detach itself, or Task Scheduler waits for it.
+- Run by root, never run a file under `target/` or `var/` (the package user owns them), and
+  never write into a directory the package user controls: a symlink there would send the
+  write anywhere. Do such work as the package user (`su -s /bin/sh sc-<package> -c ...`).
+- DSM refuses a `%` in a task command, and the build stops on one: write `$(printf '\045')`.
+- The command starts with the `set -- <arguments>` line, so the script's shebang is not its
+  first line: write it for `/bin/sh`, not Bash.
+- The arguments are Make words: no spaces or quotes inside one.
+- At uninstall the wizard starts the shutdown task, then deletes the tasks; it does not
+  wait for the script to end, and the package's files go right after: keep what the
+  shutdown script needs in its own text.
+- Task Scheduler knows the boot-up and shutdown of the NAS, not the start and stop of a
+  package: a root task that must follow the package keeps running and watches it
+  (`synopkg status <package>`).
+
+The step is added to the wizards the package ships, generates or does not have. Each wizard
+file takes it in its own language (`install_uifile_fre` in French), from the texts in
+`mk/spksrc.spk/scheduled-task/texts/<lang>.json`, English when there are none for it;
+`SCHEDULED_TASK_DESC_<LANG>` gives the package's description in that language
+(`SCHEDULED_TASK_DESC_FRE`). Only the languages the package already has are written, so a
+French file never holds the tasks' steps without the package's own; a package with no
+wizard of a kind gets every language there are texts for. A wizard written by a script
+(`install_uifile.sh`) cannot take it. The tasks are ignored below DSM 6. They have been tested on
+DSM 6, 7.1 and 7.4, on both sides of the change DSM 7.2 brought (`EventScheduler.Root`).
+
+`spk/demoscheduledtask` is a working example: one script, run by root with `start` at
+boot-up and `stop` at shutdown, appends a line saying what ran and as whom to
+`/var/log/packages/demoscheduledtask.log` and shows a DSM notification. The log is outside the
+package, so the `stop` line of the uninstall wizard's shutdown task outlives the package's
+files, which go at once on DSM 6.
+
 ## Example: Share Name Wizard
 
 A common pattern for packages needing a shared folder:
