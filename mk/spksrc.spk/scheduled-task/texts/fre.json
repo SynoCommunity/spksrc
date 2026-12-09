@@ -1,7 +1,6 @@
 {
   "title": "Tâches planifiées",
   "manual_title": "Tâches planifiées : configuration manuelle",
-  "root_intro": "DSM ne permet pas à ce paquet de s'exécuter en tant que root.",
   "needs": "{display} a besoin de tâches planifiées exécutées par {user} : {list}.",
   "at_bootup": "{name} au démarrage",
   "at_shutdown": "{name} à l'arrêt",

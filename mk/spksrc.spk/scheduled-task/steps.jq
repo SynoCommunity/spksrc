@@ -28,8 +28,7 @@ def manual: "echo \"" + .sha + "  " + .file + "\" | sha256sum -c --status && /bi
     create: [{
       step_title: $t.title,
       items: ([
-        { desc: ((if $root then $t.root_intro + " " else "" end)
-                 + ($t.needs | fmt($words))
+        { desc: (($t.needs | fmt($words))
                  + (if $desc == "" then "" else " " + ($desc | html) + "." end)
                  + (if $root then " " + $t.root_note else "" end)
                  + " " + $t.untick) },

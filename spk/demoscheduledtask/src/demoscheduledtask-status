@@ -1,10 +1,9 @@
 #!/bin/sh
-# What the scheduled tasks of demoscheduledtask have done so far, and as whom.
-LOG=/var/packages/demoscheduledtask/var/scheduled-task.log
-# DSM 6 keeps the package's data under target/var
-[ -e "$LOG" ] || LOG=/var/packages/demoscheduledtask/target/var/scheduled-task.log
-if [ -s "$LOG" ]; then
-    cat "$LOG"
-else
-    echo "The scheduled tasks have not run yet: check the demoscheduledtask-bootup task in Control Panel > Task Scheduler."
-fi
+# What the scheduled tasks of demoscheduledtask have done so far, and as whom: run by root
+# they log to /var/log, by another user to the package log.
+for LOG in /var/log/demoscheduledtask.log \
+           /var/packages/demoscheduledtask/var/scheduled-task.log \
+           /var/packages/demoscheduledtask/target/var/scheduled-task.log; do
+    if [ -s "$LOG" ]; then cat "$LOG"; exit 0; fi
+done
+echo "The scheduled tasks have not run yet: check the demoscheduledtask-bootup task in Control Panel > Task Scheduler."

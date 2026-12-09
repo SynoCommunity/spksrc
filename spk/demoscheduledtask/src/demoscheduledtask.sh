@@ -8,13 +8,17 @@ VAR=/var/packages/$PKG/var
 # DSM 6 keeps the package's data under target/var
 [ -d "$VAR" ] || VAR=/var/packages/$PKG/target/var
 
-# Appends a line to the package log. Root writes nothing into a folder the package user
-# owns, where a symlink would send the write anywhere: the package user appends it.
+# Appends a line to the log. Run by root, it goes to /var/log, a root folder outside the
+# package: it outlives an uninstall, so the line of the shutdown task the uninstall wizard
+# starts is not lost when the package's files go (at once on DSM 6), and root writes
+# nothing into a folder the package user owns. Run by another user, to the package log.
+LOG=/var/log/$PKG.log
 log() {
     line="$(date) $1 by $(id -un) (uid $(id -u)), kernel $(uname -r)"
     if [ "$(id -u)" = 0 ]; then
-        echo "$line" | su -s /bin/sh "$PKG_USER" -c "cat >> $VAR/scheduled-task.log"
-    else
+        echo "$line" >> "$LOG"
+        chmod 644 "$LOG"
+    elif [ -d "$VAR" ]; then
         echo "$line" >> "$VAR/scheduled-task.log"
     fi
     synodsmnotify @administrators "Demo Scheduled Task" "$line" 2>/dev/null
@@ -38,8 +42,8 @@ case "$1" in
         ) </dev/null >/dev/null 2>&1 &
         ;;
     stop)
-        # At shutdown, and from the uninstall wizard before the package goes away.
-        [ -d "$VAR" ] && log "stop"
+        # At shutdown, and from the uninstall wizard as the package goes away.
+        log "stop"
         ;;
     *)
         echo "usage: $0 start|stop" >&2
