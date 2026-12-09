@@ -9,7 +9,7 @@ override ARCH=noarch
 REQUIRED_MIN_DSM = 6.0
 
 MAINTAINER = SynoCommunity
-DESCRIPTION = Demonstration package for Task Scheduler tasks created by the installation wizard (SCHEDULED_TASK_BOOTUP, SCHEDULED_TASK_SHUTDOWN), run by root like an init.d script: start at each boot and once at installation, stop at each shutdown and before uninstallation. Each appends a line saying what ran and as whom to /var/log/demoscheduledtask.log, which stays after an uninstall, and shows a DSM notification. Run demoscheduledtask-status to read the log. The uninstall wizard deletes the tasks.
+DESCRIPTION = Demonstration package for Task Scheduler tasks created by the installation wizard (SCHEDULED_TASK_BOOTUP, SCHEDULED_TASK_SHUTDOWN), run by root like an init.d script: start at each boot and once at installation, stop at each shutdown and before uninstallation. Each appends a line saying what ran and as whom to /var/log/packages/demoscheduledtask-tasks.log, which stays after an uninstall, and shows a DSM notification. Run demoscheduledtask-status to read the log. The uninstall wizard deletes the tasks.
 DISPLAY_NAME = Demo Scheduled Task
 CHANGELOG = "Initial package release."
 LICENSE = GPLv2
@@ -24,8 +24,8 @@ STARTABLE = no
 # Run by root (SCHEDULED_TASK_USER defaults to root), like an init.d script
 SCHEDULED_TASK_BOOTUP = src/demoscheduledtask.sh start
 SCHEDULED_TASK_SHUTDOWN = src/demoscheduledtask.sh stop
-SCHEDULED_TASK_DESC = Each appends a line saying what ran and as whom to /var/log/demoscheduledtask.log, and shows a DSM notification
-SCHEDULED_TASK_DESC_FRE = Chacune ajoute à /var/log/demoscheduledtask.log une ligne qui dit ce qui a tourné et sous quel compte, et affiche une notification DSM
+SCHEDULED_TASK_DESC = Each appends a line saying what ran and as whom to /var/log/packages/demoscheduledtask-tasks.log, and shows a DSM notification
+SCHEDULED_TASK_DESC_FRE = Chacune ajoute à /var/log/packages/demoscheduledtask-tasks.log une ligne qui dit ce qui a tourné et sous quel compte, et affiche une notification DSM
 
 SPK_COMMANDS = bin/demoscheduledtask-status
 

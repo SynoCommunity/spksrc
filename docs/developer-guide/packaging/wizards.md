@@ -334,7 +334,7 @@ DSM 6, 7.1 and 7.4, on both sides of the change DSM 7.2 brought (`EventScheduler
 
 `spk/demoscheduledtask` is a working example: one script, run by root with `start` at
 boot-up and `stop` at shutdown, appends a line saying what ran and as whom to
-`/var/log/demoscheduledtask.log` and shows a DSM notification. The log is outside the
+`/var/log/packages/demoscheduledtask-tasks.log` and shows a DSM notification. The log is outside the
 package, so the `stop` line of the uninstall wizard's shutdown task outlives the package's
 files, which go at once on DSM 6.
 

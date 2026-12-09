@@ -8,14 +8,17 @@ VAR=/var/packages/$PKG/var
 # DSM 6 keeps the package's data under target/var
 [ -d "$VAR" ] || VAR=/var/packages/$PKG/target/var
 
-# Appends a line to the log. Run by root, it goes to /var/log, a root folder outside the
-# package: it outlives an uninstall, so the line of the shutdown task the uninstall wizard
-# starts is not lost when the package's files go (at once on DSM 6), and root writes
-# nothing into a folder the package user owns. Run by another user, to the package log.
-LOG=/var/log/$PKG.log
+# Appends a line to the log. Run by root, it goes to /var/log/packages, where DSM keeps
+# the packages' logs, a root folder outside the package: it outlives an uninstall, so the
+# line of the shutdown task the uninstall wizard starts is not lost when the package's
+# files go (at once on DSM 6), and root writes nothing into a folder the package user
+# owns. Its own file, beside the installer's <package>.log. Run by another user, to the
+# package log.
+LOG=/var/log/packages/$PKG-tasks.log
 log() {
     line="$(date) $1 by $(id -un) (uid $(id -u)), kernel $(uname -r)"
     if [ "$(id -u)" = 0 ]; then
+        mkdir -p /var/log/packages
         echo "$line" >> "$LOG"
         chmod 644 "$LOG"
     elif [ -d "$VAR" ]; then

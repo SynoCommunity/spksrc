@@ -1,7 +1,7 @@
 #!/bin/sh
 # What the scheduled tasks of demoscheduledtask have done so far, and as whom: run by root
-# they log to /var/log, by another user to the package log.
-for LOG in /var/log/demoscheduledtask.log \
+# they log to /var/log/packages, by another user to the package log.
+for LOG in /var/log/packages/demoscheduledtask-tasks.log \
            /var/packages/demoscheduledtask/var/scheduled-task.log \
            /var/packages/demoscheduledtask/target/var/scheduled-task.log; do
     if [ -s "$LOG" ]; then cat "$LOG"; exit 0; fi
