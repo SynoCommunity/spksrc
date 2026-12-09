@@ -258,11 +258,11 @@ SHARE_NAME_INVALID: "Nom de dossier invalide."
 5. **Translate** - Provide at least English strings
 6. **Test thoroughly** - Test on actual DSM installations
 
-## Scheduled Tasks (DSM 7)
+## Scheduled Tasks (DSM 6 and 7)
 
 A package's wizards can create **Task Scheduler tasks** run at boot-up and at shutdown,
-like an init.d script. It is mostly for what DSM 7 refuses to package code: running as
-**root** (load a kernel module, grant a capability, start a daemon that must be root):
+like an init.d script. It is mostly for what DSM refuses to package code that runs as
+its own user (`SERVICE_USER`, always on DSM 7): running as **root** (load a kernel module, grant a capability, start a daemon that must be root):
 
 ```makefile
 SCHEDULED_TASK_BOOTUP   = src/mypackage.sh --start
@@ -289,7 +289,7 @@ package can change is run.
   it again.
 - **Run by root:** the administrator types their DSM password once, as DSM asks for any
   task that runs as root. DSM 7.2 creates the tasks through `SYNO.Core.EventScheduler.Root`
-  with a password token (asked for each task, as one may serve once), DSM 7.0 and 7.1
+  with a password token (asked for each task, as one may serve once), DSM 6, 7.0 and 7.1
   through `SYNO.Core.EventScheduler`; the wizard finds out which at run time, so one
   package works on both. The password field is emptied before the wizard goes on, so it
   never reaches the package scripts.
@@ -329,8 +329,8 @@ file takes it in its own language (`install_uifile_fre` in French), from the tex
 (`SCHEDULED_TASK_DESC_FRE`). Only the languages the package already has are written, so a
 French file never holds the tasks' steps without the package's own; a package with no
 wizard of a kind gets every language there are texts for. A wizard written by a script
-(`install_uifile.sh`) cannot take it. The tasks are ignored below DSM 7: there a package already runs as root, and can do the
-same work from its own scripts (in `service_prestart`, for instance).
+(`install_uifile.sh`) cannot take it. The tasks are ignored below DSM 6. They have been tested on
+DSM 6, 7.1 and 7.2.
 
 `spk/demoscheduledtask` is a working example: one script, run by root with `start` at
 boot-up and `stop` at shutdown, appends a line saying what ran and as whom to the package

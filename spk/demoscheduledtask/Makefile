@@ -5,8 +5,8 @@ SPK_ICON = src/demoscheduledtask.png
 
 override ARCH=noarch
 
-# A scheduled task created by the wizards is a DSM 7 feature
-REQUIRED_MIN_DSM = 7.0
+# Scheduled tasks created by the wizards: DSM 6 and later
+REQUIRED_MIN_DSM = 6.0
 
 MAINTAINER = SynoCommunity
 DESCRIPTION = Demonstration package for Task Scheduler tasks created by the installation wizard (SCHEDULED_TASK_BOOTUP, SCHEDULED_TASK_SHUTDOWN), run by root like an init.d script: start at each boot and once at installation, stop at each shutdown and before uninstallation. Each appends a line saying what ran and as whom to $(INSTALL_PREFIX_VAR)/scheduled-task.log, and shows a DSM notification. Run demoscheduledtask-status to read the log. The uninstall wizard deletes the tasks.

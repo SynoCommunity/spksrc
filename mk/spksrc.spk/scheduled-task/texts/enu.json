@@ -1,7 +1,7 @@
 {
   "title": "Scheduled tasks",
   "manual_title": "Scheduled tasks: manual setup",
-  "root_intro": "DSM 7 does not let a package run anything as root.",
+  "root_intro": "DSM does not let this package run anything as root.",
   "needs": "{display} needs scheduled tasks run by {user}: {list}.",
   "at_bootup": "{name} at boot-up",
   "at_shutdown": "{name} at shutdown",

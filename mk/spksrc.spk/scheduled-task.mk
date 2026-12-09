@@ -4,8 +4,8 @@
 # Task Scheduler tasks for a DSM 6 or 7 package, created by its wizards, at boot-up and at
 # shutdown, like an init.d script: the install and upgrade wizards create or update them
 # and run the boot-up one at once, the uninstall wizard runs the shutdown one and deletes
-# them. Mostly run by root, which DSM 7 allows no package code to be: the administrator
-# then confirms with their password.
+# them. Mostly run by root, which DSM allows no package code with SERVICE_USER to be:
+# the administrator then confirms with their password.
 #
 # Variables:
 #  SCHEDULED_TASK_BOOTUP    the boot-up task: its script, then its arguments, e.g.

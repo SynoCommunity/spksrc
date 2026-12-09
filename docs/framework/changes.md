@@ -129,20 +129,21 @@ If you only read one thing, read this. The details are in the dated log below.
 ??? note "December 9th 2026 — Scheduled tasks at boot-up and shutdown, created by the wizards (#7899)"
 
     - **What:** `SCHEDULED_TASK_BOOTUP` and `SCHEDULED_TASK_SHUTDOWN` (a script, then its
-      arguments) in an spk Makefile add a step to the DSM 7 install and upgrade wizards
+      arguments) in an spk Makefile add a step to the DSM 6 and 7 install and upgrade wizards
       that creates, or updates, Task Scheduler tasks run at boot-up and at shutdown, like an
       init.d script (`src/myapp.sh --start`, `--stop`), and runs the boot-up one; the
       uninstall wizard runs the shutdown one and deletes them. Their command is the
       script's text after a `set -- <arguments>` line. They run as `SCHEDULED_TASK_USER`
       (`root` by default, or a regular DSM user). Root tasks ask once for the
       administrator's password: `SYNO.Core.EventScheduler.Root` and a token on DSM 7.2,
-      `SYNO.Core.EventScheduler` on 7.0 and 7.1, found out at run time. The scripts also
+      `SYNO.Core.EventScheduler` on DSM 6, 7.0 and 7.1, found out at run time. The texts
+      follow each wizard file's language (English, French). The scripts also
       ship as `scripts/scheduled_task_<event>`, for a manual setup that checks their sha256.
-    - **Why:** DSM 7 runs no package code as root, and packages that need it at boot (a
+    - **Why:** DSM runs no package code with `SERVICE_USER` as root (always so on DSM 7), and packages that need it at boot (a
       kernel module, a capability, a root daemon) asked users to create the task by hand.
       Based on the wizard of the ZeroTier package (#7794); OpenSSH (#7872) is the other user.
     - **Example:** `spk/demoscheduledtask`.
-    - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-7).
+    - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
     - **PR:** [#7899](https://github.com/SynoCommunity/spksrc/pull/7899)
 
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
