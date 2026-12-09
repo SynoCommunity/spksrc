@@ -3,13 +3,14 @@
 #
 # A Task Scheduler task for a DSM 7 package, created by its wizards: the install and
 # upgrade wizards create or update the task and run it at once, the uninstall wizard
-# deletes it. Most useful run by root, which DSM 7 allows no package code to be: the
+# deletes it. Mostly run by root, which DSM 7 allows no package code to be: the
 # administrator then confirms with their password.
 #
 # Variables:
 #  SCHEDULED_TASK        the task's script, e.g. src/myapp-task.sh. Its text IS the task
 #                        command: no file the package can change is run.
-#  SCHEDULED_TASK_USER   who runs it: root, or a user (default: the package user)
+#  SCHEDULED_TASK_USER   who runs it: root (default), or a regular DSM user. Not the package
+#                        user: DSM gives no task to a system account (sc-*).
 #  SCHEDULED_TASK_EVENT  bootup (default) or shutdown
 #  SCHEDULED_TASK_NAME   its name in Task Scheduler (default: SPK_NAME)
 #  SCHEDULED_TASK_DESC   what it does, shown in the wizard
@@ -28,13 +29,16 @@
 ifneq ($(strip $(SCHEDULED_TASK)),)
 ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
 
-SCHEDULED_TASK_USER  ?= sc-$(SPK_USER)
+SCHEDULED_TASK_USER  ?= root
 SCHEDULED_TASK_EVENT ?= bootup
 SCHEDULED_TASK_NAME  ?= $(SPK_NAME)
 SCHEDULED_TASK_DESC  ?=
 SCHEDULED_TASK_DIR    = $(MKDIR)/spksrc.spk/scheduled-task
 SCHEDULED_TASK_FILE   = /var/packages/$(SPK_NAME)/scripts/scheduled_task
 
+ifneq ($(filter sc-%,$(SCHEDULED_TASK_USER)),)
+$(error SCHEDULED_TASK_USER '$(SCHEDULED_TASK_USER)' is a system account, which DSM gives no task: use root or a regular DSM user)
+endif
 ifeq ($(filter bootup shutdown,$(SCHEDULED_TASK_EVENT)),)
 $(error SCHEDULED_TASK_EVENT is bootup or shutdown, not '$(SCHEDULED_TASK_EVENT)')
 endif

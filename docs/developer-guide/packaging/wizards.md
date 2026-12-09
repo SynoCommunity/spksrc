@@ -274,7 +274,7 @@ SCHEDULED_TASK_DESC = it loads the tun module and grants the network capability
 | Variable | Description |
 |----------|-------------|
 | `SCHEDULED_TASK` | The task's script. Its text **is** the task command: no file the package can change is run |
-| `SCHEDULED_TASK_USER` | Who runs it: `root`, or a user. Default: the package user (`sc-<package>`) |
+| `SCHEDULED_TASK_USER` | Who runs it: `root` (default), or a regular DSM user. Not the package user: DSM gives no task to a system account such as `sc-<package>`, and the build stops on one |
 | `SCHEDULED_TASK_EVENT` | `bootup` (default) or `shutdown` |
 | `SCHEDULED_TASK_NAME` | Its name in Task Scheduler (default: the package name) |
 | `SCHEDULED_TASK_DESC` | What it does, shown in the wizard |
@@ -287,7 +287,8 @@ SCHEDULED_TASK_DESC = it loads the tun module and grants the network capability
   with the password token, DSM 7.0 and 7.1 through `SYNO.Core.EventScheduler`; the wizard
   finds out which at run time, so one package works on both. The password field is emptied
   before the wizard goes on, so it never reaches the package scripts.
-- **Run by another user:** no password, the installing administrator's session creates it.
+- **Run by a regular user:** no password, the installing administrator's session creates it. A
+  package cannot know the users of a NAS, so this is for a build of your own.
 - **Uninstall:** a step deletes the task.
 - **Manual setup:** the step also explains how to create the task by hand. The script ships
   as `scripts/scheduled_task`, owned by root on the NAS, and the run command checks its
@@ -309,9 +310,8 @@ language file, in English. A wizard written by a script (`install_uifile.sh`) ca
 it. `SCHEDULED_TASK` is ignored below DSM 7: there a package already runs as root, and can
 do the same work from its own scripts (in `service_prestart`, for instance).
 
-`spk/demoscheduledtask` is a working example: its task appends a line saying who ran it to
-the package log and shows a DSM notification. It runs as the package user; build it with
-`make SCHEDULED_TASK_USER=root ...` for a root task.
+`spk/demoscheduledtask` is a working example: its task, run by root, appends a line saying
+who ran it to the package log and shows a DSM notification.
 
 ## Example: Share Name Wizard
 

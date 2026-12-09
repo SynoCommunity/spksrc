@@ -17,7 +17,7 @@ LICENSE = GPLv2
 SERVICE_USER = auto
 STARTABLE = no
 
-# Run by the package user; build with SCHEDULED_TASK_USER=root for a root task
+# Run by root (SCHEDULED_TASK_USER defaults to root)
 SCHEDULED_TASK = src/demoscheduledtask-task.sh
 SCHEDULED_TASK_DESC = it appends a line saying who ran it to the package log and shows a DSM notification
 

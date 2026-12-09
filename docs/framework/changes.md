@@ -131,7 +131,7 @@ If you only read one thing, read this. The details are in the dated log below.
     - **What:** `SCHEDULED_TASK = src/<script>` in an spk Makefile adds a step to the DSM 7
       install and upgrade wizards that creates, or updates, a Task Scheduler task whose
       command is the script's text, and runs it; the uninstall wizard deletes it. It runs
-      as `SCHEDULED_TASK_USER` (`root`, or by default the package user) at
+      as `SCHEDULED_TASK_USER` (`root` by default, or a regular DSM user) at
       `SCHEDULED_TASK_EVENT` (`bootup`, `shutdown`). A root task asks for the administrator's
       password: `SYNO.Core.EventScheduler.Root` and its token on DSM 7.2,
       `SYNO.Core.EventScheduler` on 7.0 and 7.1, found out at run time. The script also

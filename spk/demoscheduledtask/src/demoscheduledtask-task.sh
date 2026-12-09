@@ -1,7 +1,7 @@
 #!/bin/sh
 # Scheduled task of demoscheduledtask (SCHEDULED_TASK): this text is the task command,
-# run at every boot and once from the install and upgrade wizards, by the package user
-# (SCHEDULED_TASK_USER unset) or by root (SCHEDULED_TASK_USER = root).
+# run at every boot and once from the install and upgrade wizards, by root, or by the
+# regular DSM user a local build names in SCHEDULED_TASK_USER.
 PKG=demoscheduledtask
 PKG_USER=sc-$PKG
 
