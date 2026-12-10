@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 10th 2026 — Install guard for scheduled-task post-install hooks"
+??? note "December 10th 2026 — Install guard for scheduled-task post-install hooks (#7902)"
 
     - **What:** `SCHEDULED_TASK_POSTINSTALL` adds a post-install hook to the scheduled-task
       framework. The install/upgrade wizard creates one temporary root boot-up install
@@ -144,6 +144,7 @@ If you only read one thing, read this. The details are in the dated log below.
       framework mechanism for that timing and for cleaning up canceled installs.
     - **Example:** `spk/demoscheduledtask`.
     - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
+    - **PR:** [#7902](https://github.com/SynoCommunity/spksrc/pull/7902)
 
 ??? note "December 9th 2026 — Scheduled tasks at boot-up and shutdown, created by the wizards (#7899)"
 
