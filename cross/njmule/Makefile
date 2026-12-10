@@ -1,5 +1,5 @@
 PKG_NAME = njmule
-PKG_VERS = 0.5.4
+PKG_VERS = 0.8.0
 PKG_EXT = tar.xz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS)-linux-x64-static.$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/njMule/njMule/releases/download/v$(PKG_VERS)
