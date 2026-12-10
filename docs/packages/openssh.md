@@ -46,25 +46,21 @@ The server defaults to:
 
 **DSM 6:** the package runs sshd as root and is started from Package Center. No further setup is needed.
 
-**DSM 7 (required):** DSM 7 does not allow packages to run services as root, which sshd needs. The package therefore cannot be started from Package Center. Create a root task instead:
+**DSM 7:** DSM 7 does not allow packages to run services as root, which sshd needs, so the package cannot be started from Package Center. The last step of the installation wizard instead creates two root Task Scheduler tasks, after you confirm with your DSM password:
 
-1. Open **Control Panel** > **Task Scheduler**
-2. **Create** > **Triggered Task** > **User-defined script**
-3. General: name `OpenSSH`, user **root**, event **Boot-up**
-4. Task Settings > Run command:
-   ```
-   /var/packages/openssh/target/share/service-setup.sh start
-   ```
-5. Save, select the task and click **Run**
+- `openssh-bootup` (event Boot-up): starts sshd. The wizard runs it once, and it starts sshd as soon as the installation finishes.
+- `openssh-shutdown` (event Shutdown): stops sshd.
 
-On first start the script generates a host key and a default `sshd_config`. Then test from another machine:
+If you untick the box, or DSM refuses the tasks, the next page shows how to create them by hand in **Control Panel** > **Task Scheduler**.
+
+On first start the task generates a host key and a default `sshd_config`. Then test from another machine:
 
 ```bash
 ssh -p 22022 your-username@your-nas-ip
 ```
 
-!!! warning "The root task runs files owned by the package user"
-    On DSM 7 the boot task runs `service-setup.sh` and `sbin/sshd` as root, but the package folder belongs to the package user. Anyone who can write as that user gets root at the next boot. Nothing runs as that user on DSM 7, which limits the risk, but only administrators should be able to act as it.
+!!! info "What the root task protects"
+    The package's files belong to the package user, but sshd runs as root. Before starting sshd, the boot-up task therefore makes the package folder (`/var/packages/openssh/target`: binaries and libraries) and the configuration folder (`/var/packages/openssh/var/etc`) owned by root, and refuses to start if the configuration folder holds a symbolic or hard link. The shutdown task hands the configuration folder back to the package user, so that the uninstall wizard can erase it. The tasks log to `/var/log/packages/openssh.log`.
 
 Keep DSM's own SSH service enabled until the new server works. Afterwards you may disable it in **Control Panel** > **Terminal & SNMP**, and move this server to port 22 (see below).
 
@@ -108,12 +104,8 @@ To allow older clients, append `,curve25519-sha256` to `KexAlgorithms`.
 
 ### Changing the port
 
-1. Edit `Port` in the configuration file above
-2. Restart the server:
-   ```
-   sudo /var/packages/openssh/target/share/service-setup.sh stop
-   sudo /var/packages/openssh/target/share/service-setup.sh start
-   ```
+1. Edit `Port` in the configuration file above, as root (`sudo vi ...`): on DSM 7 the file belongs to root while sshd runs
+2. Restart the server: on DSM 7 select the `openssh-bootup` task in **Control Panel** > **Task Scheduler** and click **Run** (it restarts sshd); on DSM 6 restart the package in Package Center
 3. Update the DSM firewall rule (**Control Panel** > **Security** > **Firewall**). The package registers `22022/tcp` at install time only, so it does not follow the change.
 
 ### Home directory permissions
@@ -133,18 +125,8 @@ This build has no PAM, so the password is checked against `/etc/shadow`: no two-
 
 ### Upgrade and uninstall (DSM 7)
 
-The package cannot stop the root sshd started by your Task Scheduler task:
-
-- **Upgrade:** stop sshd before (`service-setup.sh stop`), then run the task or `service-setup.sh start` after. Until then the old version keeps serving.
-- **Uninstall:** stop sshd and delete the task first. Otherwise sshd keeps listening until the next reboot and the task points to a script that no longer exists.
-
-### Service control
-
-```
-service-setup.sh start | stop | status
-```
-
-located in `/var/packages/openssh/target/share/` and run as root.
+- **Upgrade:** the upgrade wizard updates the tasks and runs `openssh-bootup`, which waits for the new version to be installed, then restarts sshd.
+- **Uninstall:** the uninstall wizard runs `openssh-shutdown`, which stops sshd, then deletes the tasks.
 
 ## Usage
 
@@ -171,7 +153,8 @@ The type was named `ssh-mldsa44-ed25519@openssh.com` in OpenSSH 10.5, so keys mu
    ```
    sudo netstat -ltnp | grep 22022
    ```
-3. sshd logs to syslog: `sudo tail /var/log/auth.log`
+3. On DSM 7, check the tasks' log: `sudo tail /var/log/packages/openssh.log`
+4. sshd logs to syslog: `sudo tail /var/log/auth.log`
 
 ### Common Error Messages
 

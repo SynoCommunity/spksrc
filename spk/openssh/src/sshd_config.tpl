@@ -1,7 +1,7 @@
 # sshd_config for the OpenSSH package. @VAR@ is replaced at first start.
 Port @PORT@
 HostKey @VAR@/etc/ssh_host_ed25519_key
-PidFile @VAR@/sshd.pid
+PidFile @VAR@/etc/sshd.pid
 
 # Post-quantum hybrid key exchange only. To allow older clients, append
 # ",curve25519-sha256" to this list.
