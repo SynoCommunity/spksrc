@@ -1,7 +1,7 @@
 SPK_NAME = ffmpeg8
 SPK_VERS = 8.1.3
 SKG_MINOR_VERS = $(firstword $(subst ., ,$(SPK_VERS)))
-SPK_REV = 8
+SPK_REV = 9
 SPK_ICON = src/ffmpeg8.png
 CHANGELOG  = "1. Update to version 8.1.3 <br/>"
 CHANGELOG += "2. Update to jellyfin 8.1.3-1 patchset <br/>"
