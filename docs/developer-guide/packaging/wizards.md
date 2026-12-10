@@ -274,19 +274,30 @@ SCHEDULED_TASK_DESC     = It loads the tun module and starts the daemon, then st
 |----------|-------------|
 | `SCHEDULED_TASK_BOOTUP` | The boot-up task: its script, then its arguments |
 | `SCHEDULED_TASK_SHUTDOWN` | The shutdown task: its script, then its arguments |
+| `SCHEDULED_TASK_POSTINSTALL` | Root tasks on DSM 6/7: post-install hook run by the install guard: its script, then its arguments |
 | `SCHEDULED_TASK_USER` | Who runs them: `root` (default), or a regular DSM user. Not the package user: DSM gives no task to a system account such as `sc-<package>`, and the build stops on one |
 | `SCHEDULED_TASK_NAME` | Their names' prefix: `<name>-bootup`, `<name>-shutdown` (default: the package name) |
 | `SCHEDULED_TASK_DESC` | What they do, shown in the wizard; `SCHEDULED_TASK_DESC_<LANG>` in another language |
 
-Either task may be set alone. A task's command is its script's text, after a
-`set -- <arguments>` line: the script reads `$1` as an init.d script does, and no file the
-package can change is run.
+Either task may be set alone. On the legacy path the task command is its script's text,
+after a `set -- <arguments>` line; the guard path instead creates event tasks that run the
+installed root-owned scripts. In both cases root never runs a file the package user can
+change. The install guard is generated as `scripts/scheduled_task_guard.sh` plus a
+package-specific data file; the guard task runs the installed script, and the package's
+`scripts/scheduled_task_postinstall` is the optional post-install hook it runs before
+deleting itself. The install guard is used on DSM 6 and 7 with
+`SCHEDULED_TASK_USER = root`. Regular-user builds keep the wizard-created event tasks
+directly; the guard is not used, and combining `SCHEDULED_TASK_POSTINSTALL` with a
+non-root user is a build error. The guard waits at most ten minutes for the package and
+cannot distinguish a same-version reinstall; use a version/revision change for upgrades.
 
-- **Install and upgrade:** a step, last in the wizard, offers to create the tasks (or to
-  update them, when their text changed), runs the boot-up task at once, never the shutdown
-  one, and goes on by itself. Tasks already there are updated all the same, so an upgrade
-  always leaves them as the package defines them. A wrong password keeps the step, to type
-  it again.
+- **Install and upgrade:** a step, last in the wizard, creates one temporary root
+  **install guard** as a boot-up event task and runs it immediately. Once the package is
+  installed, the guard creates or updates the boot-up and shutdown tasks as root, runs
+  the optional post-install script, runs the boot-up task once, and deletes itself. If
+  the wizard is canceled or the installation fails, the guard times out and deletes
+  itself without creating permanent boot/shutdown tasks. A wrong password keeps the step,
+  to type it again.
 - **Run by root:** the administrator types their DSM password once, as DSM asks for any
   task that runs as root. DSM 7.2 creates the tasks through `SYNO.Core.EventScheduler.Root`
   with a password token (asked for each task, as one may serve once), DSM 6, 7.0 and 7.1
@@ -296,17 +307,20 @@ package can change is run.
 - **Run by a regular user:** no password, the installing administrator's session creates
   them. A package cannot know the users of a NAS, so this is for a build of your own; only
   root has been tested on a NAS so far.
-- **Uninstall:** a step runs the shutdown task, if any, then deletes the tasks.
+- **Uninstall:** a step runs the shutdown task, if any, then deletes the tasks. The
+  install guard normally deleted itself; the uninstall step removes a leftover one too.
 - **Manual setup:** when the box is unticked or DSM refuses the tasks, the next page explains
   how to create them by hand, each command in a text field that can be copied; it is skipped
   once they are created. Each script ships as `scripts/scheduled_task_<event>`, owned by root
-  on the NAS, and the command checks its sha256 before running it.
+  on the NAS, and the command checks its sha256 before running it. The optional
+  `SCHEDULED_TASK_POSTINSTALL` hook is only run by the install guard: when the guard is not
+  used, run its installed script manually as root after installation.
 
 Write the script with these rules in mind:
 
-- The boot-up task runs once from the install wizard, **before** the package is installed,
-  then at every boot: wait for `/var/packages/<package>/INFO`, or do nothing until it is
-  there.
+- The legacy boot-up task runs once from the install wizard, **before** the package is
+  installed, then at every boot; guard-created tasks run after installation. Write the
+  script to wait for `/var/packages/<package>/INFO` when used on the legacy path.
 - A task that keeps running must detach itself, or Task Scheduler waits for it.
 - Run by root, never run a file under `target/` or `var/` (the package user owns them), and
   never write into a directory the package user controls: a symlink there would send the

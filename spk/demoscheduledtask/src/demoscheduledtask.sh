@@ -48,6 +48,10 @@ case "$1" in
         # At shutdown, and from the uninstall wizard as the package goes away.
         log "stop"
         ;;
+    postinstall)
+        # Run once by the install guard after the package files are installed.
+        log "postinstall"
+        ;;
     *)
         echo "usage: $0 start|stop" >&2
         exit 1
