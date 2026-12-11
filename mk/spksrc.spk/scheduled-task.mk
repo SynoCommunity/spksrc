@@ -14,16 +14,14 @@
 #  SCHEDULED_TASK_POSTINSTALL
 #                           one-time root task after the package is installed, e.g.
 #                           src/myapp.sh --postinstall. It waits for the installed script.
-#  SCHEDULED_TASK_USER      who runs them: root (default), or a regular DSM user. Not the
-#                           package user: DSM gives no task to a system account (sc-*).
 #  SCHEDULED_TASK_NAME      their names' prefix: <name>-bootup, <name>-shutdown
 #                           (default: SPK_NAME)
 #  SCHEDULED_TASK_DESC      what they do, shown in the wizard; SCHEDULED_TASK_DESC_<LANG>
 #                           in another language (SCHEDULED_TASK_DESC_FRE)
 #  spk/demoscheduledtask is a working example.
 #
-# The legacy path embeds each event script's text after a "set -- <arguments>" line.
-# Guard-created event tasks instead run the installed root-owned scripts. One that keeps
+# The tasks run as root: what DSM refuses to package code, the reason for them. They run
+# the installed root-owned scripts, created by the install guard. One that keeps
 # running must detach itself (setsid ... &), or Task Scheduler waits for it. DSM refuses
 # a "%" in a task command: build one with $(printf '\045'). Script arguments are Make
 # words (no spaces or quotes).
@@ -44,19 +42,13 @@ SCHEDULED_TASK_POSTINSTALL ?=
 ifneq ($(strip $(SCHEDULED_TASK_EVENTS))$(strip $(SCHEDULED_TASK_POSTINSTALL)),)
 ifeq ($(call version_ge, ${TCVERSION}, 6.0),1)
 
-SCHEDULED_TASK_USER  ?= root
+# Root only: the install guard creates the tasks through root synowebapi, and a package
+# cannot name the regular users of a NAS, nor give a task to its own (a system account).
+ifneq ($(filter-out root,$(SCHEDULED_TASK_USER)),)
+$(error SCHEDULED_TASK_USER '$(SCHEDULED_TASK_USER)': scheduled tasks run as root only)
+endif
+SCHEDULED_TASK_USER   = root
 SCHEDULED_TASK_NAME  ?= $(SPK_NAME)
-# Root tasks use the install guard on DSM 6 and 7. Regular-user tasks keep the
-# wizard-created event tasks; the guard needs root synowebapi access.
-SCHEDULED_TASK_USE_GUARD =
-ifeq ($(SCHEDULED_TASK_USER),root)
-SCHEDULED_TASK_USE_GUARD = 1
-endif
-ifeq ($(SCHEDULED_TASK_USE_GUARD),)
-ifneq ($(strip $(SCHEDULED_TASK_POSTINSTALL)),)
-$(error SCHEDULED_TASK_POSTINSTALL requires SCHEDULED_TASK_USER = root)
-endif
-endif
 SCHEDULED_TASK_DESC  ?=
 SCHEDULED_TASK_DIR    = $(MKDIR)/spksrc.spk/scheduled-task
 # Per event: the script (first word) and its arguments (the others)
@@ -73,9 +65,6 @@ scheduled_task_postinstall_args   = $(wordlist 2,99,$(SCHEDULED_TASK_POSTINSTALL
 SCHEDULED_TASK_LANGS  = $(sort $(basename $(notdir $(wildcard $(SCHEDULED_TASK_DIR)/texts/*.json))))
 scheduled_task_desc   = $(or $(SCHEDULED_TASK_DESC_$(shell echo $(1) | tr a-z A-Z)),$(SCHEDULED_TASK_DESC))
 
-ifneq ($(filter sc-%,$(SCHEDULED_TASK_USER)),)
-$(error SCHEDULED_TASK_USER '$(SCHEDULED_TASK_USER)' is a system account, which DSM gives no task: use root or a regular DSM user)
-endif
 
 # One rule per event, its script as prerequisite: an edited script ships again.
 DSM_SCRIPT_FILES += $(addprefix scheduled_task_,$(SCHEDULED_TASK_EVENTS))
@@ -114,7 +103,7 @@ endif
 # package's own from French users. A package with no wizard of a kind gets every language
 # there are texts for. A wizard written by a script (*_uifile.sh) cannot take it.
 define scheduled_task_wizards
-@$(MSG) "Add the scheduled tasks $(foreach e,$(SCHEDULED_TASK_EVENTS),$(SCHEDULED_TASK_NAME)-$(e)) $(if $(SCHEDULED_TASK_USE_GUARD),and install guard) ($(SCHEDULED_TASK_USER)) to the DSM wizards"
+@$(MSG) "Add the scheduled tasks $(foreach e,$(SCHEDULED_TASK_EVENTS),$(SCHEDULED_TASK_NAME)-$(e)) and install guard (root) to the DSM wizards"
 @mkdir -p $(DSM_WIZARDS_DIR)
 @for f in install_uifile.sh upgrade_uifile.sh uninstall_uifile.sh ; do \
    if [ -f "$(DSM_WIZARDS_DIR)/$$f" ] ; then \
@@ -129,8 +118,7 @@ done
          '{ event: $$event, name: $$name, script: $$script, file: $$file, sha: $$sha, args: $$ARGS.positional }' \
          --args $(call scheduled_task_args,$(e)) > $(WORK_DIR)/scheduled-task-$(e).json || exit 1 ;) true
 @if [ -n "$(SCHEDULED_TASK_EVENTS)" ]; then cat $(foreach e,$(SCHEDULED_TASK_EVENTS),$(WORK_DIR)/scheduled-task-$(e).json) > $(WORK_DIR)/scheduled-tasks.json; else echo '[]' > $(WORK_DIR)/scheduled-tasks.json; fi
-@if [ -n "$(SCHEDULED_TASK_USE_GUARD)" ]; then \
-   cp $(SCHEDULED_TASK_DIR)/guard.sh $(DSM_SCRIPTS_DIR)/scheduled_task_guard.sh; \
+@cp $(SCHEDULED_TASK_DIR)/guard.sh $(DSM_SCRIPTS_DIR)/scheduled_task_guard.sh; \
    { \
       echo "PKG_NAME=$(SPK_NAME)"; \
       echo "PKG_VERSION=$(SPK_VERS)-$(SPK_REV)"; \
@@ -159,14 +147,12 @@ done
          --arg owner "$(SCHEDULED_TASK_USER)" \
          --rawfile script $(WORK_DIR)/scheduled-task-guard-command.sh \
          '{ event: $$event, name: $$name, file: $$file, owner: $$owner, script: $$script, args: [] }' \
-         > $(WORK_DIR)/scheduled-task-guard.json || exit 1 ; \
-else echo null > $(WORK_DIR)/scheduled-task-guard.json ; fi
+         > $(WORK_DIR)/scheduled-task-guard.json || exit 1
 @$(foreach l,$(SCHEDULED_TASK_LANGS),\
    jq -n --slurpfile tasks $(WORK_DIR)/scheduled-tasks.json \
          --argjson guard "$$(cat $(WORK_DIR)/scheduled-task-guard.json)" \
          --argjson t "$$(cat $(SCHEDULED_TASK_DIR)/texts/$(l).json)" \
          --rawfile create_js $(SCHEDULED_TASK_DIR)/create.js \
-         --rawfile legacy_create_js $(SCHEDULED_TASK_DIR)/create-legacy.js \
          --rawfile current_js $(SCHEDULED_TASK_DIR)/current.js \
          --rawfile manual_js $(SCHEDULED_TASK_DIR)/manual.js \
          --rawfile delete_js $(SCHEDULED_TASK_DIR)/delete.js \

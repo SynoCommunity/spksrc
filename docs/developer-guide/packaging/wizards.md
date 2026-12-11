@@ -274,23 +274,20 @@ SCHEDULED_TASK_DESC     = It loads the tun module and starts the daemon, then st
 |----------|-------------|
 | `SCHEDULED_TASK_BOOTUP` | The boot-up task: its script, then its arguments |
 | `SCHEDULED_TASK_SHUTDOWN` | The shutdown task: its script, then its arguments |
-| `SCHEDULED_TASK_POSTINSTALL` | Root tasks on DSM 6/7: post-install hook run by the install guard: its script, then its arguments |
-| `SCHEDULED_TASK_USER` | Who runs them: `root` (default), or a regular DSM user. Not the package user: DSM gives no task to a system account such as `sc-<package>`, and the build stops on one |
+| `SCHEDULED_TASK_POSTINSTALL` | Post-install hook run by the install guard: its script, then its arguments |
 | `SCHEDULED_TASK_NAME` | Their names' prefix: `<name>-bootup`, `<name>-shutdown` (default: the package name) |
 | `SCHEDULED_TASK_DESC` | What they do, shown in the wizard; `SCHEDULED_TASK_DESC_<LANG>` in another language |
 
-Either task may be set alone. On the legacy path the task command is its script's text,
-after a `set -- <arguments>` line; the guard path instead creates event tasks that run the
-installed root-owned scripts. In both cases root never runs a file the package user can
-change: on DSM 6, 7.1 and 7.4, `/var/packages/<package>` and its `scripts/` folder and files
+Either task may be set alone. The tasks run as **root**, the reason for them: a package
+cannot name the regular users of a NAS, and DSM gives no task to a system account such as
+`sc-<package>`; a `SCHEDULED_TASK_USER` other than `root` stops the build. The install
+guard creates event tasks that run the installed root-owned scripts, and root never runs a
+file the package user can change: on DSM 6, 7.1 and 7.4, `/var/packages/<package>` and its `scripts/` folder and files
 belong to root (755), only `target` belongs to the package user. The guard task checks the
 hashes of both its script and its data file before running them. The install guard is generated as `scripts/scheduled_task_guard.sh` plus a
 package-specific data file; the guard task runs the installed script, and the package's
 `scripts/scheduled_task_postinstall` is the optional post-install hook it runs before
-deleting itself. The install guard is used on DSM 6 and 7 with
-`SCHEDULED_TASK_USER = root`. Regular-user builds keep the wizard-created event tasks
-directly; the guard is not used, and combining `SCHEDULED_TASK_POSTINSTALL` with a
-non-root user is a build error. The guard waits at most ten minutes for the package, then
+deleting itself, on DSM 6 and 7. The guard waits at most ten minutes for the package, then
 gives up with a DSM notification, as it does when a task cannot be created or the
 post-install script fails. It cannot distinguish a same-version reinstall; use a
 version/revision change for upgrades.
@@ -308,9 +305,6 @@ version/revision change for upgrades.
   through `SYNO.Core.EventScheduler`; the wizard finds out which at run time, so one
   package works on both. The password field is emptied before the wizard goes on, so it
   never reaches the package scripts.
-- **Run by a regular user:** no password, the installing administrator's session creates
-  them. A package cannot know the users of a NAS, so this is for a build of your own; only
-  root has been tested on a NAS so far.
 - **Uninstall:** a step runs the shutdown task, if any, then deletes the tasks. The
   install guard normally deleted itself; the uninstall step removes a leftover one too.
 - **Manual setup:** when the box is unticked or DSM refuses the tasks, the next page explains
@@ -322,9 +316,8 @@ version/revision change for upgrades.
 
 Write the script with these rules in mind:
 
-- The legacy boot-up task runs once from the install wizard, **before** the package is
-  installed, then at every boot; guard-created tasks run after installation. Write the
-  script to wait for `/var/packages/<package>/INFO` when used on the legacy path.
+- The tasks are created after the package is installed, and the boot-up one runs once then,
+  then at every boot: no need to wait for the package.
 - A task that keeps running must detach itself, or Task Scheduler waits for it. The install
   guard also runs the boot-up script itself, once, and waits for it before deleting itself.
 - Run by root, never run a file under `target/` or `var/` (the package user owns them), and

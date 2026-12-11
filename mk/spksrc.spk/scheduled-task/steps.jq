@@ -2,7 +2,7 @@
 # each a list: scheduled-task.mk appends create (the step that creates the tasks, then the
 # manual setup page) to the install and upgrade wizards, delete to the uninstall one.
 # Inputs: $tasks (one {event, name, script, file, sha, args} per task), $guard
-# (null or the one-time install guard {event, name, file, owner, script, args}), $t
+# (the one-time install guard {event, name, file, owner, script, args}), $t
 # (the texts of the language, texts/<lang>.json), $create_js, $current_js, $manual_js,
 # $delete_js, $user, $display, $desc.
 def html: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
@@ -17,7 +17,7 @@ def manual: "echo \"" + .sha + "  " + .file + "\" | sha256sum -c --status && /bi
             + (if (.args | length) == 0 then "" else " " + (.args | map(squote) | join(" ")) end);
 
 ($user == "root") as $root
-| (if $guard then $create_js else $legacy_create_js end) as $create
+| $create_js as $create
 | [ $tasks[] | { name, event, operation: (setline + .script) } ] as $defs
 | [ $defs[] | { task_name: .name, owner: {"0": $user}, event: .event, enable: true,
                 depend_on_task: "", notify_enable: false, notify_mail: "", notify_if_error: false,
@@ -33,7 +33,7 @@ def manual: "echo \"" + .sha + "  " + .file + "\" | sha256sum -c --status && /bi
       items: ([
         { desc: (($t.needs | fmt($words))
                  + (if $desc == "" then "" else " " + ($desc | html) + "." end)
-                 + (if $guard then " " + $t.guard_note else "" end)
+                 + " " + $t.guard_note
                  + (if $root then " " + $t.root_note else "" end)
                  + " " + $t.untick) },
         { type: "multiselect",

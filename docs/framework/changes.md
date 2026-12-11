@@ -134,9 +134,10 @@ If you only read one thing, read this. The details are in the dated log below.
       guard-spec hash, creates or updates the boot/shutdown event tasks as root through
       `synowebapi`, runs the optional post-install script and the boot-up task once, then
       deletes itself. A canceled or failed install makes the guard time out and remove
-      itself without creating permanent tasks. The guard is shell-only and works on DSM 6
-      and 7 for root tasks; regular-user builds keep the legacy wizard-created tasks, and
-      combining `SCHEDULED_TASK_POSTINSTALL` with a non-root user is a build error.
+      itself without creating permanent tasks, and notifies the administrators when it
+      gives up or a task cannot be created. The guard is shell-only and works on DSM 6
+      and 7. The tasks run as root only: a `SCHEDULED_TASK_USER` other than `root` stops
+      the build, and the wizard path that created regular-user tasks is gone.
       Same-version reinstalls are not distinguished; use a version/revision change for
       upgrades.
     - **Why:** the wizard runs before package files are installed, so root post-install

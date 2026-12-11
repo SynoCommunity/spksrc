@@ -365,8 +365,8 @@ These variables apply to `spk/` package Makefiles.
 | `SERVICE_WIZARD_SHARENAME` | Wizard share variable for shared folder |
 | `FWPORTS` | Path to firewall port configuration file |
 | `SPK_COMMANDS` | List of `bin/command` paths for `/usr/local/bin` symlinks |
-| `SCHEDULED_TASK_BOOTUP`, `SCHEDULED_TASK_SHUTDOWN` | DSM 6 and 7: script and arguments of Task Scheduler tasks created and deleted by the wizards, run at boot-up and shutdown by `SCHEDULED_TASK_USER` (`root` by default, or a regular DSM user) ([Scheduled Tasks](wizards.md#scheduled-tasks-dsm-6-and-7)) |
-| `SCHEDULED_TASK_POSTINSTALL` | DSM 6/7 with `SCHEDULED_TASK_USER = root`: post-install hook run by the install guard after the package files are installed ([Scheduled Tasks](wizards.md#scheduled-tasks-dsm-6-and-7)) |
+| `SCHEDULED_TASK_BOOTUP`, `SCHEDULED_TASK_SHUTDOWN` | DSM 6 and 7: script and arguments of Task Scheduler tasks created and deleted by the wizards, run as root at boot-up and shutdown ([Scheduled Tasks](wizards.md#scheduled-tasks-dsm-6-and-7)) |
+| `SCHEDULED_TASK_POSTINSTALL` | DSM 6 and 7: post-install hook run by the install guard after the package files are installed ([Scheduled Tasks](wizards.md#scheduled-tasks-dsm-6-and-7)) |
 
 ```makefile
 STARTABLE = yes
