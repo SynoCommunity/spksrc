@@ -152,6 +152,7 @@ done
       -e 's|@GUARD_SH@|/var/packages/$(SPK_NAME)/scripts/scheduled_task_guard.sh|g' \
       -e 's|@GUARD_DATA@|/var/packages/$(SPK_NAME)/scripts/scheduled_task_guard.dat|g' \
       -e "s|@GUARD_SHA@|$$SHA|g" \
+      -e "s|@GUARD_SH_SHA@|$$(sha256sum $(SCHEDULED_TASK_DIR)/guard.sh | cut -d' ' -f1)|g" \
       $(SCHEDULED_TASK_DIR)/guard-command.sh > $(WORK_DIR)/scheduled-task-guard-command.sh ; \
    jq -n --arg event guard --arg name "$(SCHEDULED_TASK_NAME)-guard" \
          --arg file /var/packages/$(SPK_NAME)/scripts/scheduled_task_guard.sh \

@@ -19,7 +19,8 @@
     "enter_password": "Enter your password, or untick the box to set the tasks up by hand.",
     "wrong_password": "DSM did not accept the password{code}. Type it again, or untick the box to set the tasks up by hand.",
     "not_created": "DSM did not create the scheduled tasks{code}. The next page shows how to set them up by hand.",
-    "press_next": "Press Next to continue."
+    "press_next": "Press Next to continue.",
+    "guard_not_run": "DSM did not start the install guard{code}: the scheduled tasks will not be created. Run the task in Task Scheduler, or create the tasks by hand."
   },
   "manual_save": " Save.",
   "manual_run": " Save, then Run the boot-up task."

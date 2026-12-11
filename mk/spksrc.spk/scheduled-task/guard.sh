@@ -12,6 +12,12 @@ log() {
     echo "$(date "+${P}Y/${P}m/${P}d ${P}H:${P}M:${P}S")	install guard: $*" >> "${LOG}"
 }
 
+# Logged, and notified: the wizard is over, nobody would see it otherwise.
+notify() {
+    log "$*"
+    /usr/syno/bin/synodsmnotify @administrators "${PKG_NAME}" "$*" >/dev/null 2>&1
+}
+
 if "${SYNOWEBAPI}" --help 2>&1 | grep -q -- '--exec-fastwebapi'; then
     api() { "${SYNOWEBAPI}" --exec-fastwebapi "$@"; }
     q() { printf '%s' "$1"; }
@@ -31,7 +37,7 @@ while [ ! -f "${PKG_DIR}/INFO" ] || \
       [ -e "${PKG_DIR}/installing" ]; do
     i=$((i + 1))
     if [ "${i}" -gt 600 ]; then
-        log "timed out waiting for ${PKG_NAME} ${PKG_VERSION}"
+        notify "Its scheduled tasks were not created: ${PKG_NAME} ${PKG_VERSION} was not installed within 10 minutes. Install it again, or create the tasks by hand in Task Scheduler."
         cleanup
         exit 0
     fi
@@ -49,7 +55,7 @@ printf '%s\n' "${TASK_LINES}" | while IFS='|' read -r EVENT NAME FILE ARGS; do
         operation="$(q "${OPERATION}")" 2>&1)
     case "${RESULT}" in
         *'"success":true'*|*'"success": true'*|*'"success" : true'*) ;;
-        *) log "failed to create ${NAME}: ${RESULT}" ;;
+        *) notify "The scheduled task ${NAME} could not be created: ${RESULT}" ;;
     esac
 done
 
@@ -66,7 +72,7 @@ esac
 
 if [ -n "${POSTINSTALL_FILE}" ]; then
     /bin/sh "${POSTINSTALL_FILE}" ${POSTINSTALL_ARGS}
-    [ "$?" -eq 0 ] || log "post-install script failed"
+    [ "$?" -eq 0 ] || notify "The post-install script of ${PKG_NAME} failed, see ${LOG}"
 fi
 cleanup
 exit 0

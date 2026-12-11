@@ -87,7 +87,7 @@
         }
         if (!found) { notCreated(null); return; }
         request('SYNO.Core.EventScheduler', 'run', 1, { task_name: guard.name }, function (ok, res) {
-          if (!ok) { show('Install guard run failed: ' + JSON.stringify(res)); }
+          if (!ok) { show(withCode(T.guard_not_run, errOf(res))); }
           done();
         });
       });

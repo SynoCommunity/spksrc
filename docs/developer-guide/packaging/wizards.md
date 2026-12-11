@@ -282,14 +282,18 @@ SCHEDULED_TASK_DESC     = It loads the tun module and starts the daemon, then st
 Either task may be set alone. On the legacy path the task command is its script's text,
 after a `set -- <arguments>` line; the guard path instead creates event tasks that run the
 installed root-owned scripts. In both cases root never runs a file the package user can
-change. The install guard is generated as `scripts/scheduled_task_guard.sh` plus a
+change: on DSM 6, 7.1 and 7.4, `/var/packages/<package>` and its `scripts/` folder and files
+belong to root (755), only `target` belongs to the package user. The guard task checks the
+hashes of both its script and its data file before running them. The install guard is generated as `scripts/scheduled_task_guard.sh` plus a
 package-specific data file; the guard task runs the installed script, and the package's
 `scripts/scheduled_task_postinstall` is the optional post-install hook it runs before
 deleting itself. The install guard is used on DSM 6 and 7 with
 `SCHEDULED_TASK_USER = root`. Regular-user builds keep the wizard-created event tasks
 directly; the guard is not used, and combining `SCHEDULED_TASK_POSTINSTALL` with a
-non-root user is a build error. The guard waits at most ten minutes for the package and
-cannot distinguish a same-version reinstall; use a version/revision change for upgrades.
+non-root user is a build error. The guard waits at most ten minutes for the package, then
+gives up with a DSM notification, as it does when a task cannot be created or the
+post-install script fails. It cannot distinguish a same-version reinstall; use a
+version/revision change for upgrades.
 
 - **Install and upgrade:** a step, last in the wizard, creates one temporary root
   **install guard** as a boot-up event task and runs it immediately. Once the package is
@@ -321,7 +325,8 @@ Write the script with these rules in mind:
 - The legacy boot-up task runs once from the install wizard, **before** the package is
   installed, then at every boot; guard-created tasks run after installation. Write the
   script to wait for `/var/packages/<package>/INFO` when used on the legacy path.
-- A task that keeps running must detach itself, or Task Scheduler waits for it.
+- A task that keeps running must detach itself, or Task Scheduler waits for it. The install
+  guard also runs the boot-up script itself, once, and waits for it before deleting itself.
 - Run by root, never run a file under `target/` or `var/` (the package user owns them), and
   never write into a directory the package user controls: a symlink there would send the
   write anywhere. Do such work as the package user (`su -s /bin/sh sc-<package> -c ...`).
