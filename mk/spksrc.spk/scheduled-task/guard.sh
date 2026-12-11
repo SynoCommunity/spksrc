@@ -1,6 +1,7 @@
 #!/bin/sh
 # Create a package's scheduled tasks and run its post-install hook. Run by the
-# temporary root boot-up guard task the wizard creates and runs at once.
+# temporary root boot-up guard task the wizard creates and runs at once; that task
+# deletes itself once this script is over, whatever its outcome.
 DATA="$1"
 . "$DATA" || exit 1
 PKG_DIR=/var/packages/${PKG_NAME}
@@ -26,11 +27,6 @@ else
     q() { printf '"%s"' "$1"; }
 fi
 
-cleanup() {
-    api api=SYNO.Core.EventScheduler method=delete version=1 task_name="$(q "${GUARD_TASK}")" >/dev/null 2>&1
-    return 0
-}
-
 i=0
 while [ ! -f "${PKG_DIR}/INFO" ] || \
       ! grep -q "^version=\"${PKG_VERSION}\"$" "${PKG_DIR}/INFO" 2>/dev/null || \
@@ -38,7 +34,6 @@ while [ ! -f "${PKG_DIR}/INFO" ] || \
     i=$((i + 1))
     if [ "${i}" -gt 600 ]; then
         notify "Its scheduled tasks were not created: ${PKG_NAME} ${PKG_VERSION} was not installed within 10 minutes. Install it again, or create the tasks by hand in Task Scheduler."
-        cleanup
         exit 0
     fi
     sleep 1
@@ -47,6 +42,8 @@ done
 printf '%s\n' "${TASK_LINES}" | while IFS='|' read -r EVENT NAME FILE ARGS; do
     [ -n "${NAME}" ] || continue
     OPERATION="/bin/sh ${FILE} ${ARGS}"
+    # Delete, then create. Through synowebapi (DSM 7.1 and 7.4), get on a missing task
+    # reports it found, and set reports success and creates nothing.
     api api=SYNO.Core.EventScheduler method=delete version=1 task_name="$(q "${NAME}")" >/dev/null 2>&1
     RESULT=$(api api=SYNO.Core.EventScheduler method=create version=1 \
         task_name="$(q "${NAME}")" owner='{"0":"root"}' event="$(q "${EVENT}")" \
@@ -74,5 +71,4 @@ if [ -n "${POSTINSTALL_FILE}" ]; then
     /bin/sh "${POSTINSTALL_FILE}" ${POSTINSTALL_ARGS}
     [ "$?" -eq 0 ] || notify "The post-install script of ${PKG_NAME} failed, see ${LOG}"
 fi
-cleanup
 exit 0
