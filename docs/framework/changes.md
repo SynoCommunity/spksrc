@@ -126,6 +126,27 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 10th 2026 — Install guard for scheduled-task post-install hooks (#7902)"
+
+    - **What:** `SCHEDULED_TASK_POSTINSTALL` adds a post-install hook to the scheduled-task
+      framework. The install/upgrade wizard creates one temporary root boot-up install
+      guard and runs it immediately. The guard waits for the package files and expected
+      guard-spec hash, creates or updates the boot/shutdown event tasks as root through
+      `synowebapi`, runs the optional post-install script and the boot-up task once, then
+      deletes itself. A canceled or failed install makes the guard time out and remove
+      itself without creating permanent tasks, and notifies the administrators when it
+      gives up or a task cannot be created. The guard is shell-only and works on DSM 6
+      and 7. The tasks run as root only: a `SCHEDULED_TASK_USER` other than `root` stops
+      the build, and the wizard path that created regular-user tasks is gone.
+      Same-version reinstalls are not distinguished; use a version/revision change for
+      upgrades.
+    - **Why:** the wizard runs before package files are installed, so root post-install
+      work previously needed package-specific wait heuristics. The guard provides one
+      framework mechanism for that timing and for cleaning up canceled installs.
+    - **Example:** `spk/demoscheduledtask`.
+    - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
+    - **PR:** [#7902](https://github.com/SynoCommunity/spksrc/pull/7902)
+
 ??? note "December 9th 2026 — Scheduled tasks at boot-up and shutdown, created by the wizards (#7899)"
 
     - **What:** `SCHEDULED_TASK_BOOTUP` and `SCHEDULED_TASK_SHUTDOWN` (a script, then its
