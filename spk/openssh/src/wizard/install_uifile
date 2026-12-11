@@ -1,0 +1,12 @@
+[{
+    "step_title": "OpenSSH server",
+    "items": [{
+        "type": "textfield",
+        "desc": "DSM 7 does not let packages run services as root, which sshd needs: the next step creates root Task Scheduler tasks that start sshd at boot (and once the install finishes) and stop it at shutdown. Test from another machine with: ssh -p @PORT@ user@nas. The user must be in the administrators group, with the user home service enabled and a public key in ~/.ssh/authorized_keys (add it with File Station or through DSM SSH on port 22). Password login is disabled. The config is @INSTALL_PREFIX_VAR@/etc/sshd_config, owned by root while sshd runs. Keep DSM SSH enabled (port 22) as a fallback until the new server works.",
+        "subitems": [{
+            "key": "wizard_ack",
+            "desc": "I have read the instructions above",
+            "defaultValue": "ok"
+        }]
+    }]
+}]
