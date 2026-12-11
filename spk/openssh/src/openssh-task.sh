@@ -1,7 +1,7 @@
 #!/bin/sh
 # DSM 7 scheduled tasks of OpenSSH, run by root (SCHEDULED_TASK_BOOTUP, _SHUTDOWN):
-#   start <version>  at boot-up, and from the install and upgrade wizards
-#   stop             at shutdown, and from the uninstall wizard
+#   start  at boot-up, and once by the install guard after an install or upgrade
+#   stop   at shutdown, and from the uninstall wizard
 # The framework puts "set -- <arguments>" ahead of this text, which is the task
 # command: /bin/sh, and no percent sign (DSM refuses it in a task command).
 #
@@ -78,21 +78,9 @@ start() {
 
 case "$1" in
     start)
-        # From the install and upgrade wizards it runs before the package (or its new
-        # version) is installed: wait for it in the background, immune to hangups, so
-        # that neither the wizard nor Task Scheduler waits for this script. Without a
-        # version (run by hand), any installed version will do.
-        (
-            trap '' HUP
-            i=0
-            until [ -x "$SSHD" ] && { [ -z "$2" ] || grep -qx "version=\"$2\"" /var/packages/$PKG/INFO 2>/dev/null; }; do
-                i=$((i + 1)); [ $i -gt 120 ] && { log "gave up waiting for $PKG $2"; exit 1; }
-                sleep 5
-            done
-            # Let the installer finish once it had to be waited for
-            [ $i -gt 0 ] && sleep 10
-            start || log "sshd not started"
-        ) </dev/null >/dev/null 2>&1 &
+        # The install guard runs it once the package (or its new version) is
+        # installed, and waits for it. sshd detaches by itself.
+        start || { log "sshd not started"; exit 1; }
         ;;
     stop)
         # At shutdown, and from the uninstall wizard while the package's files go:
@@ -103,7 +91,7 @@ case "$1" in
         fi
         ;;
     *)
-        echo "usage: $0 start [version] | stop" >&2
+        echo "usage: $0 start|stop" >&2
         exit 1
         ;;
 esac
