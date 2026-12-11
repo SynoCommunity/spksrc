@@ -1,0 +1,12 @@
+{
+   "application": "app:displayname",
+   "id": "SYNO.SDS.WeTTY.Application",
+   "alias": "wetty",
+   "fqdn": "wetty.example.com",
+   "https": {"hsts": false, "http2": false},
+   "alternatePort": {"http": 14650, "https": 14651},
+   "injectable": false,
+   "index": "index.cgi",
+   "root": "/usr/syno/synoman",
+   "version": 2
+}
