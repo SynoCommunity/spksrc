@@ -10,12 +10,11 @@ include ../../mk/spksrc.common.mk
 
 # DSM 6 runs the service as root through the generic installer. DSM 7 does not
 # allow packages to run services as root, which sshd requires: root scheduled tasks,
-# created by the wizards, start and stop it instead. The version lets the boot-up task
-# run from the upgrade wizard wait for the new files.
+# created by the wizards' install guard, start and stop it instead.
 ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
 STARTABLE = no
 WIZARDS_DIR = $(WORK_DIR)/openssh-wizards
-SCHEDULED_TASK_BOOTUP = src/openssh-task.sh start $(SPK_VERS)-$(SPK_REV)
+SCHEDULED_TASK_BOOTUP = src/openssh-task.sh start
 SCHEDULED_TASK_SHUTDOWN = src/openssh-task.sh stop
 SCHEDULED_TASK_DESC = They make the package files root-owned, prepare the configuration and host key, then start sshd; at shutdown they stop it
 else

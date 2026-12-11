@@ -125,7 +125,7 @@ This build has no PAM, so the password is checked against `/etc/shadow`: no two-
 
 ### Upgrade and uninstall (DSM 7)
 
-- **Upgrade:** the upgrade wizard updates the tasks and runs `openssh-bootup`, which waits for the new version to be installed, then restarts sshd.
+- **Upgrade:** the upgrade wizard starts the framework's install guard, which waits for the new version to be installed, updates the tasks and runs `openssh-bootup`, which restarts sshd.
 - **Uninstall:** the uninstall wizard runs `openssh-shutdown`, which stops sshd, then deletes the tasks.
 
 ## Usage
