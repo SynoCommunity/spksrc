@@ -57,15 +57,14 @@ endif
 # [PyYAML]
 DEPENDS += cross/libyaml
 
-# [greenlet]
-# develop dropped greenlet. sqlalchemy stays on 2.0.x, and 2.0.54 requires
-# greenlet on x64 and aarch64. 3.5.x needs C++20 (gcc >= 8); older toolchains
-# build 3.0.3 instead.
-ifeq ($(call version_ge, $(TC_GCC), 8.0),1)
-WHEELS += greenlet==3.5.6
-else
-WHEELS += greenlet==3.0.3
-WHEELS_CPPFLAGS += [greenlet] -std=c++11 -fpermissive
+# [sqlalchemy]
+# 2026.12.12 requires SQLAlchemy>=2.1.9,<3. 2.1.10 builds its C extensions
+# with Cython >= 3.3 (see requirements-sqlalchemy-2.1.10.txt). Cython 3.1+
+# output does not compile with GCC 4.x, so DSM 6.2.4 ships the supported
+# pure-Python wheel of the same version. greenlet is only the asyncio extra;
+# sickchill uses a synchronous Session.
+ifeq ($(call version_lt, $(TC_GCC), 5.0),1)
+ENV += DISABLE_SQLALCHEMY_CEXT=1
 endif
 
 # [lxml]
@@ -92,3 +91,12 @@ sickchill_extra_install:
 	install -m 755 -d $(STAGING_DIR)/var
 	@$(MSG) Substituting PYTHON_PACKAGE in service-setup
 	@sed -i 's|@@PYTHON_PACKAGE@@|$(PYTHON_PACKAGE)|g' $(WORK_DIR)/scripts/service-setup
+	@$(MSG) Pinning the sickchill wheel built by python/sickchill
+	@ver=$$(sed -n 's/^PKG_VERS[[:space:]]*=[[:space:]]*//p' ../../python/sickchill/Makefile) ; \
+	wheelhouse=$(STAGING_DIR)/share/wheelhouse ; \
+	for req in $${wheelhouse}/requirements-cross.txt $${wheelhouse}/requirements.txt ; do \
+	   mkdir -p $${wheelhouse} ; \
+	   touch $${req} ; \
+	   grep -qx "sickchill==$${ver}" $${req} || echo "sickchill==$${ver}" >> $${req} ; \
+	   sort -u -o $${req} $${req} ; \
+	done

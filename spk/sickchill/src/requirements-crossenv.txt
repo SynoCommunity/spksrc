@@ -8,13 +8,13 @@ charset_normalizer==3.5.3
 # develop locks 51.0.1. 48.0.1 needs rustc >= 1.83; older toolchains stay on
 # 46.0.7. Both satisfy cryptography>=43. See the Makefile.
 #cryptography==48.0.1           ==> version depends on the toolchain's rust
-# Not a SickChill dependency anymore. sqlalchemy stays on 2.0.x below, and
-# 2.0.54 requires greenlet on x64 and aarch64. See the Makefile.
-#greenlet==3.5.6                ==> supported version depends on gcc version
 lxml==6.2.1
 markupsafe==3.0.4
 #msgpack==1.2.4                 ==> supported version depends on gcc version
 PyYAML==6.0.4
-# develop locks sqlalchemy 2.1.10. 2.1 needs Cython >= 3.1; crossenv keeps
-# Cython 3.0.12, so stay on 2.0.x (same hold as FlexGet).
-sqlalchemy==2.0.54
+# 2026.12.12 requires SQLAlchemy>=2.1.9,<3. Lock pin is 2.1.10. The C
+# extensions need Cython >= 3.3, supplied only for this version by
+# spk/python312/crossenv/requirements-sqlalchemy-2.1.10.txt. GCC < 5 cannot
+# compile that output, so the Makefile sets DISABLE_SQLALCHEMY_CEXT and
+# ships the pure-Python wheel. greenlet is only the asyncio extra.
+sqlalchemy==2.1.10
