@@ -1,0 +1,5 @@
+# SQLAlchemy 2.1.10 build-system requires cython>=3.3 on CPython. Used only
+# when that exact wheel version is built, so 2.0.x builds keep the default
+# crossenv's Cython 3.0.12. pip, setuptools and wheel come from
+# requirements-default.txt. setuptools 82 satisfies >=77.
+build:Cython==3.3.2
