@@ -1,6 +1,6 @@
 SPK_NAME = sickchill
-SPK_VERS = 20261008
-SPK_REV = 14
+SPK_VERS = 20261211
+SPK_REV = 15
 SPK_ICON = src/sickchill.png
 
 PYTHON_PACKAGE = python312
@@ -14,7 +14,8 @@ MAINTAINER = miigotu
 DESCRIPTION = Automatic Video Library Manager for TV Shows. It watches for new episodes of your favorite shows, and when they are posted it does its magic.
 STARTABLE = yes
 DISPLAY_NAME = SickChill
-CHANGELOG = "1. Update to 2026.10.8."
+CHANGELOG = "1. Update to 2026.12.12. <br/>"
+CHANGELOG += "2. Replace Webserver Tornado with Flask."
 
 HOMEPAGE = https://sickchill.github.io/
 LICENSE = GPLv3+
@@ -40,8 +41,12 @@ include ../../mk/spksrc.common.mk
 DEPENDS += python/sickchill
 
 # [cryptography]
-# 48.0.1 needs rustc >= 1.83; older pinned toolchains (e.g. qoriq/rust 1.82)
-# stay on 46.0.7.
+# develop still depends on cryptography>=43. certgen.py and helpers.py use it
+# for the HTTPS certificate (pyOpenSSL is gone). cryptography >= 40 links the
+# OpenSSL at OPENSSL_LIB_DIR / OPENSSL_INCLUDE_DIR, which spksrc sets from the
+# staged prefix, and cryptography >= 47 requires OpenSSL 3. cross/openssl3
+# stays. The lock is 51.0.1; 48.0.1 needs rustc >= 1.83 and older toolchains
+# (e.g. qoriq/rust 1.82) stay on 46.0.7. Both satisfy cryptography>=43.
 DEPENDS += cross/openssl3
 ifeq ($(call version_ge, $(TC_RUSTC), 1.83),1)
 WHEELS += cryptography==48.0.1
@@ -53,8 +58,9 @@ endif
 DEPENDS += cross/libyaml
 
 # [greenlet]
-# 3.5.x needs C++20 (gcc >= 8); older toolchains build 3.0.x instead.
-# Upstream requires >= 3.0.3 (satisfied by both).
+# develop dropped greenlet. sqlalchemy stays on 2.0.x, and 2.0.54 requires
+# greenlet on x64 and aarch64. 3.5.x needs C++20 (gcc >= 8); older toolchains
+# build 3.0.3 instead.
 ifeq ($(call version_ge, $(TC_GCC), 8.0),1)
 WHEELS += greenlet==3.5.6
 else
@@ -76,7 +82,7 @@ ifeq ($(call version_lt, $(TC_GCC), 5.0),1)
 WHEELS_CFLAGS += [msgpack] -std=c11
 WHEELS += msgpack==1.0.5
 else
-WHEELS += msgpack==1.2.3
+WHEELS += msgpack==1.2.4
 endif
 
 include ../../mk/spksrc.spk-meta.mk
