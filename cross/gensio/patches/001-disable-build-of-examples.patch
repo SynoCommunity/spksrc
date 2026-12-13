@@ -4,8 +4,8 @@
 # 
 # Additionally remove the tests and man subdirs
 # 
---- Makefile.am.orig	2025-11-16 22:38:44.000000000 +0000
-+++ Makefile.am	2026-01-30 19:24:00.543967098 +0000
+--- Makefile.am.orig	2026-12-13 14:50:52.626352806 +0000
++++ Makefile.am	2026-12-13 14:50:52.636066537 +0000
 @@ -1,13 +1,12 @@
  
  ACLOCAL_AMFLAGS = -I m4
@@ -20,10 +20,10 @@
 -DIST_SUBDIRS = lib swig c++ include glib tcl tests tools examples man
 +DIST_SUBDIRS = lib swig c++ include glib tcl tools
  
- EXTRA_DIST = README.rst reconf ISSUES TODO
+ EXTRA_DIST = README.rst reconf ISSUES TODO FSK-SOAPY.rst
  
---- c++/Makefile.am.orig	2025-11-16 22:38:44.000000000 +0000
-+++ c++/Makefile.am	2026-01-30 19:22:53.292043313 +0000
+--- c++/Makefile.am.orig	2026-12-13 14:50:52.627861973 +0000
++++ c++/Makefile.am	2026-12-13 14:50:52.636116001 +0000
 @@ -1,4 +1,4 @@
  
 -SUBDIRS = include lib $(SWIG_CPP_DIR) tests examples
