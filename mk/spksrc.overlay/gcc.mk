@@ -18,7 +18,7 @@ GCC_BINUTILS_DIR = $(firstword $(wildcard $(abspath $(CURDIR)/..)/$(OVERLAY_TC)_
 
 .PHONY: gcc-post_install
 gcc-post_install: gcc-link_sysroot gcc-link_as_ld gcc-drop_la
-	@$(MSG) "gcc overlay: linked sysroot + as/ld from $(notdir $(GCC_BINUTILS_DIR))"
+	@$(MSG) "gcc overlay: linked sysroot + as/ld/ar/nm/ranlib from $(notdir $(GCC_BINUTILS_DIR))"
 
 # gcc was configured --with-sysroot=<prefix>/<target>/<suffix>, which is what makes it
 # relocatable; this link is what makes that path real.
@@ -30,13 +30,14 @@ gcc-link_sysroot:
 
 # gcc's driver looks in libexec/gcc/<target>/<vers>/ before PATH, and picks up the HOST
 # assembler if nothing is there. The -B shim covers compiles that carry CFLAGS; this
-# covers the ones that do not.
+# covers the ones that do not. gcc-ar, gcc-nm and gcc-ranlib look there for ar, nm and
+# ranlib, which the gcc archive does not ship: without them they cannot archive LTO objects.
 .PHONY: gcc-link_as_ld
 gcc-link_as_ld:
 	@test -n "$(GCC_BINUTILS_DIR)" || { $(MSG) "gcc overlay: no binutils overlay beside $(OVERLAY_TC)" ; exit 1 ; }
 	@gccexec=$(INSTALL_DIR)/usr/local/libexec/gcc/$(TC_TARGET)/$(PKG_VERS) ; \
 	 mkdir -p $${gccexec} ; \
-	 for tool in as ld ; do \
+	 for tool in as ld ar nm ranlib ; do \
 	   ln -sf $(GCC_BINUTILS_DIR)/work/install/usr/local/bin/$(TC_TARGET)-$${tool} $${gccexec}/$${tool} ; \
 	 done
 
