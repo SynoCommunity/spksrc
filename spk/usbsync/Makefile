@@ -12,7 +12,7 @@ DISPLAY_NAME = USB Sync
 CHANGELOG = "Initial package release."
 HOMEPAGE = https://github.com/alirz1/usbsync
 LICENSE = BSD-3-Clause
-LICENSE_FILE = $(WORK_DIR)/$(PKG_DIR)/LICENSE
+LICENSE_FILE = $(WORK_DIR)/$(SPK_NAME)-$(SPK_VERS)/LICENSE
 
 # Web UI served on this port, opened from Package Center
 ADMIN_PORT = 8765

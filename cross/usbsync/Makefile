@@ -4,6 +4,7 @@ PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/alirz1/usbsync/archive
 PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
+PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 HOMEPAGE = https://github.com/alirz1/usbsync
 COMMENT  = Sync NAS shared folders to and from USB/eSATA drives with rsync.
