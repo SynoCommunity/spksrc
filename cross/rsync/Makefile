@@ -1,5 +1,5 @@
 PKG_NAME = rsync
-PKG_VERS = 3.4.4
+PKG_VERS = 3.5.2
 PKG_EXT = tar.gz
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 PKG_DIST_SITE = https://github.com/RsyncProject/rsync/releases/download/v$(PKG_VERS)

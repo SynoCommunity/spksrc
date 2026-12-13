@@ -1,5 +1,5 @@
 PKG_NAME = ser2net
-PKG_VERS = 4.6.7
+PKG_VERS = 4.6.11
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/cminyard/ser2net/archive
@@ -19,6 +19,9 @@ COMMENT  = Serial to network interface, allows TCP/UDP to serial port connection
 LICENSE  = GPLv2
 
 GNU_CONFIGURE = 1
+# auth.c uses crypt_r() and struct crypt_data, which glibc's crypt.h declares only
+# under _GNU_SOURCE (libxcrypt declares them unconditionally).
+ADDITIONAL_CFLAGS = -D_GNU_SOURCE
 PRE_CONFIGURE_TARGET = ser2net_pre_configure
 POST_INSTALL_TARGET = ser2net_post_install
 
