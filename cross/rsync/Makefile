@@ -13,5 +13,7 @@ COMMENT = Rsync is a fast and extraordinarily versatile file copying tool. It ca
 LICENSE = GPLv3
 
 GNU_CONFIGURE = 1
+# rsync 3.5 enables IDN (libidn2) by default and aborts without idn2.h
+CONFIGURE_ARGS = --disable-idn
 
 include ../../mk/spksrc.cross-cc.mk

@@ -35,7 +35,7 @@ STARTABLE = no
 DOCS_URL = "\<a target=\"_blank\" href=\"https://docs.synocommunity.com/packages/synocli-net/\"\>SynoCli Network Tools\</a\>"
 
 CHANGELOG  = "1. OpenSSH commands (ssh, scp, sftp, sshd...) are no longer linked into /usr/local/bin, where they collided with the OpenSSH package. They remain in /var/packages/synocli-net/target/bin and sbin. <br/>"
-CHANGELOG += "2. Update tmux to v3.8a, socat to v1.8.1.3, rsync to v3.5.2, imapfilter to v2.8.7, nmap to v7.993, screen to v5.0.3, bind to v9.20.31, ser2net to v4.6.11 and gensio to v3.0.5. <br/>"
+CHANGELOG += "2. Update tmux to v3.8a, socat to v1.8.1.3, rsync to v3.5.2, imapfilter to v2.8.7, nmap to v7.993, screen to v5.0.3, bind to v9.20.31, ser2net to v4.6.11, gensio to v3.0.5 and openssh to v10.6p2. <br/>"
 CHANGELOG += "<br/>For package details and specific licences see $(DOCS_URL)".
 
 
