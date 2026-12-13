@@ -2,8 +2,7 @@
 # DSM 7 scheduled tasks of OpenSSH, run by root (SCHEDULED_TASK_BOOTUP, _SHUTDOWN):
 #   start  at boot-up, and once by the install guard after an install or upgrade
 #   stop   at shutdown, and from the uninstall wizard
-# The framework puts "set -- <arguments>" ahead of this text, which is the task
-# command: /bin/sh, and no percent sign (DSM refuses it in a task command).
+# The tasks run this installed, root-owned script with its argument (start or stop).
 #
 # sshd must run as root, but the package user owns the package's files. Before
 # starting sshd, start makes the package folder (binaries, libraries) and the
@@ -19,7 +18,7 @@ LOG=/var/log/packages/$PKG.log
 
 log() {
     mkdir -p /var/log/packages
-    echo "$(date) scheduled task: $1" >> "$LOG"
+    echo "$(date "+%Y/%m/%d %H:%M:%S") scheduled task: $1" >> "$LOG"
 }
 
 # The pids of this package's sshd listener, found by its command line: the pid file

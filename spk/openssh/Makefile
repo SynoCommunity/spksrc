@@ -21,7 +21,7 @@ else
 STARTABLE = yes
 SERVICE_SETUP = src/service-setup.sh
 endif
-SPK_COMMANDS = bin/ssh bin/scp bin/ssh-keygen
+SPK_COMMANDS = bin/scp bin/sftp bin/ssh bin/ssh-add bin/ssh-agent bin/ssh-keygen bin/ssh-keyscan
 
 # Default sshd port, also set in src/openssh.sc
 SSHD_PORT = 22022

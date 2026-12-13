@@ -46,12 +46,14 @@ The server defaults to:
 
 **DSM 6:** the package runs sshd as root and is started from Package Center. No further setup is needed.
 
-**DSM 7:** DSM 7 does not allow packages to run services as root, which sshd needs, so the package cannot be started from Package Center. The last step of the installation wizard instead creates two root Task Scheduler tasks, after you confirm with your DSM password:
+**DSM 7:** DSM 7 does not allow packages to run services as root, which sshd needs, so the package cannot be started from Package Center. The last step of the installation wizard instead creates two root Task Scheduler tasks, after you confirm with your DSM password (asked on DSM 7.2 and later):
 
-- `openssh-bootup` (event Boot-up): starts sshd. The wizard runs it once, and it starts sshd as soon as the installation finishes.
+- `openssh-bootup` (event Boot-up): starts sshd. The framework's install guard runs it once the package is installed, so sshd starts as soon as the installation finishes.
 - `openssh-shutdown` (event Shutdown): stops sshd.
 
-If you untick the box, or DSM refuses the tasks, the next page shows how to create them by hand in **Control Panel** > **Task Scheduler**.
+The wizard always creates or updates the tasks. If DSM refuses them, the next page shows how to create them by hand in **Control Panel** > **Task Scheduler**.
+
+Package Center shows no **Run** button and no "Running" state for this package on DSM 7: the tasks start sshd, not Package Center. It does not mean the package is stopped.
 
 On first start the task generates a host key and a default `sshd_config`. Then test from another machine:
 
@@ -76,7 +78,7 @@ This server refuses passwords, so the key has to be added through another route:
       mkdir -p ~/.ssh && chmod 700 ~/.ssh
       cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys
       ```
-3. Test on port 22022 (see above) and disable DSM's SSH only once that works.
+3. Test on port 22022 (see above) and disable DSM's SSH only once that works. A successful login on DSM's port 22 does not prove the key is installed, as DSM falls back to the password: `ssh -v` shows `Authenticated ... using "publickey"` or `"password"`.
 
 If login still fails, check the home directory permissions (`StrictModes`) in Troubleshooting.
 
@@ -129,6 +131,10 @@ This build has no PAM, so the password is checked against `/etc/shadow`: no two-
 - **Uninstall:** the uninstall wizard runs `openssh-shutdown`, which stops sshd, then deletes the tasks.
 
 ## Usage
+
+### Using this package's `ssh` on the NAS
+
+The package links `scp`, `sftp`, `ssh`, `ssh-add`, `ssh-agent`, `ssh-keygen` and `ssh-keyscan` into `/usr/local/bin`. DSM's `PATH` lists `/usr/bin` first, so a plain `ssh` on the NAS is still DSM's OpenSSH 8.2, which cannot negotiate the post-quantum key exchange. On the NAS, run `/usr/local/bin/ssh`.
 
 ### Post-quantum signature keys
 
