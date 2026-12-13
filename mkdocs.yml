@@ -180,6 +180,7 @@ nav:
       - Borgmatic: packages/borgmatic.md
       - Duplicity: packages/duplicity.md
       - Rclone: packages/rclone.md
+      - USB Sync: packages/usbsync.md
     - CLI:
       - Mosh: packages/mosh.md
       - SynoCli Devel: packages/synocli-devel.md
