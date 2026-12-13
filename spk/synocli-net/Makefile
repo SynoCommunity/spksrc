@@ -1,6 +1,6 @@
 SPK_NAME = synocli-net
 SPK_VERS = 10.0
-SPK_REV = 23
+SPK_REV = 24
 SPK_ICON = src/synocli-net.png
 
 DEPENDS  = cross/tmux
@@ -34,7 +34,7 @@ STARTABLE = no
 
 DOCS_URL = "\<a target=\"_blank\" href=\"https://docs.synocommunity.com/packages/synocli-net/\"\>SynoCli Network Tools\</a\>"
 
-CHANGELOG  = "1. Fix sshd, which could not start: install the sshd-session and sshd-auth helpers that OpenSSH has required since v9.8. <br/>"
+CHANGELOG  = "1. OpenSSH commands (ssh, scp, sftp, sshd...) are no longer linked into /usr/local/bin, where they collided with the OpenSSH package. They remain in /var/packages/synocli-net/target/bin and sbin. <br/>"
 CHANGELOG += "<br/>For package details and specific licences see $(DOCS_URL)".
 
 
@@ -52,10 +52,8 @@ SPK_COMMANDS += bin/socat-broker.sh bin/socat-chain.sh bin/socat-mux.sh
 SPK_COMMANDS += bin/rsync
 SPK_COMMANDS += bin/xxh128sum bin/xxh32sum bin/xxh64sum bin/xxhsum
 SPK_COMMANDS += bin/autossh
-SPK_COMMANDS += bin/scp bin/sftp bin/slogin bin/ssh bin/ssh-add bin/ssh-agent bin/ssh-keygen bin/ssh-keyscan
-SPK_USR_LOCAL_LINKS += bin:libexec/sftp-server bin:libexec/ssh-keysign bin:libexec/ssh-pkcs11-helper bin:libexec/ssh-sk-helper
-SPK_USR_LOCAL_LINKS += bin:libexec/sshd-auth bin:libexec/sshd-session
-SPK_COMMANDS += sbin/sshd
+# OpenSSH (ssh, scp, sshd...) is not linked into /usr/local/bin: the OpenSSH package
+# provides those commands there.
 SPK_COMMANDS += sbin/ser2net bin/gensiot bin/gsh bin/gtlssh bin/gtlssh-keygen
 SPK_COMMANDS += sbin/mtr sbin/mtr-packet
 SPK_COMMANDS += bin/etherwake
