@@ -4,7 +4,7 @@
 # same __kernel_long_t alias on every architecture, so use it instead.
 --- src/libnetdata/netipc/src/transport/posix/netipc_shm.c.orig
 +++ src/libnetdata/netipc/src/transport/posix/netipc_shm.c
-@@ -140,13 +140,13 @@
+@@ -230,13 +230,13 @@
  /* Use the kernel ABI, not libc's timespec (which can use time64 on a
   * legacy 32-bit syscall ABI). All receive budgets are uint32_t milliseconds,
   * so their relative seconds fit even the legacy signed 32-bit field.
