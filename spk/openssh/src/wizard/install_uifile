@@ -1,0 +1,6 @@
+[{
+    "step_title": "OpenSSH server",
+    "items": [{
+        "desc": "DSM 7 does not let packages run services as root, which sshd needs. The next step creates root Task Scheduler tasks that start sshd at boot and once the install finishes, and stop it at shutdown. Connect from another machine with: ssh -p @PORT@ user@nas. Only public keys are accepted (no passwords), from members of the administrators group, so first add your key to ~/.ssh/authorized_keys. Keep DSM SSH (port 22) enabled as a fallback until the new server works. See the <a target=\"_blank\" href=\"https://docs.synocommunity.com/packages/openssh/\">OpenSSH package documentation</a>."
+    }]
+}]
