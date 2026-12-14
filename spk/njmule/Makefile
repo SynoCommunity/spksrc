@@ -5,7 +5,8 @@ SPK_ICON = src/njmule.png
 
 DEPENDS = cross/njmule
 
-UNSUPPORTED_ARCHS = $(ARM_ARCHS) $(PPC_ARCHS) $(i686_ARCHS)
+UNSUPPORTED_ARCHS = $(32bit_ARCHS)
+UNSUPPORTED_ARCHS_REASON = njMule targets 64-bit systems only
 
 REQUIRED_MIN_DSM = 7.0
 
