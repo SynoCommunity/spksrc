@@ -1,0 +1,27 @@
+{
+  "title": "Scheduled tasks",
+  "manual_title": "Scheduled tasks: manual setup",
+  "needs": "{display} needs scheduled tasks run by {user}: {list}.",
+  "at_bootup": "{name} at boot-up",
+  "at_shutdown": "{name} at shutdown",
+  "and": " and ",
+  "root_note": "Root never runs a file the package user can modify. DSM asks for your password to create tasks that run as root.",
+  "untick": "Untick the box to set them up by hand: the next page shows how.",
+  "guard_note": "The tasks are created after the package is installed.",
+  "checkbox": "Create or update the scheduled tasks now (recommended)",
+  "password": "Your DSM password",
+  "manual": "Once the package is installed, for each task below: Control Panel &gt; Task Scheduler &gt; Create &gt; Triggered Task &gt; User-defined script. General: the task's name, user {user}, its event. Task Settings &gt; Run command: its command (click it, select all, copy).",
+  "event_bootup": "Boot-up",
+  "event_shutdown": "Shutdown",
+  "uninstall": "The scheduled tasks {list}, run by {user} for {display}, are deleted together with the package.",
+  "uninstall_stop": "The scheduled tasks {list}, run by {user} for {display}, are deleted together with the package, after the shutdown task has run.",
+  "js": {
+    "enter_password": "Enter your password, or untick the box to set the tasks up by hand.",
+    "wrong_password": "DSM did not accept the password{code}. Type it again, or untick the box to set the tasks up by hand.",
+    "not_created": "DSM did not create the scheduled tasks{code}. The next page shows how to set them up by hand.",
+    "press_next": "Press Next to continue.",
+    "guard_not_run": "DSM did not start the install guard{code}: the scheduled tasks will not be created. Run the task in Task Scheduler, or create the tasks by hand."
+  },
+  "manual_save": " Save.",
+  "manual_run": " Save, then Run the boot-up task."
+}

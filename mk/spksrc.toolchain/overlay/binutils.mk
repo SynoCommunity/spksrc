@@ -61,6 +61,9 @@ endif
 #  x  the cpu options the overlay's Makefile names (OVERLAY_BINUTILS_GCC_VENDOR_CPU)
 #  l  -fno-use-linker-plugin where the LTO plugin is 32-bit: od reads byte 4 of its ELF
 #     header, EI_CLASS (1 = 32-bit, 2 = 64-bit)
+# Beside them, links to the vendor gcc-ar, gcc-nm and gcc-ranlib under the same prefixed
+# names: CMake looks for them next to the compiler to archive LTO objects. Links, as -B
+# means nothing to them; a toolchain older than gcc 4.7 has none.
 .PHONY: overlay-binutils-install
 overlay-binutils-install:
 	@$(if $(_OVERLAY_BINUTILS_ON),MAKEFLAGS= $(MAKE) --no-print-directory -C $(firstword $(_OVERLAY_BINUTILS_DIR)),:)
@@ -75,7 +78,11 @@ ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
 	  { printf '#!/bin/sh\n' ; \
 	    [ -n "$$x" ] && printf 'case " $$* " in *" -mcpu="*|*" -march="*) x= ;; *) x="%s" ;; esac\n' "$$x" ; \
 	    printf 'exec "%s" -B"%s" $${x} "$$@"%s\n' "$$v" "$(OVERLAY_BINUTILS_SHIM)" "$$l" ; } > $$w.tmp && chmod 755 $$w.tmp && mv -f $$w.tmp $$w ; \
-	done
+	done ; \
+	for t in gcc-ar gcc-nm gcc-ranlib ; do \
+	  v=$(TC_PATH)$(TC_PREFIX)$$t ; \
+	  [ -x "$$v" ] && ln -sfn "$$v" $(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/$(TC_PREFIX)$$t ; \
+	done ; true
 endif
 # The tc_vars files wait for it: tcvars runs under the caller's jobserver.
 generate_tc_vars_mk generate_tc_vars_other: overlay-binutils-install

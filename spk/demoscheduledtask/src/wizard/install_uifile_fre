@@ -1,0 +1,12 @@
+[{
+    "step_title": "Réglages de démonstration",
+    "items": [{
+        "type": "textfield",
+        "desc": "Une étape de démonstration, pour voir l'étape des tâches planifiées parmi les étapes propres au paquet. Sa valeur n'est pas utilisée.",
+        "subitems": [{
+            "key": "wizard_demo_color",
+            "desc": "Couleur préférée",
+            "defaultValue": "bleu"
+        }]
+    }]
+}]
