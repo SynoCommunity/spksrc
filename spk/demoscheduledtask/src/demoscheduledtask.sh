@@ -14,10 +14,8 @@ VAR=/var/packages/$PKG/var
 # starts outlives the package's files (gone at once on DSM 6), and root writes nothing
 # into a folder the package user owns. Run by another user, to the package's own log.
 LOG=/var/log/packages/$PKG.log
-# DSM refuses a percent sign in a task command: the date format builds it.
-P=$(printf '\045')
 log() {
-    line="$(date "+${P}Y/${P}m/${P}d ${P}H:${P}M:${P}S")	scheduled task: $1 by $(id -un) (uid $(id -u)), kernel $(uname -r)"
+    line="$(date "+%Y/%m/%d %H:%M:%S")	scheduled task: $1 by $(id -un) (uid $(id -u)), kernel $(uname -r)"
     if [ "$(id -u)" = 0 ]; then
         mkdir -p /var/log/packages
         echo "$line" >> "$LOG"
