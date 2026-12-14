@@ -126,6 +126,47 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 10th 2026 — Install guard for scheduled-task post-install hooks (#7902)"
+
+    - **What:** `SCHEDULED_TASK_POSTINSTALL` adds a post-install hook to the scheduled-task
+      framework. The install/upgrade wizard creates one temporary root boot-up install
+      guard and runs it immediately. The guard waits for the package files and expected
+      guard-spec hash, creates or updates the boot/shutdown event tasks as root through
+      `synowebapi`, runs the optional post-install script and the boot-up task once, then
+      deletes itself. A canceled or failed install makes the guard time out and remove
+      itself without creating permanent tasks, and notifies the administrators when it
+      gives up or a task cannot be created. The guard is shell-only and works on DSM 6
+      and 7. The tasks run as root only: a `SCHEDULED_TASK_USER` other than `root` stops
+      the build, and the wizard path that created regular-user tasks is gone.
+      Same-version reinstalls are not distinguished; use a version/revision change for
+      upgrades.
+    - **Why:** the wizard runs before package files are installed, so root post-install
+      work previously needed package-specific wait heuristics. The guard provides one
+      framework mechanism for that timing and for cleaning up canceled installs.
+    - **Example:** `spk/demoscheduledtask`.
+    - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
+    - **PR:** [#7902](https://github.com/SynoCommunity/spksrc/pull/7902)
+
+??? note "December 9th 2026 — Scheduled tasks at boot-up and shutdown, created by the wizards (#7899)"
+
+    - **What:** `SCHEDULED_TASK_BOOTUP` and `SCHEDULED_TASK_SHUTDOWN` (a script, then its
+      arguments) in an spk Makefile add a step to the DSM 6 and 7 install and upgrade wizards
+      that creates, or updates, Task Scheduler tasks run at boot-up and at shutdown, like an
+      init.d script (`src/myapp.sh --start`, `--stop`), and runs the boot-up one; the
+      uninstall wizard runs the shutdown one and deletes them. Their command is the
+      script's text after a `set -- <arguments>` line. They run as `SCHEDULED_TASK_USER`
+      (`root` by default, or a regular DSM user). Root tasks ask once for the
+      administrator's password: `SYNO.Core.EventScheduler.Root` and a token on DSM 7.2,
+      `SYNO.Core.EventScheduler` on DSM 6, 7.0 and 7.1, found out at run time. The texts
+      follow each wizard file's language (English, French). The scripts also
+      ship as `scripts/scheduled_task_<event>`, for a manual setup that checks their sha256.
+    - **Why:** DSM runs no package code with `SERVICE_USER` as root (always so on DSM 7), and packages that need it at boot (a
+      kernel module, a capability, a root daemon) asked users to create the task by hand.
+      Based on the wizard of the ZeroTier package (#7794); OpenSSH (#7872) is the other user.
+    - **Example:** `spk/demoscheduledtask`.
+    - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
+    - **PR:** [#7899](https://github.com/SynoCommunity/spksrc/pull/7899)
+
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
     - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships

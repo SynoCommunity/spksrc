@@ -44,6 +44,13 @@ ifeq ($(call version_lt, $(TC_GCC), 5),1)
 ADDITIONAL_CFLAGS = -std=c99
 endif
 
+# Old 32-bit Synology kernels use the upstream futex_time64 syscall number for
+# a vendor syscall, so parking_lot_core 0.10.0 panics instead of falling back.
+# Vaultwarden is only published for evansport (i686) and ARMv7 32-bit targets.
+ifneq ($(filter $(ARCH),$(i686_ARCHS) $(ARMv7_ARCHS)),)
+PATCHES += $(sort $(wildcard patches/32bit/*.patch))
+endif
+
 include ../../mk/spksrc.cross-rust.mk
 
 # pass mysql client version (needed by mysqlclient-sys crate)

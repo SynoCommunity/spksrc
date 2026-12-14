@@ -35,7 +35,12 @@ UNSUPPORTED_ARCHS = $(PPC_ARCHS) $(ARMv7L_ARCHS) $(ARMv5_ARCHS)
 
 include ../../mk/spksrc.cross-install.mk
 
+QBITTORRENT_LEGACY_SYSCALLS_PATCH = $(CURDIR)/src/patch_legacy_kernel_syscalls.py
+
 .PHONY: qbittorrent_install
 qbittorrent_install:
 	@mkdir -p $(STAGING_INSTALL_PREFIX)/bin
 	@install -m 755 $(DISTRIB_DIR)/$(PKG_DIST_FILE) $(STAGING_INSTALL_PREFIX)/bin/qbittorrent-nox
+ifneq ($(filter armv7 x86,$(PKG_DIST_ARCH)),)
+	@python3 $(QBITTORRENT_LEGACY_SYSCALLS_PATCH) $(STAGING_INSTALL_PREFIX)/bin/qbittorrent-nox $(PKG_DIST_ARCH)
+endif
