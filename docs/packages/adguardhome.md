@@ -1,54 +1,64 @@
 # AdGuard Home
 
-[AdGuard Home](https://adguard.com/en/adguard-home/overview.html) is a network-wide software for blocking ads and tracking.
+[AdGuard Home](https://adguard.com/en/adguard-home/overview.html) is a
+network-wide DNS server for blocking ads and trackers.
 
-## Installation Instructions
+## Installation
 
-1. Install package but **uncheck** the box to run the package automatically after installation
-2. Run one of the commands below in Set Permissions
-3. Start the package
-4. Click Open to open the Web Browser to the AdGuardHome welcome page e.g. `http://192.168.0.2:6053/`
+Install AdGuard Home and leave **Run after installation** checked. The install
+wizard asks for your DSM administrator password once to create the temporary
+root install guard. After the package files are installed, the guard:
 
-## Set Permissions
+- gives the AdGuard Home binary the network capabilities it needs for DNS;
+- creates the root boot-up task; and
+- removes itself.
 
-This is necessary to run AdGuardHome on port 53 (the default DNS port) otherwise AdGuardHome won't run. Choose one of the options below.
+No manual `setcap` command, Task Scheduler setup, or root privilege-file change
+is needed.
 
-### Option 1 - Running as Root
+## First Setup
 
-The following command (as root) needs to be run after installation and after any SynoCommunity package updates:
+Open the AdGuard Home web interface on the package's port, for example:
 
-```bash
-sed -i 's/package/root/g' /var/packages/adguardhome/conf/privilege
+```text
+http://192.168.0.2:6053/
 ```
 
-### Option 2 - Running Without Superuser
+The setup wizard defaults to port `6053`, the DSM package port. Complete the
+setup there. DNS then listens on port `53`.
 
-Learn more: [AdGuard Home - Running without superuser](https://adguard-dns.io/kb/adguard-home/getting-started/#running-without-superuser)
+AdGuard Home conflicts with DSM's DNS Server and DHCP Server packages. They
+must be stopped or disabled before AdGuard Home can use those ports.
 
-The following command (as root) needs to be run after installation and after every AdGuardHome update or SynoCommunity package update:
+## Root Capabilities
+
+The service runs as the `sc-adguardhome` package user. A root boot-up task
+applies `CAP_NET_BIND_SERVICE` and `CAP_NET_RAW` to the installed binary after
+install, after upgrades, and at every boot. The service waits for that task
+before starting.
+
+If you decline the root setup, or DSM fails to create the task, run the manual
+fallback from SSH:
 
 ```bash
-setcap 'CAP_NET_BIND_SERVICE=+eip CAP_NET_RAW=+eip' /var/packages/adguardhome/target/bin/adguardhome
+/var/packages/adguardhome/target/bin/adguardhome-fix
 ```
 
-If you are too late with running the command, the update should roll back or stop. You should be able to stop & start the package again to try the update again after running the command.
+After the package has started once, the `/usr/local/bin/adguardhome-fix` link
+is also available. The script applies the same capabilities and restarts the
+package.
 
-## Using Task Scheduler
+## Updates
 
-You can automate running these commands using DSM Task Scheduler:
+Do not stop the package or apply capabilities manually before an update. The
+install guard reapplies them after the new package files are installed, and
+the boot task reapplies them at every boot.
 
-1. Open **Control Panel** > **Task Scheduler**
+## Troubleshooting
 
-   ![Task Scheduler overview](../assets/images/adguard-task-scheduler.png)
-
-2. Create a new **Triggered Task** > **User-defined script**
-
-   ![Creating a new task](../assets/images/adguard-task-scheduler-create.png)
-
-3. Set the task to run as **root**
-4. Add your chosen command in the script section
-5. Configure the trigger (e.g., on boot or after package update)
-
-![Update error notification](../assets/images/adguard-update-error.png)
-
-![Update error detail](../assets/images/adguard-update-error-msg.png)
+- **The package does not start or cannot bind port 53:** confirm the scheduled
+  task was created, or run `adguardhome-fix` from SSH.
+- **The first page is not available:** open the DSM address with port `6053`;
+  the setup wizard starts there.
+- **Ads are not blocked:** check that clients use this NAS as their DNS server
+  and that browser DNS-over-HTTPS/secure DNS is disabled.
