@@ -9,7 +9,7 @@ SPK_CONFLICT = DNSServer DhcpServer
 
 MAINTAINER = publicarray
 DISPLAY_NAME = AdGuardHome
-DESCRIPTION = Network-wide ads & trackers blocking DNS server
+DESCRIPTION = Network-wide ads \& trackers blocking DNS server
 HOMEPAGE = https://adguard.com/en/adguard-home/overview.html
 LICENSE = GPL-3.0
 CHANGELOG = "Initial release with AdGuard Home v1.0.2."
@@ -24,9 +24,16 @@ SERVICE_PORT_TITLE = $(DISPLAY_NAME)
 # Admin link for in DSM UI
 ADMIN_PORT = $(SERVICE_PORT)
 
-WIZARDS_DIR = src/wizard
+# AdGuard Home needs CAP_NET_BIND_SERVICE and CAP_NET_RAW to bind DNS on port 53.
+# The install guard applies them after the package files are installed, and the
+# root boot-up task reapplies them at every boot.
+SCHEDULED_TASK_BOOTUP = src/scheduled-task/adguardhome-fix.sh boot
+SCHEDULED_TASK_USER = root
+SCHEDULED_TASK_DESC = Apply AdGuard Home network capabilities after install and at boot
+SCHEDULED_TASK_DESC_FRE = Appliquer les capacités réseau d'AdGuard Home après l'installation et au démarrage
 
 POST_STRIP_TARGET = adguardhome_extra_install
+SPK_COMMANDS = bin/adguardhome-fix
 
 include ../../mk/spksrc.spk.mk
 

@@ -1,16 +1,22 @@
 #!/bin/sh
 PKG_NAME="adguardhome"
 PKG_DIR="/var/packages/${PKG_NAME}"
-PRIVILEGE="${PKG_DIR}/conf/privilege"
-
-echo "Applying privilege fix for AdGuard Home..."
-echo ""
+FIX="${PKG_DIR}/scripts/scheduled_task_bootup"
 
 if ! sudo -n true 2>/dev/null; then
     echo "This operation requires administrator privileges."
     echo "Enter your DSM password when prompted."
 fi
 
-sudo sed 's/package/root/g' -i "${PRIVILEGE}"
-sudo synopkg start "${PKG_NAME}" >/dev/null
-echo "AdGuard Home is now running."
+if [ ! -f "${FIX}" ]; then
+    echo "Error: ${FIX} not found. Reinstall AdGuard Home and try again." >&2
+    exit 1
+fi
+
+echo "Applying AdGuard Home network capabilities..."
+if ! sudo /bin/sh "${FIX}" restart; then
+    echo "Error: failed to apply AdGuard Home network capabilities. See /var/log/packages/adguardhome.log." >&2
+    exit 1
+fi
+
+echo "AdGuard Home network capabilities applied and the package restarted."
