@@ -12,8 +12,7 @@ LOG=/var/log/packages/netdata.log
 TASK="${1:-boot}"
 FORCE_RESTART=0
 [ "${TASK}" = restart ] && FORCE_RESTART=1
-P=$(printf '\045')
-STAT_FORMAT="${P}U:${P}G ${P}a"
+STAT_FORMAT="%U:%G %a"
 
 case "${TASK}" in
     boot|restart) ;;
@@ -26,7 +25,7 @@ esac
 log() {
     [ "$(id -u)" = 0 ] || return 0
     mkdir -p /var/log/packages
-    line="$(date "+${P}Y/${P}m/${P}d ${P}H:${P}M:${P}S")	netdata scheduled task (${TASK}): $*"
+    line="$(date "+%Y/%m/%d %H:%M:%S")	netdata scheduled task (${TASK}): $*"
     echo "$line" >> "${LOG}"
 }
 
