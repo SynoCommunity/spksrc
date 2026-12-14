@@ -22,9 +22,9 @@
 #
 # The tasks run as root: what DSM refuses to package code, the reason for them. They run
 # the installed root-owned scripts, created by the install guard. One that keeps
-# running must detach itself (setsid ... &), or Task Scheduler waits for it. DSM refuses
-# a "%" in a task command: build one with $(printf '\045'). Script arguments are Make
-# words (no spaces or quotes).
+# running must detach itself (setsid ... &), or Task Scheduler waits for it. A task's
+# command is "/bin/sh <script> <arguments>": DSM refuses a "%" in it, so in the arguments,
+# not in the script. Script arguments are Make words (no spaces or quotes).
 #
 # The wizard creates one temporary root install guard. After the package is installed,
 # the guard creates the boot/shutdown event tasks, runs the optional post-install script,
@@ -70,8 +70,8 @@ scheduled_task_desc   = $(or $(SCHEDULED_TASK_DESC_$(shell echo $(1) | tr a-z A-
 DSM_SCRIPT_FILES += $(addprefix scheduled_task_,$(SCHEDULED_TASK_EVENTS))
 define scheduled_task_rule
 $(DSM_SCRIPTS_DIR)/scheduled_task_$(1): $(CURDIR)/$(call scheduled_task_script,$(1))
-	@if grep -q '%' $$< || echo '$(call scheduled_task_args,$(1))' | grep -q '%' ; then \
-	   printf '%s\n' "ERROR: $(call scheduled_task_var,$(1)) has a \"%\", which DSM refuses in a task command: use \$$$$(printf '\\045')" ; \
+	@if echo '$(call scheduled_task_args,$(1))' | grep -q '%' ; then \
+	   printf '%s\n' "ERROR: the arguments of $(call scheduled_task_var,$(1)) have a \"%\", which DSM refuses in a task command" ; \
 	   exit 1 ; \
 	 fi
 	$$(create_target_dir)
@@ -84,8 +84,8 @@ $(foreach e,$(SCHEDULED_TASK_EVENTS),$(eval $(call scheduled_task_rule,$(e))))
 ifneq ($(strip $(SCHEDULED_TASK_POSTINSTALL)),)
 DSM_SCRIPT_FILES += scheduled_task_postinstall
 $(DSM_SCRIPTS_DIR)/scheduled_task_postinstall: $(CURDIR)/$(scheduled_task_postinstall_script)
-	@if grep -q '%' $< || echo '$(scheduled_task_postinstall_args)' | grep -q '%' ; then \
-	   printf '%s\n' "ERROR: SCHEDULED_TASK_POSTINSTALL has a percent, which DSM refuses in a task command: use an octal printf" ; \
+	@if echo '$(scheduled_task_postinstall_args)' | grep -q '%' ; then \
+	   printf '%s\n' "ERROR: the arguments of SCHEDULED_TASK_POSTINSTALL have a \"%\", which DSM refuses in a task command" ; \
 	   exit 1 ; \
 	 fi
 	$(create_target_dir)
@@ -112,10 +112,9 @@ define scheduled_task_wizards
 done
 @$(foreach e,$(SCHEDULED_TASK_EVENTS),\
    jq -n --arg event $(e) --arg name "$(SCHEDULED_TASK_NAME)-$(e)" \
-         --rawfile script $(CURDIR)/$(call scheduled_task_script,$(e)) \
          --arg file /var/packages/$(SPK_NAME)/scripts/scheduled_task_$(e) \
          --arg sha "$$(sha256sum $(CURDIR)/$(call scheduled_task_script,$(e)) | cut -d' ' -f1)" \
-         '{ event: $$event, name: $$name, script: $$script, file: $$file, sha: $$sha, args: $$ARGS.positional }' \
+         '{ event: $$event, name: $$name, file: $$file, sha: $$sha, args: $$ARGS.positional }' \
          --args $(call scheduled_task_args,$(e)) > $(WORK_DIR)/scheduled-task-$(e).json || exit 1 ;) true
 @if [ -n "$(SCHEDULED_TASK_EVENTS)" ]; then cat $(foreach e,$(SCHEDULED_TASK_EVENTS),$(WORK_DIR)/scheduled-task-$(e).json) > $(WORK_DIR)/scheduled-tasks.json; else echo '[]' > $(WORK_DIR)/scheduled-tasks.json; fi
 @cp $(SCHEDULED_TASK_DIR)/guard.sh $(DSM_SCRIPTS_DIR)/scheduled_task_guard.sh; \

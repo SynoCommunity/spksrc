@@ -16,12 +16,9 @@ ETC=/var/packages/$PKG/var/etc
 SSHD=$TARGET/sbin/sshd
 LOG=/var/log/packages/$PKG.log
 
-# DSM refuses a percent sign in a task script: PCT stands for it in the date format.
-PCT=$(printf '\045')
-
 log() {
     mkdir -p /var/log/packages
-    echo "$(date "+${PCT}Y/${PCT}m/${PCT}d ${PCT}H:${PCT}M:${PCT}S") scheduled task: $1" >> "$LOG"
+    echo "$(date "+%Y/%m/%d %H:%M:%S") scheduled task: $1" >> "$LOG"
 }
 
 # The pids of this package's sshd listener, found by its command line: the pid file
