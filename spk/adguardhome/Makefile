@@ -1,5 +1,5 @@
 SPK_NAME = adguardhome
-SPK_VERS = 0.107.77
+SPK_VERS = 1.0.2
 SPK_REV = 1
 SPK_ICON = src/adguardhome.png
 
@@ -12,7 +12,7 @@ DISPLAY_NAME = AdGuardHome
 DESCRIPTION = Network-wide ads & trackers blocking DNS server
 HOMEPAGE = https://adguard.com/en/adguard-home/overview.html
 LICENSE = GPL-3.0
-CHANGELOG = "1. Initial release for AdGuard Home v0.107.77."
+CHANGELOG = "Initial release with AdGuard Home v1.0.2."
 
 STARTABLE = yes
 SERVICE_USER = auto
