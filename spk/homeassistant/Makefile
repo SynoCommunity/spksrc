@@ -1,6 +1,6 @@
 SPK_NAME = homeassistant
-SPK_VERS = 2026.9.4
-SPK_REV = 27
+SPK_VERS = 2026.12.2
+SPK_REV = 28
 SPK_ICON = src/homeassistant.png
 
 PYTHON_PACKAGE = python314
@@ -19,7 +19,7 @@ UNSUPPORTED_ARCHS = $(ARMv7_ARCHS)
 MAINTAINER = hgy59
 DESCRIPTION = Open source home automation that puts local control and privacy first. Powered by a worldwide community of tinkerers and DIY enthusiasts. 
 DISPLAY_NAME = Home Assistant Core
-CHANGELOG = "Update homeassistant to 2026.9.4. <br/><br/>REMARKS: A minimal set of cross compiled wheels is included in this package. All other wheels and HACS are downloaded at installation time. <br/>Home Assistant Core installation is deprecated since version 2025.12, you should consider migrating to a container installation."
+CHANGELOG = "Update homeassistant to 2026.12.2. <br/><br/>REMARKS: A minimal set of cross compiled wheels is included in this package. All other wheels and HACS are downloaded at installation time. <br/>Home Assistant Core installation is deprecated since version 2025.12, you should consider migrating to a container installation."
 STARTABLE = yes
 
 HOMEPAGE = https://www.home-assistant.io/
