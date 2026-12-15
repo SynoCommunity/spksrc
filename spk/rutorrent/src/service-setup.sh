@@ -234,6 +234,12 @@ service_restore ()
             sed -i -e "s|^${max_open_key} *=.*|${max_open_key} = 512|" "${RTORRENT_RC}"
         fi
     done
+    # rtorrent 0.16.29 replaced legacy log levels with group names
+    sed -i -E \
+        -e 's#^([[:space:]]*log\.add_output[[:space:]]*=[[:space:]]*)"(critical|error|warn)"#\1"errors"#' \
+        -e 's#^([[:space:]]*log\.add_output[[:space:]]*=[[:space:]]*)"(notice|info)"#\1"events"#' \
+        -e 's#^([[:space:]]*log\.add_output[[:space:]]*=[[:space:]]*)"debug"#\1"debug_trace"#' \
+        "${RTORRENT_RC}"
 
     echo "Restoring rutorrent web shared directory ${RUTORRENT_WEB_DIR}/share"
     cp -ap -t "${RUTORRENT_WEB_DIR}" -f "${SYNOPKG_TEMP_UPGRADE_FOLDER}/share"
