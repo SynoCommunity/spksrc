@@ -15,7 +15,10 @@ LICENSE  = GPLv3
 # Upstream rust-version for libimagequant 4.x
 MIN_RUSTC_VERSION = 1.65
 
+# The C API, built and installed by cargo-c
+CARGO_C = 1
+
 # src/Cargo.lock pins the graph tested with the legacy Rust toolchains (the framework
 # copies it into the source). Regenerate it whenever PKG_VERS changes.
 
-include ../../mk/spksrc.cross-cargo-c.mk
+include ../../mk/spksrc.cross-rust.mk

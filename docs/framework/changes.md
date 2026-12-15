@@ -175,13 +175,14 @@ If you only read one thing, read this. The details are in the dated log below.
       rustflags: cargo-c's target probe (`TC_RUSTC_PROBE`) and meson's
       `find_program('rustc')` (the cross file's `rustc` entry); meson's own rust compiler
       gets the option as a list, `rust = ['.../rustc', '-Zunstable-options']`. cargo-c
-      becomes a framework step: `CARGO_C = 1` (a meson build that calls cargo-cbuild,
-      librsvg-latest) or `include spksrc.cross-cargo-c.mk` (a crate's C API installed by
-      `cargo cinstall`, libimagequant) installs cargo-c `CARGO_C_VERSION` (0.10.10 by
-      default) with the stable toolchain and sets `PATH` and `RUSTC`; the manifest is the
-      crate with a `[package.metadata.capi]` table unless `CARGO_C_MANIFEST` names one. A
-      rust package's own `src/Cargo.lock` is copied into its source before the build. setuptools-rust is 1.13.0 in the python311, 312 and 314 crossenvs,
-      which passes the option itself for a target in `RUST_TARGET_PATH`.
+      becomes a framework step: `CARGO_C = 1` adds the new `native/cargo-c` (0.10.10, the
+      crate published on crates.io, built with the stable toolchain) to `BUILD_DEPENDS`
+      and sets `PATH` and `RUSTC`; in a rust package `cargo cinstall` is then the install
+      step (libimagequant), its manifest the crate with a `[package.metadata.capi]` table
+      unless `CARGO_C_MANIFEST` names one; a meson build that calls cargo-cbuild gets the
+      tool (librsvg-latest). A rust package's own `src/Cargo.lock` is copied into its
+      source by the install step. setuptools-rust is 1.13.0 in the python311, 312 and 314
+      crossenvs, which passes the option itself for a target in `RUST_TARGET_PATH`.
     - **Why:** from rust 1.95 ([rust-lang/rust#151534](https://github.com/rust-lang/rust/pull/151534)),
       rustc loads a JSON target spec, as the synology triples are, only with
       `-Zunstable-options`. The rust built with the gcc overlay is 1.98 (#7391); the 1.82
