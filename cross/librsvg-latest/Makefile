@@ -22,7 +22,7 @@ CONFIGURE_ARGS += -Dtests=false
 CONFIGURE_ARGS += -Dtriplet=$(RUST_TARGET)
 
 # meson builds the C library with cargo-cbuild
-CARGO_C = 1
+USE_CARGO_C = 1
 
 # common.mk first: the RUST_TARGET arch map evaluates arch groups at parse time,
 # before cross-meson.mk runs.

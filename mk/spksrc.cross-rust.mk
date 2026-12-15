@@ -45,7 +45,8 @@ BUILD_SYSTEM += cargo
 endif
 
 include ../../mk/spksrc.cross/env-rust.mk
-# cargo-c, for a crate's C API (CARGO_C = 1): `cargo cinstall` is then the install step
+
+# cargo-c, for a crate's C API (USE_CARGO_C = 1): `cargo cinstall` is then the install step
 include ../../mk/spksrc.cross/cargo-c.mk
 
 # configure is used to install rust targets
@@ -56,7 +57,7 @@ COMPILE_TARGET = nop
 endif
 
 ifeq ($(strip $(INSTALL_TARGET)),)
-INSTALL_TARGET = $(if $(filter 1,$(CARGO_C)),cargo_c_install_target,rust_install_target)
+INSTALL_TARGET = $(if $(filter 1,$(USE_CARGO_C)),cargo_c_install_target,rust_install_target)
 endif
 
 # Set default RUST_SRC_DIR

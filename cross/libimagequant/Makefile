@@ -16,6 +16,6 @@ LICENSE  = GPLv3
 MIN_RUSTC_VERSION = 1.65
 
 # The C API, built and installed by cargo-c
-CARGO_C = 1
+USE_CARGO_C = 1
 
 include ../../mk/spksrc.cross-rust.mk

@@ -2,18 +2,18 @@
 # spksrc.cross/cargo-c.mk
 #
 # cargo-c builds a Rust crate's C API: a shared library, its header and its .pc.
-# Included by spksrc.cross-rust.mk and spksrc.cross-meson.mk; active with CARGO_C = 1.
+# Included by spksrc.cross-rust.mk and spksrc.cross-meson.mk; active with USE_CARGO_C = 1.
 # In a rust package, `cargo cinstall` is the install step; a meson build that calls
 # cargo-cbuild gets the tool.
 #
 # Variables:
-#  CARGO_C           1 to use cargo-c, built as native/cargo-c (its version lives there)
+#  USE_CARGO_C       1 to use cargo-c, built as native/cargo-c (its version lives there)
 #  CARGO_C_MANIFEST  rust package: the Cargo.toml to install, relative to RUST_SRC_DIR
 #                    (default: the one with a [package.metadata.capi] table)
 #  CARGO_C_ARGS      extra `cargo cinstall` arguments
 ###############################################################################
 
-ifeq ($(strip $(CARGO_C)),1)
+ifeq ($(strip $(USE_CARGO_C)),1)
 
 BUILD_DEPENDS += native/cargo-c
 CARGO_C_PATH = $(BASEDIR)/native/cargo-c/work-native/install/usr/local/bin
@@ -21,9 +21,10 @@ CARGO_C_PATH = $(BASEDIR)/native/cargo-c/work-native/install/usr/local/bin
 # cargo-cbuild and cargo-cinstall come from native/cargo-c; cargo from CARGO_HOME/bin.
 ENV += PATH=$(CARGO_C_PATH):$(CARGO_HOME)/bin:$(PATH)
 # cargo-c probes the target with a bare `$RUSTC --print cfg --target`, which reads no
-# rustflags: TC_RUSTC_PROBE is the toolchain's rustc-unstable shim where it has one
-# (rustc >= 1.95 and a JSON target, spksrc.overlay/rust.mk), plain rustc elsewhere.
-ENV += RUSTC=$(TC_RUSTC_PROBE)
+# rustflags: where the toolchain has its rustc-unstable shim, RUSTC names it.
+ifneq ($(strip $(TC_RUSTC_SHIM)),)
+ENV += RUSTC=$(TC_RUSTC_SHIM)
+endif
 
 # The manifest is the crate that declares its C API ([package.metadata.capi]), unless
 # CARGO_C_MANIFEST names one.

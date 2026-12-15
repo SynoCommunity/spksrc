@@ -365,8 +365,8 @@ endif
 	echo RUST_TARGET := $(RUST_TARGET) ; \
 	echo TC_RUSTC := $(TC_RUSTC) ; \
 	echo TC_RUSTUP_TOOLCHAIN := $(TC_RUSTUP_TOOLCHAIN) ; \
-	echo "# rustc for cargo-c's target probe, which takes no rustflags: the toolchain's shim where it has one" ; \
-	echo TC_RUSTC_PROBE := $(or $(_TC_RUSTC_SHIM),rustc) ; \
+	echo "# The toolchain's rustc-unstable shim (rustc >= 1.95, JSON target), empty where it has none" ; \
+	echo TC_RUSTC_SHIM := $(_TC_RUSTC_SHIM) ; \
 	echo "# The release TC_RUSTUP_TOOLCHAIN resolved to when this file was written (informational)" ; \
 	echo TC_RUSTC_RELEASE := $$($(CARGO_HOME)/bin/rustc +$(TC_RUSTUP_TOOLCHAIN) --version 2>/dev/null | cut -d' ' -f2)
 
