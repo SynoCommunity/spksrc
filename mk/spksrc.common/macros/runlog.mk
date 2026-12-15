@@ -18,7 +18,10 @@
 # their pass-through branch and nothing is written twice.
 define _runlog
 if [ -z "$$LOGGING_ENABLED" ]; then \
-    LOGGING_ENABLED=1 script -q -e -c "$(1)" /dev/null \
+    ( \
+        if [ ! -t 0 ]; then exec 0</dev/null; fi; \
+        LOGGING_ENABLED=1 script -q -e -c "$(1)" /dev/null \
+    ) \
         | tee >(sed -r "s/\x1B\[[0-9;]*[mK]//g; s/\r//g" >> "$(2)") ; \
 else \
     $(1) ; \
