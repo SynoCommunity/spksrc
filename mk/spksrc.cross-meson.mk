@@ -37,6 +37,7 @@ include ../../mk/spksrc.common.mk
 
 # meson specific configurations
 include ../../mk/spksrc.cross/env-meson.mk
+include ../../mk/spksrc.cross/cargo-c.mk
 
 # meson cross-file usage definition
 include ../../mk/spksrc.cross/meson-crossfile.mk

@@ -45,6 +45,7 @@ BUILD_SYSTEM += cargo
 endif
 
 include ../../mk/spksrc.cross/env-rust.mk
+include ../../mk/spksrc.cross/cargo-c.mk
 
 # configure is used to install rust targets
 CONFIGURE_TARGET = nop

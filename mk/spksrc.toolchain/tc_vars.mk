@@ -277,6 +277,10 @@ endif
 	echo "set(ENV{CARGO_TARGET_$(RUST_TARGET_UENV)_AR} \$${RUST_AR})" ; \
 	echo "set(ENV{CARGO_TARGET_$(RUST_TARGET_UENV)_RUSTFLAGS} $(if $(_OVERLAY_RUSTC_ON),,$(TC_EXTRA_RUSTFLAGS)))"
 
+
+# A literal comma, which a $(if) argument cannot hold
+_tc_comma := ,
+
 .PHONY: tc_meson_cross_vars
 tc_meson_cross_vars:
 	@echo "[host_machine]" ; \
@@ -289,7 +293,9 @@ tc_meson_cross_vars:
 	$(foreach t,$(TOOLS),$(call _meson_cross_entry,$(call tool_role,$(t)),$(call tc,$(call tool_bin,$(t))))) \
 	true
 	@echo "cargo = '$(CARGO_HOME)/bin/cargo'" ; \
-	echo "rust = '$(if $(_OVERLAY_RUSTC_ON),$(BASEDIR)/mk/spksrc.toolchain/overlay/rustc-unstable,$(CARGO_HOME)/bin/rustc)'"
+	echo "rust = $(if $(_OVERLAY_RUSTC_ON),['$(CARGO_HOME)/bin/rustc'$(_tc_comma) '-Zunstable-options'],'$(CARGO_HOME)/bin/rustc')" ; \
+	echo "# find_program('rustc') hands its path to scripts that take one executable (librsvg's query-rustc.py)" ; \
+	echo "rustc = '$(if $(_OVERLAY_RUSTC_ON),$(BASEDIR)/mk/spksrc.toolchain/overlay/rustc-unstable,$(CARGO_HOME)/bin/rustc)'"
 
 .PHONY: tc_meson_native_vars
 tc_meson_native_vars:
@@ -356,7 +362,7 @@ endif
 	echo RUST_TARGET := $(RUST_TARGET) ; \
 	echo TC_RUSTC := $(TC_RUSTC) ; \
 	echo TC_RUSTUP_TOOLCHAIN := $(TC_RUSTUP_TOOLCHAIN) ; \
-	echo "# rustc for a caller outside cargo (cargo-c): the overlay's takes -Zunstable-options" ; \
+	echo "# rustc for cargo-c's target probe, which takes no rustflags: the overlay's needs -Zunstable-options" ; \
 	echo TC_RUSTC_PROBE := $(if $(_OVERLAY_RUSTC_ON),$(BASEDIR)/mk/spksrc.toolchain/overlay/rustc-unstable,rustc) ; \
 	echo "# The release TC_RUSTUP_TOOLCHAIN resolved to when this file was written (informational)" ; \
 	echo TC_RUSTC_RELEASE := $$($(CARGO_HOME)/bin/rustc +$(TC_RUSTUP_TOOLCHAIN) --version 2>/dev/null | cut -d' ' -f2)
