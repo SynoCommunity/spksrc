@@ -12,6 +12,9 @@
 #  RED            : terminal escape sequence for red text
 #  GREEN          : terminal escape sequence for green text
 #  NC             : terminal escape sequence to reset formatting
+#  C_BOLD C_DIM C_RED C_GREEN C_YELLOW C_ORANGE C_CYAN C_RESET
+#                 : report colours for printf "%s" arguments, empty when
+#                   SPKSRC_COLOR is 0 (no terminal, NO_COLOR)
 #
 #  DEFAULT_LOG    : default build log file
 #  CROSSENV_LOG   : cross-environment build log file
@@ -31,6 +34,25 @@
 RED=$$(tput setaf 1)
 GREEN=$$(tput setaf 2)
 NC=$$(tput sgr0)
+
+# Report colours, as make variables for printf "%s" arguments. Decided once, by the first
+# make of a run -- the one whose stderr may be a terminal, before any tee to a log -- and
+# exported: on for a terminal or CI=true (GitHub renders them), off with NO_COLOR or
+# SPKSRC_COLOR=0. The escape byte is read on first use, so a parse that prints none pays nothing.
+ifeq ($(origin SPKSRC_COLOR),undefined)
+SPKSRC_COLOR := $(if $(NO_COLOR),0,$(if $(or $(filter true,$(CI)),$(shell [ -t 2 ] && echo 1)),1,0))
+endif
+export SPKSRC_COLOR
+_c_esc   = $(if $(filter undefined,$(origin _C_ESC)),$(eval _C_ESC := $$(shell printf '\033')))$(_C_ESC)
+_c       = $(if $(filter 1,$(SPKSRC_COLOR)),$(_c_esc)[$(1)m)
+C_BOLD   = $(call _c,1)
+C_DIM    = $(call _c,2)
+C_RED    = $(call _c,31)
+C_GREEN  = $(call _c,32)
+C_YELLOW = $(call _c,33)
+C_ORANGE = $(call _c,38;5;208)
+C_CYAN   = $(call _c,36)
+C_RESET  = $(call _c,0)
 
 ifeq ($(_SPKSRC_TREE),toolchain)
   DEFAULT_LOG = $(LOG_DIR)/build-$(or $(lastword $(subst -, ,$(TC_NAME))),$(TC_ARCH))-$(TC_VERS).log
