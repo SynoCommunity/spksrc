@@ -134,7 +134,9 @@ This build has no PAM, so the password is checked against `/etc/shadow`: no two-
 
 ### Using this package's `ssh` on the NAS
 
-The package links `scp`, `sftp`, `ssh`, `ssh-add`, `ssh-agent`, `ssh-keygen` and `ssh-keyscan` into `/usr/local/bin`. DSM's `PATH` lists `/usr/bin` first, so a plain `ssh` on the NAS is still DSM's OpenSSH 8.2, which cannot negotiate the post-quantum key exchange. On the NAS, run `/usr/local/bin/ssh`.
+The package links `scp`, `sftp`, `ssh`, `ssh-add`, `ssh-agent`, `ssh-copy-id`, `ssh-keygen` and `ssh-keyscan` into `/usr/local/bin`. DSM's `PATH` lists `/usr/bin` first, so a plain `ssh` on the NAS is still DSM's OpenSSH 8.2, which cannot negotiate the post-quantum key exchange. On the NAS, run `/usr/local/bin/ssh`.
+
+`ssh-copy-id` copies a public key to another host's `authorized_keys`. It runs `ssh` from `PATH`, so to reach a post-quantum-only server from the NAS, put this package's client first: `PATH=/usr/local/bin:$PATH ssh-copy-id -p 22022 user@host`.
 
 ### Post-quantum signature keys
 
