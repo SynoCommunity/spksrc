@@ -103,7 +103,7 @@ The following ports are used by SynoCommunity packages.
     <tr data-category="Development"><td>8418</td><td>Gitea</td><td>Development</td><td>Web interface</td></tr>
     <tr data-category="Development"><td>8620</td><td>Forgejo</td><td>Development</td><td>Web interface</td></tr>
     <tr data-category="Media Management"><td>8686</td><td>Lidarr</td><td>Media Management</td><td>Web interface</td></tr>
-    <tr data-category="Backup"><td>8765</td><td>USB Sync</td><td>Backup</td><td>Web interface</td></tr>
+    <tr data-category="Backup"><td>8765</td><td>USB Sync</td><td>Backup</td><td>HTTPS web interface (DSM 7.0/7.1 only)</td></tr>
     <tr data-category="Media Management"><td>8787</td><td>Readarr</td><td>Media Management</td><td>Web interface</td></tr>
     <tr data-category="Media Management"><td>8822</td><td>Ombi</td><td>Media Management</td><td>Web interface</td></tr>
     <tr data-category="Network"><td>8880</td><td>Caddy</td><td>Network</td><td>Web Server</td></tr>

@@ -18,7 +18,8 @@ USB Sync copies NAS shared folders to and from USB and eSATA drives with rsync, 
 | Package Name | usbsync |
 | Upstream | [alirz1/usbsync](https://github.com/alirz1/usbsync) |
 | License | BSD-3-Clause |
-| Web Interface | Port 8765 |
+| Web Interface | `https://<nas>:5001/usbsync/` (DSM 7.2+), `https://<nas>:8765/` (DSM 7.0/7.1) |
+| Minimum DSM | 7.0 |
 
 ## Features
 
@@ -38,23 +39,37 @@ USB Sync runs the rsync bundled with the package (from `cross/rsync`), not the r
 
 1. Install USB Sync from Package Center.
 2. Give the package user access to the folders it should sync (see [Permissions](#permissions)).
-3. Open USB Sync from Package Center or from the DSM main menu.
+3. Open USB Sync from the DSM main menu.
 
 ## Web Interface
 
-The web interface listens on port **8765**. Open it with the **Open** button in Package Center or the **USB Sync** entry in the DSM main menu, or browse to:
+The web interface is only served over HTTPS, so your DSM password is never sent in clear. Open it with the **USB Sync** entry in the DSM main menu, which goes to the right address for your DSM version.
+
+**DSM 7.2 and later:** USB Sync is served by DSM's own web server, on DSM's HTTPS port:
 
 ```
-http://your-nas-ip:8765
+https://your-nas-ip:5001/usbsync/
 ```
 
-The package adds a DSM firewall service entry for port 8765/tcp.
+Use your own DSM HTTPS port if you changed it. USB Sync itself listens only on a unix socket in its data folder that only DSM's web server can reach. Nothing listens on the network, so the package opens no port and adds no firewall entry.
+
+**DSM 7.0 and 7.1:** DSM cannot forward a path to a package before 7.2, so USB Sync serves HTTPS itself on port 8765:
+
+```
+https://your-nas-ip:8765/
+```
+
+It uses a self-signed certificate created on first start (`tls/cert.pem` and `tls/key.pem` in the data folder), so the browser warns the first time. You can replace both files with your own certificate and restart the package. If the DSM firewall is on, allow port 8765/tcp.
+
+### Access Control Profile
+
+If you use an Access Control Profile for DSM, open **Control Panel > Login Portal > Applications**, select **USB Sync**, click **Edit**, and under **Access Control Profile** choose the same profile you use for DSM. A new application has none, so DSM answers `/usbsync/` with "page not found" until you set it. A package cannot set this for you.
 
 ### Sign-in
 
 USB Sync uses DSM accounts. Sign in with a DSM user that is a member of the **administrators** group; other accounts are refused. Two-factor authentication is supported.
 
-Sign-in is **required by default** (Settings > **Require DSM sign-in**). If you turn it off, clients on the local network, a VPN or Tailscale (100.64.0.0/10) and localhost can use USB Sync without signing in. Requests from public addresses always need a DSM administrator sign-in, whatever this setting is. After five failed sign-ins in ten minutes, the client's address is locked out for a while.
+Sign-in is **required by default** (Settings > **Require DSM sign-in**). If you turn it off, clients on the local network, a VPN or Tailscale (100.64.0.0/10) and localhost can use USB Sync without signing in. The client address is the one DSM's web server saw the connection come from (it passes it to USB Sync in `X-Real-IP`, which a client cannot set); `X-Forwarded-For` is not trusted. Requests from public addresses always need a DSM administrator sign-in, whatever this setting is. After five failed sign-ins in ten minutes, the client's address is locked out for a while.
 
 ## Permissions
 
@@ -109,7 +124,7 @@ Settings exports encrypt these secrets with a backup password you choose (AES-25
 
 ## Files
 
-Data, jobs, history and logs are kept in `/var/packages/usbsync/var/` and survive upgrades:
+Data, jobs, history and logs are kept in `/var/packages/usbsync/var/` and survive upgrades. The package needs DSM 7.0 or later, so there is no DSM 6 location.
 
 | File | Contents |
 |------|----------|
@@ -117,6 +132,13 @@ Data, jobs, history and logs are kept in `/var/packages/usbsync/var/` and surviv
 | `jobs.json` | Saved jobs |
 | `history.json` | Last 50 runs |
 | `logs/` | Per-run logs and file reports |
+| `run/usbsync.sock` | Socket DSM's web server forwards `/usbsync/` to (DSM 7.2+) |
+| `tls/` | Self-signed certificate for port 8765 (DSM 7.0/7.1) |
+
+## Troubleshooting
+
+- **"Sorry, the page you are looking for is not found" (404):** an Access Control Profile is blocking `/usbsync/`; see [Access Control Profile](#access-control-profile).
+- **502 Bad Gateway:** the service is not running, or DSM has not yet reloaded its web server after an install or start. Make sure USB Sync is running in Package Center and reload the page after a few seconds.
 
 ## Related Packages
 

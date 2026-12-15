@@ -1,0 +1,13 @@
+{
+    ".url": {
+        "com.synocommunity.packages.usbsync": {
+            "type": "url",
+            "title": "USB Sync",
+            "desc": "Sync shared folders to and from USB drives",
+            "icon": "images/usbsync-{0}.png",
+            "texts": "texts",
+            "url": "/webman/3rdparty/usbsync/open.html",
+            "allUsers": false
+        }
+    }
+}

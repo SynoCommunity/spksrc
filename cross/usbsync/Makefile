@@ -1,5 +1,5 @@
 PKG_NAME = usbsync
-PKG_VERS = 1.9.9
+PKG_VERS = 1.9.10
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/alirz1/usbsync/archive
