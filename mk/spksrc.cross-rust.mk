@@ -45,6 +45,7 @@ BUILD_SYSTEM += cargo
 endif
 
 include ../../mk/spksrc.cross/env-rust.mk
+# cargo-c, for a crate's C API (CARGO_C = 1, set by spksrc.cross-cargo-c.mk)
 include ../../mk/spksrc.cross/cargo-c.mk
 
 # configure is used to install rust targets
@@ -62,6 +63,16 @@ endif
 ifeq ($(strip $(RUST_SRC_DIR)),)
 RUST_SRC_DIR = $(WORK_DIR)/$(PKG_DIR)
 endif
+
+# A package may pin its dependency graph with its own src/Cargo.lock: copied into the
+# source before the build.
+.PHONY: rust_cargo_lock
+rust_cargo_lock:
+	@if [ -f $(CURDIR)/src/Cargo.lock ] ; then \
+	  $(MSG) "Using $(PKG_NAME)'s own Cargo.lock" ; \
+	  cp $(CURDIR)/src/Cargo.lock $(RUST_SRC_DIR)/Cargo.lock ; \
+	fi
+configure_msg: rust_cargo_lock
 
 # Set the cargo install parameters
 CARGO_INSTALL_ARGS += --path $(RUST_SRC_DIR)

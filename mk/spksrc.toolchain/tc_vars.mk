@@ -278,11 +278,11 @@ endif
 	echo "set(ENV{CARGO_TARGET_$(RUST_TARGET_UENV)_RUSTFLAGS} $(if $(_OVERLAY_RUSTC_ON),,$(TC_EXTRA_RUSTFLAGS)))"
 
 
-# A literal comma, which a $(if) argument cannot hold
-_tc_comma := ,
 # The toolchain's own -Zunstable-options shim (spksrc.overlay/rust.mk, rustc >= 1.95):
 # looked up when the tc_vars are written, after the toolchain and its overlays install.
 _TC_RUSTC_SHIM = $(wildcard $(RUSTUP_HOME)/toolchains/$(TC_RUSTUP_TOOLCHAIN)/bin/rustc-unstable)
+# Meson's rust compiler: plain rustc, with the option as a list where the toolchain needs it
+_TC_MESON_RUST_UNSTABLE = ['$(CARGO_HOME)/bin/rustc', '-Zunstable-options']
 
 .PHONY: tc_meson_cross_vars
 tc_meson_cross_vars:
@@ -296,7 +296,7 @@ tc_meson_cross_vars:
 	$(foreach t,$(TOOLS),$(call _meson_cross_entry,$(call tool_role,$(t)),$(call tc,$(call tool_bin,$(t))))) \
 	true
 	@echo "cargo = '$(CARGO_HOME)/bin/cargo'" ; \
-	echo "rust = $(if $(_TC_RUSTC_SHIM),['$(CARGO_HOME)/bin/rustc'$(_tc_comma) '-Zunstable-options'],'$(CARGO_HOME)/bin/rustc')" ; \
+	echo "rust = $(if $(_TC_RUSTC_SHIM),$(_TC_MESON_RUST_UNSTABLE),'$(CARGO_HOME)/bin/rustc')" ; \
 	echo "# find_program('rustc') hands its path to scripts that take one executable (librsvg's query-rustc.py)" ; \
 	echo "rustc = '$(or $(_TC_RUSTC_SHIM),$(CARGO_HOME)/bin/rustc)'"
 
