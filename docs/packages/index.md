@@ -73,6 +73,7 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr data-category="Media Server"><td><a href="jellyfin/">Jellyfin</a></td><td>Media Server</td><td>Media streaming server</td></tr>
     <tr data-category="Media Server"><td><a href="kiwix/">Kiwix</a></td><td>Media Server</td><td>Offline Wikipedia and content server</td></tr>
     <tr data-category="Media Server"><td><a href="loom/">Loom</a></td><td>Media Server</td><td>Federated and encrypted live streaming</td></tr>
+    <tr data-category="Storage"><td><a href="file-light/">File Light</a></td><td>Storage</td><td>Disk usage map in the DSM desktop</td></tr>
     <tr data-category="Storage"><td><a href="minio/">MinIO</a></td><td>Storage</td><td>S3-compatible object storage</td></tr>
     <tr data-category="Runtime"><td><a href="java-openjdk/">Java OpenJDK</a></td><td>Runtime</td><td>OpenJDK 17, 21 and 25</td></tr>
     <tr data-category="Runtime"><td><a href="mono/">Mono</a></td><td>Runtime</td><td>.NET runtime</td></tr>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File Light</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <button id="back" class="icon" type="button" title="Up one level" aria-label="Up one level" data-icon="arrow_back"></button>
+  <nav id="crumbs" aria-label="Location"></nav>
+  <button id="refresh" class="icon" type="button" title="Rescan" aria-label="Rescan" data-icon="refresh"></button>
+</header>
+<main>
+  <section id="tree">
+    <table>
+      <colgroup><col id="col-nm"><col id="col-sz"><col id="col-ct"><col id="col-md"></colgroup>
+      <thead>
+        <tr>
+          <th data-sort="name" class="nm"><span class="lbl">Folder</span></th>
+          <th data-sort="size" class="sz"><span class="grip" data-col="sz"></span><span class="lbl">Size</span></th>
+          <th data-sort="count" class="ct"><span class="grip" data-col="ct"></span><span class="lbl">Contents</span></th>
+          <th data-sort="mtime" class="md"><span class="grip" data-col="md"></span><span class="lbl">Modified</span></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <div id="split" role="separator" aria-orientation="vertical" aria-label="Resize panels" tabindex="0"></div>
+  <section id="chart-wrap">
+    <svg id="chart" viewBox="-250 -250 500 500" role="img" aria-label="Disk usage rings">
+      <defs>
+        <!-- one repeating gradient, as wide as a ring and starting at the hub radius, gives every ring the same bevel -->
+        <radialGradient id="shine" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="48" spreadMethod="repeat">
+          <stop offset="0" stop-color="#fff" stop-opacity=".34"/>
+          <stop offset=".5" stop-color="#fff" stop-opacity=".02"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".30"/>
+        </radialGradient>
+        <radialGradient id="hubfill" gradientUnits="userSpaceOnUse" cx="0" cy="-12" r="52">
+          <stop offset="0" stop-color="var(--hub-hi)"/>
+          <stop offset="1" stop-color="var(--hub-lo)"/>
+        </radialGradient>
+      </defs>
+    </svg>
+  </section>
+</main>
+<footer id="status"></footer>
+<div id="tip" hidden></div>
+<div id="menu" role="menu" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

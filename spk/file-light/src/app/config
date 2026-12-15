@@ -1,0 +1,22 @@
+{
+  "file-light.js": {
+    "SYNO.SDS.FileLight.Application": {
+      "type": "app",
+      "desc": "See which folders take your disk space",
+      "icon": "images/file-light-{0}.png",
+      "texts": "texts",
+      "allUsers": true,
+      "grantPrivilege": "all",
+      "advanceGrantPrivilege": true,
+      "depend": [],
+      "allowMultiInstance": false,
+      "title": "File Light"
+    },
+    "SYNO.SDS.FileLight.MainWindow": {
+      "type": "lib",
+      "depend": [],
+      "texts": "texts",
+      "icon": "images/file-light-{0}.png"
+    }
+  }
+}
