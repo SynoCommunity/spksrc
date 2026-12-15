@@ -156,6 +156,7 @@ service_postinst()
     mkdir -p "${SYNOPKG_PKGDEST}/tmp"
     # Allow read/write/execute over the share packages/rutorrent/target/tmp directory
     fix_shared_folders_rights "${SYNOPKG_PKGDEST}/tmp"
+    chmod +t "${SYNOPKG_PKGDEST}/tmp"
 
     # Setup a virtual environment with cloudscraper
     # Create a Python virtualenv
