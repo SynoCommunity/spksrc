@@ -1,13 +1,12 @@
 SPK_NAME = sabnzbd
-SPK_VERS = 5.1.3
-SPK_REV = 85
+SPK_VERS = 5.2.0
+SPK_REV = 86
 SPK_ICON = src/sabnzbd.png
 
 PYTHON_PACKAGE = python314
 
 DEPENDS  = cross/ionice
 DEPENDS += cross/coreutils
-DEPENDS += cross/par2cmdline-turbo
 DEPENDS += cross/7zz
 DEPENDS += cross/sabnzbd
 DEPENDS += cross/unrar
@@ -23,7 +22,7 @@ DESCRIPTION_FRE = SABnzbd rend Usenet aussi simple et automatisé que possible. 
 DESCRIPTION_SPN = SABnzbd hace que Usenet sea lo más simple posible, automatizando todo lo que se puede. Todo lo que tienes que hacer es agregar un archivo .nzb. SABnzbd empieza desde ahí. Tus archivos serán automáticamente descargados, verificados, reparados, descomprimidos y archivados.
 DISPLAY_NAME = SABnzbd
 STARTABLE = yes
-CHANGELOG = "1. Fix a crash on access to the web interface on Armada 370 and Armada XP models (DS115j, DS213j, ...): the Rust modules (orjson, cryptography) are rebuilt with Rust 1.100. <br/>2. Update unrar to 7.3.2 (6.2.12 where the toolchain is older than gcc 5)."
+CHANGELOG = "1. Update SABnzbd to 5.2.0. <br/>2. The web server is now Starlette with Uvicorn instead of CherryPy, and orjson and ujson are no longer needed. <br/>3. Remove the SabToSyno.py post-processing script, which no longer worked with SABnzbd 5.2.0; use category folders to move completed jobs instead."
 
 HOMEPAGE  = https://sabnzbd.org
 LICENSE   = GPL
@@ -46,33 +45,18 @@ POST_STRIP_TARGET = sabnzbd_extra_install
 SPK_COMMANDS = bin/7zz
 
 # [cryptography]
-# Version = 45.0.0 requires rustc >= 1.74.0 (qoriq)
-# Version = 47.0.0 requires rustc >= 1.83.0
+# 48.0.1 needs rustc >= 1.83; older pinned toolchains (e.g. qoriq/rust 1.82)
+# stay on 46.0.7.
 DEPENDS += cross/openssl3
-ifeq ($(findstring $(ARCH),$(PPC_ARCHS)),$(ARCH))
-WHEELS += cryptography==46.0.7
-else
+ifeq ($(call version_ge, $(TC_RUSTC), 1.83),1)
 WHEELS += cryptography==48.0.1
-endif
-
-# [orjson]
-# Version = 3.11.1 requires rustc >= 1.82 (qoriq)
-# Version = 3.11.2 requires rustc >= 1.85
-# Version = 3.11.6 requires rustc >= 1.89
-# Version = 3.11.9 requires rustc >= 1.95
-ifeq ($(findstring $(ARCH),$(PPC_ARCHS)),$(ARCH))
-WHEELS += orjson==3.11.1
 else
-WHEELS += orjson==3.11.9
+WHEELS += cryptography==46.0.7
 endif
 
 include ../../mk/spksrc.spk-meta.mk
 
-# prefer native python tools (pip, maturin, ...) used for orjson
-ENV += PATH=$(realpath $(WORK_DIR)/../../../native/$(PYTHON_PACKAGE)/work-native/install/usr/local/bin):$(PATH)
-
 .PHONY: sabnzbd_extra_install
 sabnzbd_extra_install:
 	install -m 755 -d $(STAGING_DIR)/var/scripts
-	install -m 755 src/SabToSyno.py $(STAGING_DIR)/var/scripts/SabToSyno.py
 	install -m 600 src/config.ini $(STAGING_DIR)/var/config.ini
