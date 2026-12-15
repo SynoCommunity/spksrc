@@ -16,7 +16,7 @@
 ifeq ($(strip $(CARGO_C)),1)
 
 BUILD_DEPENDS += native/cargo-c
-CARGO_C_PATH = $(abspath $(CURDIR)/../../native/cargo-c/work-native/install/usr/local/bin)
+CARGO_C_PATH = $(BASEDIR)/native/cargo-c/work-native/install/usr/local/bin
 
 # cargo-cbuild and cargo-cinstall come from native/cargo-c; cargo from CARGO_HOME/bin.
 ENV += PATH=$(CARGO_C_PATH):$(CARGO_HOME)/bin:$(PATH)
