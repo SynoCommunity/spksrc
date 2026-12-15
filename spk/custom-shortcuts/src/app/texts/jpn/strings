@@ -1,0 +1,8 @@
+[app]
+displayname="Custom Shortcuts"
+
+[cs]
+restart_failed="パッケージを自動で再起動できませんでした。パッケージセンターで Custom Shortcuts を起動してから、このページを再読み込みしてください。"
+close_one="{n} 件の変更がまだ DSM メニューに反映されていません。閉じますか？"
+close_other="{n} 件の変更がまだ DSM メニューに反映されていません。閉じますか？"
+close_hint="変更は保存されたままです。反映するにはステータスバーの「メニューを更新」を使用してください。"

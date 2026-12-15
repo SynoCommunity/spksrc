@@ -1,0 +1,8 @@
+{
+    "web-config": {
+        "app-portal": {
+            "json-relpath": "etc/custom-shortcuts.json",
+            "mustache-relpath": "etc/custom-shortcuts.mustache"
+        }
+    }
+}

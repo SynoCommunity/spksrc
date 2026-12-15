@@ -1,0 +1,8 @@
+# Same-origin reverse proxy: DSM's own HTTPS server -> the package's unix socket (nothing listens on the network).
+location ^~ /custom-shortcuts {
+    proxy_pass         http://unix:/var/packages/custom-shortcuts/var/custom-shortcuts.sock;
+    proxy_http_version 1.1;
+    proxy_set_header   Host              $http_host;
+    proxy_set_header   X-Forwarded-Proto $scheme;
+    client_max_body_size 4m;   # icons are uploaded as PNG data
+}
