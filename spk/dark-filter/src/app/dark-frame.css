@@ -1,0 +1,3 @@
+/* Injected into windows that are pages of their own (same origin only). The page itself is already inverted through the
+ * desktop around it, so only the pictures need turning back. */
+img:not([class*="x-"]):not([src$="s.gif"]), video, picture, svg image { filter: invert(1) hue-rotate(180deg); }
