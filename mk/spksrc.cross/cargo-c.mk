@@ -17,7 +17,8 @@ ifneq ($(strip $(CARGO_C_VERSION)),)
 # cargo-cbuild and cargo-cinstall land in CARGO_HOME/bin, where cargo and meson look.
 ENV += PATH=$(CARGO_HOME)/bin:$(PATH)
 # cargo-c probes the target with a bare `$RUSTC --print cfg --target`, which reads no
-# rustflags: TC_RUSTC_PROBE gives it the overlay rustc's -Zunstable-options.
+# rustflags: TC_RUSTC_PROBE is the toolchain's rustc-unstable shim where it has one
+# (rustc >= 1.95 and a JSON target, spksrc.overlay/rust.mk), plain rustc elsewhere.
 ENV += RUSTC=$(TC_RUSTC_PROBE)
 
 # A host tool, built with the stable toolchain (tc-rust.mk makes an arch's own rustc the

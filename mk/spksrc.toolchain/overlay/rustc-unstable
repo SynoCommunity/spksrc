@@ -1,7 +1,0 @@
-#!/bin/sh
-# The overlay rustc for callers that take one executable and add no rustflags: cargo-c's
-# target probe (RUSTC, `$RUSTC --print cfg --target`) and meson's find_program('rustc'),
-# whose path librsvg hands to its query-rustc.py. rustc >= 1.95 loads the synology JSON
-# target spec only with -Zunstable-options. rustup's proxy picks the toolchain from
-# RUSTUP_TOOLCHAIN. Meson's own rust compiler takes the option as a list in the cross file.
-exec "${CARGO_HOME:-$HOME/.cargo}/bin/rustc" -Zunstable-options "$@"

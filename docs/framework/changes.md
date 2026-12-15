@@ -167,18 +167,23 @@ If you only read one thing, read this. The details are in the dated log below.
     - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
     - **PR:** [#7899](https://github.com/SynoCommunity/spksrc/pull/7899)
 
-??? note "December 5th 2026 — The overlay rustc outside cargo takes -Zunstable-options (#7883)"
+??? note "December 5th 2026 — The overlay rustc outside cargo takes -Zunstable-options; cargo-c as a framework step (#7883)"
 
-    - **What:** a caller that runs the overlay's rustc outside cargo gets
-      `mk/spksrc.toolchain/overlay/rustc-unstable`, which adds `-Zunstable-options`:
-      cargo-c's target probe (libimagequant, librsvg-latest, through `TC_RUSTC_PROBE`) and
-      meson's `rust` entry. setuptools-rust is 1.13.0 in the python311, 312 and 314
-      crossenvs, which passes it itself for a target in `RUST_TARGET_PATH`.
+    - **What:** an overlay rust toolchain from 1.95 on carries `bin/rustc-unstable`, which
+      runs its rustc with `-Zunstable-options`, created when the toolchain installs. Where
+      it exists, the tc_vars use it for the callers that take one executable and add no
+      rustflags: cargo-c's target probe (`TC_RUSTC_PROBE`) and meson's
+      `find_program('rustc')` (the cross file's `rustc` entry); meson's own rust compiler
+      gets the option as a list, `rust = ['.../rustc', '-Zunstable-options']`. New
+      `mk/spksrc.cross/cargo-c.mk`, for a package that sets `CARGO_C_VERSION`: installs
+      cargo-c with the stable toolchain, sets `PATH` and `RUSTC`, and with
+      `CARGO_C_MANIFEST` makes `cargo cinstall` the install step (libimagequant,
+      librsvg-latest). setuptools-rust is 1.13.0 in the python311, 312 and 314 crossenvs,
+      which passes the option itself for a target in `RUST_TARGET_PATH`.
     - **Why:** from rust 1.95 ([rust-lang/rust#151534](https://github.com/rust-lang/rust/pull/151534)),
       rustc loads a JSON target spec, as the synology triples are, only with
-      `-Zunstable-options`. The rust built with the gcc overlay is 1.98 (#7391). The
-      overlay rustcs are `-dev` builds, so 1.82 accepts the option as well; without the
-      rust overlay, `TC_RUSTC_PROBE` is plain `rustc`.
+      `-Zunstable-options`. The rust built with the gcc overlay is 1.98 (#7391); the 1.82
+      overlays need no shim, and without the rust overlay `TC_RUSTC_PROBE` is plain `rustc`.
     - **PR:** [#7883](https://github.com/SynoCommunity/spksrc/pull/7883)
 
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
