@@ -1,0 +1,12 @@
+{
+  "package-widget.js": {
+    "SYNO.SDS.PackageWidget.Widget": {
+      "type": "widget",
+      "title": "Packages",
+      "icon": "images/package-status-widget-{0}.png",
+      "texts": "texts",
+      "appInstance": "SYNO.SDS.PkgManApp.Instance",
+      "depend": ["SYNO.SDS._Widget.GridPanel"]
+    }
+  }
+}
