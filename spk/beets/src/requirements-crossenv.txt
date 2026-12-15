@@ -1,19 +1,27 @@
-# Generated using the requirements script on December 23, 2025
-# Command: ./generate_requirements.sh "beets[beatport,chroma,discogs,embedart,embyupdate,fetchart,kodiupdate,lastgenre,lastimport,lyrics,metasync,plexupdate,replaygain,scrub,sonosupdate]==2.5.1" 312
+# Generated using the requirements script on December 7, 2026
+# Command: generate_requirements.sh "beets[autobpm,beatport,chroma,discogs,embedart,embyupdate,fetchart,kodiupdate,lastgenre,lastimport,lyrics,metasync,plexupdate,replaygain,scrub,sonosupdate]==2.15.0 numpy==2.4.6" 314
 
-# NOTE: The following plugins were excluded due to being broken or deprecated:
-# absubmit, docs, import, reflink
+# NOTE: Excluded plugins: absubmit, docs, import, reflink (broken/deprecated)
+# NOTE: Excluded plugins: aura, bpd, mpdstats, thumbnails, web (services/desktop)
 
-# NOTE: Excluded plugins that require background services or desktop environments:
-# aura, bpd, mpdstats, thumbnails, web
-
-charset_normalizer==3.4.4
-#dbus_python            ==> python/dbus-python          for plugins: metasync
-jellyfish==1.2.1
-#lap>=0.5.12            ==> python/lap
-lxml==6.1.3
-#numpy>=1.24.4          ==> python/numpy-1.26
-#pillow                 ==> python/pillow               for plugins: embedart, fetchart
-#pycairo                ==> python/pycairo
-#pygobject              ==> python/pygobject            for plugins: replaygain
-pyyaml==6.0.3
+audioop-lts==0.2.2
+cffi==2.1.1
+charset-normalizer==3.5.3
+#dbus-python==1.5.1                   ==> python/dbus-python          for plugins: metasync
+jellyfish==1.3.0
+lap==0.5.14
+llvmlite==0.50.0
+lxml==6.2.1
+msgpack==1.2.4
+numba==0.68.1
+numpy==2.4.6
+#pillow==13.0.0                       ==> python/pillow               for plugins: embedart, fetchart
+#pycairo==1.29.2                      ==> python/pycairo
+#PyGObject==3.58.1                    ==> python/pygobject            for plugins: replaygain
+PyYAML==6.0.4
+# scipy must precede scikit_learn so its cross-compiled wheel is available
+# from the wheelhouse when preparing the scikit_learn crossenv.
+scipy==1.18.1
+# Keep the underscore: this selects requirements-scikit_learn.txt and WHEELS_CFLAGS.
+scikit_learn==1.9.1
+#soxr==1.2.0                          ==> python/soxr

@@ -1,0 +1,42 @@
+# GCC 8.5 cannot deduce the return type of these templated nanobind bindings.
+# Make the return types explicit; CSoxr::process must use nanobind's internal
+# ndarray_object because ndarray::cast() returns that type.
+#
+--- src/soxr_ext.cpp-orig
++++ src/soxr_ext.cpp
+@@ -118,7 +118,7 @@
+     }
+ 
+     template <typename T>
+-    auto process(
++    nb::detail::ndarray_object<nb::numpy, T> process(
+             ndarray<const T, nb::ndim<2>, nb::c_contig, nb::device::cpu> x,
+             bool last=false) {
+         const unsigned channels = x.shape(1);
+@@ -244,7 +244,7 @@
+ 
+ // Divide long input and process. (see calc_div_len())
+ template <typename T>
+-auto csoxr_divide_proc(
++ndarray<nb::numpy, T> csoxr_divide_proc(
+         double in_rate, double out_rate,
+         ndarray<const T, nb::ndim<2>, nb::c_contig, nb::device::cpu> x,
+         unsigned long quality) {
+@@ -320,7 +320,7 @@
+ 
+ // split channel memory I/O (e.g. Fortran order)
+ template <typename T>
+-auto csoxr_split_ch(
++ndarray<nb::numpy, T> csoxr_split_ch(
+         double in_rate, double out_rate,
+         ndarray<const T, nb::ndim<2>, nb::device::cpu> x,
+         unsigned long quality) {
+@@ -412,7 +412,7 @@
+ 
+ // soxr_oneshot() becomes slow with long input. This function exists for test purpose.
+ template <typename T>
+-auto csoxr_oneshot(
++ndarray<nb::numpy, T> csoxr_oneshot(
+         double in_rate, double out_rate,
+         ndarray<const T, nb::ndim<2>, nb::c_contig, nb::device::cpu> x,
+         unsigned long quality) {

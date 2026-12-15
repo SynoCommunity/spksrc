@@ -84,7 +84,12 @@ build_meson_python_wheel:
 	. $(CROSSENV) ; \
 	if [ -e "$(CROSSENV)" ] ; then \
 	   export PATH=$(call dedup,$(CROSSENV_PATH)/cross/bin:$(CROSSENV_PATH)/build/bin:$(CROSSENV_PATH)/bin:$${PATH}, :) ; \
-	   export PKG_CONFIG_PATH=$(STAGING_INSTALL_PREFIX)/lib/pkgconfig ; \
+	   _wheel_pkgconfig="$(call wheel_crossenv_pkgconfig,$(CROSSENV_PATH))"; \
+	   if [ -n "$$_wheel_pkgconfig" ]; then \
+	      export PKG_CONFIG_PATH="$$_wheel_pkgconfig:$(STAGING_INSTALL_PREFIX)/lib/pkgconfig" ; \
+	   else \
+	      export PKG_CONFIG_PATH=$(STAGING_INSTALL_PREFIX)/lib/pkgconfig ; \
+	   fi ; \
 	   $(MSG) "- crossenv: [$(CROSSENV)]" ; \
 	   $(MSG) "- meson: [$$(which meson)]" ; \
 	   $(MSG) "- python: [$$(which cross-python)]" ; \
@@ -92,12 +97,17 @@ build_meson_python_wheel:
 	   echo "ERROR: crossenv not found!" ; \
 	   exit 2 ; \
 	fi ; \
+	$(MSG) "Injecting meson cross-files into pyproject config" ; \
+	python3 $(BASEDIR)/mk/spksrc.python/meson-inject-cross-args.py \
+	   $(MESON_BASE_DIR)/pyproject.toml \
+	   $(filter --cross-file=%,$(CONFIGURE_ARGS)) ; \
 	$(MSG) \
 	   _PYTHON_HOST_PLATFORM=\"$(TC_TARGET)\" \
 	   PATH=$${PATH} \
 	   $$(which cross-python) -m build -w -n -x . \
 	   $(foreach arg,$(CONFIGURE_ARGS),-Csetup-args=\"$(arg)\" ) \
 	   $(foreach arg,$(INSTALL_ARGS),-Cinstall-args=\"$(arg)\" ) \
+	   $(call wheel_config_build_args_quoted,$(WHEEL_META_NAME)) \
 	   -Cbuilddir=\"$(BUILD_DIR)\" \
 	   --outdir $(WHEELHOUSE) \
 	   --verbose ; \
@@ -107,6 +117,7 @@ build_meson_python_wheel:
 	   $$(which cross-python) -m build -w -n -x . \
 	   $(foreach arg,$(CONFIGURE_ARGS),-Csetup-args="$(arg)" ) \
 	   $(foreach arg,$(INSTALL_ARGS),-Cinstall-args="$(arg)" ) \
+	   $(call wheel_config_build_args_quoted,$(WHEEL_META_NAME)) \
 	   -Cbuilddir="$(BUILD_DIR)" \
 	   --outdir $(WHEELHOUSE) \
 	   --verbose ; \

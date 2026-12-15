@@ -1,9 +1,9 @@
 PKG_NAME = dbus-python
-PKG_VERS = 1.4.0
+PKG_VERS = 1.5.1
 PKG_EXT = tar.gz
-PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
+PKG_DIST_NAME = dbus_python-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://files.pythonhosted.org/packages/source/d/dbus-python
-PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
+PKG_DIR = dbus_python-$(PKG_VERS)
 
 DEPENDS = cross/dbus cross/glib
 

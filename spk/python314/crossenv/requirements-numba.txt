@@ -1,0 +1,8 @@
+#
+build:Cython==3.1.0
+build:meson==1.10.2
+build:meson-python==0.19.0
+# build:numpy for native import during numba's setup.py
+build:numpy==2.4.6
+#
+wheelhouse:numpy==2.4.6

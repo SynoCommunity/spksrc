@@ -1,0 +1,9 @@
+#
+build:nanobind==3.1.0
+build:scikit-build-core==0.12.2
+build:setuptools-scm[toml]==10.0.5
+#
+# scikit-build-core and nanobind in cross side for backend import and CMake configs
+cross:scikit-build-core==0.12.2
+cross:nanobind==3.1.0
+cross:build==1.4.2
