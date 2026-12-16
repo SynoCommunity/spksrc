@@ -43,7 +43,7 @@ USB Sync runs the rsync bundled with the package (from `cross/rsync`), not the r
 
 ## Web Interface
 
-The web interface is only served over HTTPS, so your DSM password is never sent in clear. Open it with the **USB Sync** entry in the DSM main menu, which goes to the right address for your DSM version.
+The web interface is only served over HTTPS, so your DSM password is never sent in clear. Open it with the **USB Sync** entry in the DSM main menu, which goes to the right address for your DSM version. Package Center installs the build made for your DSM version.
 
 **DSM 7.2 and later:** USB Sync is served by DSM's own web server, on DSM's HTTPS port:
 
@@ -59,7 +59,7 @@ Use your own DSM HTTPS port if you changed it. USB Sync itself listens only on a
 https://your-nas-ip:8765/
 ```
 
-It uses a self-signed certificate created on first start (`tls/cert.pem` and `tls/key.pem` in the data folder), so the browser warns the first time. You can replace both files with your own certificate and restart the package. If the DSM firewall is on, allow port 8765/tcp.
+It uses a self-signed certificate created on first start (`tls/cert.pem` and `tls/key.pem` in the data folder), so the browser warns the first time. You can replace both files with your own certificate and restart the package. The package adds a **USB Sync** service entry (8765/tcp) for the DSM firewall; if the firewall is on, allow it in **Control Panel > Security > Firewall**.
 
 ### Access Control Profile
 

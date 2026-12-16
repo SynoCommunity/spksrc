@@ -14,29 +14,42 @@ HOMEPAGE = https://github.com/alirz1/usbsync
 LICENSE = BSD-3-Clause
 LICENSE_FILE = $(WORK_DIR)/$(SPK_NAME)-$(SPK_VERS)/LICENSE
 
-# Web UI: on DSM 7.2 and later DSM's nginx serves it at /usbsync on DSM's own HTTPS port (web-config / app-portal in
-# conf/resource) and USB Sync listens on a unix socket only. DSM 7.0/7.1 have no web-config, so there USB Sync serves
-# HTTPS itself on port 8765 with a self-signed certificate (see service-setup.sh). Either way no sign-in goes over HTTP.
+# Web UI, never over plain HTTP:
+# - DSM 7.2 and later: DSM's nginx serves it at /usbsync on DSM's own HTTPS port (web-config / app-portal in
+#   conf_72/resource, a resource DSM only accepts since 7.2) and USB Sync listens on a unix socket only.
+# - DSM 7.0/7.1: USB Sync serves HTTPS itself on port 8765 with a self-signed certificate (see service-setup.sh).
+# service-setup.sh picks the mode by whether etc/usbsync.mustache was packaged, i.e. by what this build targets.
 REQUIRED_MIN_DSM = 7.0
 
 SERVICE_USER = auto
-# the package user joins group http (DSM's nginx user) so it can hand the socket directory to that group
-SYSTEM_GROUP = http
 STARTABLE = yes
 SERVICE_SETUP = src/service-setup.sh
 
 DSM_UI_DIR = app
-DSM_UI_CONFIG = src/app/config
-CONF_DIR = src/conf
 
-POST_STRIP_TARGET += usbsync_extra_install
+include ../../mk/spksrc.common.mk
+
+ifeq ($(call version_ge, ${TCVERSION}, 7.2),1)
+# the package user joins group http (DSM's nginx user) so it can hand the socket directory to that group
+SYSTEM_GROUP = http
+DSM_UI_CONFIG = src/app/config
+CONF_DIR = src/conf_72
+POST_STRIP_TARGET = usbsync_web_config_install
+else
+DSM_UI_CONFIG = src/app_70/config
+FWPORTS = src/usbsync.sc
+POST_STRIP_TARGET = usbsync_texts_install
+endif
 
 include ../../mk/spksrc.spk.mk
 
-# DSM renders these into its own HTTPS nginx server (web-config / app-portal in conf/resource)
-.PHONY: usbsync_extra_install
-usbsync_extra_install:
-	install -m 755 -d $(STAGING_DIR)/etc $(STAGING_DIR)/app/texts/enu
-	install -m 644 src/etc/usbsync.json src/etc/usbsync.mustache $(STAGING_DIR)/etc/
+.PHONY: usbsync_texts_install usbsync_web_config_install
+usbsync_texts_install:
+	install -m 755 -d $(STAGING_DIR)/app/texts/enu
 	install -m 644 src/app/texts/enu/strings $(STAGING_DIR)/app/texts/enu/strings
+
+# DSM renders these into its own HTTPS nginx server (web-config / app-portal in conf_72/resource)
+usbsync_web_config_install: usbsync_texts_install
+	install -m 755 -d $(STAGING_DIR)/etc
+	install -m 644 src/etc/usbsync.json src/etc/usbsync.mustache $(STAGING_DIR)/etc/
 	install -m 644 src/app/open.html $(STAGING_DIR)/app/open.html

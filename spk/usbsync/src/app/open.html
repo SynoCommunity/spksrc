@@ -17,20 +17,17 @@ a.btn{display:inline-block;margin:6px 0;padding:8px 14px;border-radius:6px;backg
 <main>
   <p id="wait">Opening USB Sync…</p>
   <section id="help" hidden>
-    <h1>USB Sync is not available at /usbsync/</h1>
-    <p><b>DSM 7.2 or later:</b> USB Sync is served by DSM at <code>/usbsync/</code>. Make sure the package is running in Package Center.
-      If you use an Access Control Profile, open Control Panel › Login Portal › Applications, edit <b>USB Sync</b> and choose your profile. Then reload this page.</p>
-    <p><b>DSM 7.0 or 7.1:</b> USB Sync serves its own HTTPS page on port 8765, with a self-signed certificate (your browser warns about it the first time).</p>
-    <p><a class="btn" id="direct" href="#">Open USB Sync on port 8765</a></p>
+    <h1>USB Sync can't open</h1>
+    <p>USB Sync is served by DSM at <code>/usbsync/</code>. Make sure the package is running in Package Center; right after an install or start DSM needs a few seconds to update its web server.</p>
+    <p>If you use an Access Control Profile, open Control Panel › Login Portal › Applications, edit <b>USB Sync</b> and choose your profile.</p>
+    <p><a class="btn" href="/usbsync/">Try again</a></p>
     <p class="small" id="code"></p>
   </section>
 </main>
 <script>
-// DSM 7.2+ serves USB Sync at /usbsync/ through its own nginx (web-config). DSM 7.0/7.1 cannot, so there USB Sync
-// serves HTTPS itself on port 8765. Ask /usbsync/ first: only USB Sync answers api/me with JSON.
+// Only in DSM 7.2+ packages: DSM serves USB Sync at /usbsync/ through its own nginx (web-config). Check it answers
+// (only USB Sync answers api/me with JSON) and say why not otherwise, instead of DSM's bare 404/502 page.
 (function () {
-    var direct = "https://" + location.hostname + ":8765/";
-    document.getElementById("direct").href = direct;
     function help(msg) {
         document.getElementById("wait").hidden = true;
         document.getElementById("help").hidden = false;
