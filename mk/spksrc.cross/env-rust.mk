@@ -55,6 +55,15 @@ RUST_TARGET = i686-unknown-linux-gnu
 endif
 endif
 
+# An arch whose vendor gcc cannot take stable sets RUST_OLD_GCC_PIN beside its RUST_TARGET above:
+# the release it takes instead, when it builds with a gcc older than 5 and has no rust overlay.
+# tc-rust.mk then installs both. No arch needs one today.
+ifneq ($(strip $(RUST_OLD_GCC_PIN)),)
+ifeq ($(TC_RUSTC)$(call version_lt,$(TC_GCC),5),stable1)
+TC_RUSTC = $(RUST_OLD_GCC_PIN)
+endif
+endif
+
 # By default use the default toolchain if unset
 ifeq ($(TC_RUSTUP_TOOLCHAIN),)
 TC_RUSTUP_TOOLCHAIN = $(TC_RUSTC)

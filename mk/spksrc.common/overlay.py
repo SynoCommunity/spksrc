@@ -17,8 +17,8 @@ from report import BOLD, DIM, GREEN, RED, RST, YELLOW, marked, out, run, start_l
 
 def rustup(v):
     """The rustc rustup gives where no overlay does; for stable, the release, once installed.
-    TC_RUSTC is the work dir's: not read when that was made with the rust overlay."""
-    if v["TC_RUSTC"] != "stable" and "RUSTC" not in v.words("_TC_VARS_OVERLAY_CHANGED"):
+    TC_RUSTC is the work dir's: not read when that was made with another gcc or rust overlay."""
+    if v["TC_RUSTC"] != "stable" and not {"GCC", "RUSTC"} & set(v.words("_TC_VARS_OVERLAY_CHANGED")):
         return v["TC_RUSTC"], "rustup"
     for path in glob.glob(v["RUSTUP_HOME"] + "/toolchains/stable-*/bin/rustc"):
         try:
@@ -71,10 +71,6 @@ class Overlays:
     def on(self, comp):
         return bool(self.v["_OVERLAY_%s_ON" % comp])
 
-    def na(self, comp):
-        """The gcc overlay asked for and shipped, but off for package builds: N/A."""
-        return comp == "GCC" and self.v["_ovl_asked_GCC"] and not self.on(comp) and self.shipped("GCC")
-
     def shipped(self, comp):
         return [os.path.basename(d) for d in self.v.words("_OVERLAY_%s_ANY" % comp)]
 
@@ -88,8 +84,6 @@ class Overlays:
             return "OFF", RED
         if not self.shipped(comp):
             return "NONE", DIM
-        if self.na(comp):
-            return "N/A", DIM
         return ("ON", BOLD + GREEN) if self.on(comp) else ("OFF", YELLOW)
 
     def version(self, comp):
@@ -103,7 +97,7 @@ class Overlays:
 
     def newest(self, comp, versions):
         """The versions, the default's marked (newest) where [default] took it."""
-        mark = (self.on(comp) or self.na(comp)) and self.defaulted(comp)
+        mark = self.on(comp) and self.defaulted(comp)
         return " ".join(x + (" (newest)" if mark and x == self.version(comp) else "") for x in versions)
 
     def versions(self, comp, name):
@@ -196,11 +190,11 @@ def overlay(v):
     out()
     out("      %s%-10s %-5s  %-7s %-36s %s%s" % (DIM, "component", "state", "used", "switch", "shipped for this arch", RST))
     for comp, name in (("BINUTILS", "binutils"), ("GCC", "gcc")):
-        na, on = o.na(comp), o.on(comp)
+        on = o.on(comp)
         ovl_row(name, *o.state(comp), o.version(comp) if on else "-",
-                "OVERLAY_%s=%s" % (comp, v["OVERLAY_%s_ASKED" % comp] if na else v["OVERLAY_" + comp]),
+                "OVERLAY_%s=%s" % (comp, v["OVERLAY_" + comp]),
                 o.newest(comp, o.versions(comp, name)) or "-")
-        if on or na or o.missing(comp):
+        if on or o.missing(comp):
             ovl_sub(o.vswitch(comp))
         if comp == "BINUTILS":
             if on and not v["_ovl_true_BINUTILS"]:

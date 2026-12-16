@@ -131,22 +131,38 @@ TC_EXTRA_FFLAGS   := $(TC_EXTRA_BUILD_FLAGS) $(TC_EXTRA_FFLAGS)
 # Define regular build flags -- each language reads its own residual list, ABI
 # already folded in, kept last so a package/toolchain addition stays at the end.
 
-CFLAGS += -I$(abspath $(TC_WORK_DIR)/$(TC_TARGET)/$(TC_INCLUDE))
+# The toolchain's include directory. With the gcc overlay it comes last (-idirafter): on
+# ppc853x-5.2 it has gcc 4.3.7's own headers, which redeclare what gcc 8.5 provides. Not
+# dropped, as it also has some the sysroot lacks (FlexLexer.h, sysfs/).
+TC_INCLUDE_FLAG = $(if $(_OVERLAY_GCC_ON),-idirafter ,-I)$(abspath $(TC_WORK_DIR)/$(TC_TARGET)/$(TC_INCLUDE))
+
+CFLAGS += $(TC_INCLUDE_FLAG)
 CFLAGS += -I$(abspath $(INSTALL_DIR)/$(INSTALL_PREFIX)/include)
 CFLAGS += $(TC_EXTRA_CFLAGS)
 
-CPPFLAGS += -I$(abspath $(TC_WORK_DIR)/$(TC_TARGET)/$(TC_INCLUDE))
+CPPFLAGS += $(TC_INCLUDE_FLAG)
 CPPFLAGS += -I$(abspath $(INSTALL_DIR)/$(INSTALL_PREFIX)/include)
 CPPFLAGS += $(TC_EXTRA_CPPFLAGS)
 
-CXXFLAGS += -I$(abspath $(TC_WORK_DIR)/$(TC_TARGET)/$(TC_INCLUDE))
+CXXFLAGS += $(TC_INCLUDE_FLAG)
 CXXFLAGS += -I$(abspath $(INSTALL_DIR)/$(INSTALL_PREFIX)/include)
 CXXFLAGS += $(TC_EXTRA_CXXFLAGS)
 
-FFLAGS += -I$(abspath $(TC_WORK_DIR)/$(TC_TARGET)/$(TC_INCLUDE))
+FFLAGS += $(TC_INCLUDE_FLAG)
 FFLAGS += -I$(abspath $(INSTALL_DIR)/$(INSTALL_PREFIX)/include)
 FFLAGS += $(TC_EXTRA_FFLAGS)
 
+# The gcc overlay's runtimes come first: the sysroot has the vendor's libstdc++, too old for the
+# C++11 ABI gcc 8.5 compiles for (std::__cxx11). --rpath-link too, as ld does not use -L for what
+# a shared library needs in turn. Lazy: the directory exists once the overlay is installed.
+ifeq ($(_OVERLAY_GCC_ON),1)
+_TC_GCC_OVERLAY_LIBS = $(wildcard $(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/lib/gcc/$(TC_TARGET)/*)
+LDFLAGS += $(addprefix -L,$(_TC_GCC_OVERLAY_LIBS))
+LDFLAGS += $(addprefix -Wl$(,)--rpath-link$(,),$(_TC_GCC_OVERLAY_LIBS))
+# The Rust link too: a library it takes can need them (libcrypto and libatomic.so.1).
+RUSTFLAGS += $(addprefix -Clink-arg=-L,$(_TC_GCC_OVERLAY_LIBS))
+RUSTFLAGS += $(addprefix -Clink-arg=-Wl$(,)--rpath-link$(,),$(_TC_GCC_OVERLAY_LIBS))
+endif
 LDFLAGS += -L$(abspath $(TC_WORK_DIR)/$(TC_TARGET)/$(TC_LIBRARY))
 LDFLAGS += -L$(abspath $(INSTALL_DIR)/$(INSTALL_PREFIX)/lib)
 LDFLAGS += -Wl,--rpath-link,$(abspath $(INSTALL_DIR)/$(INSTALL_PREFIX)/lib)

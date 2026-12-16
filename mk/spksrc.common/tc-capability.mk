@@ -24,9 +24,11 @@
 # -----------------------------------------------------------------------------
 # Does this toolchain's gcc ship libatomic?
 # -----------------------------------------------------------------------------
-# Ask it: a gcc too old to have it also predates __atomic_* and never needs it. Lazy (=), as it
-# runs the cross gcc. Outside the ARCH guard: the native producers read it with no ARCH.
-TC_HAS_LIBATOMIC = $(if $(filter /%,$(shell $(TC_WORK_DIR)/$(TC_TARGET)/bin/$(TC_PREFIX)gcc -print-file-name=libatomic.so 2>/dev/null)),1)
+# Ask it: a gcc too old to have it also predates __atomic_* and never needs it. The gcc a build
+# uses: the overlay's has libatomic where the vendor's predates it, and emits the calls. Lazy
+# (=), as it runs the cross gcc. Outside the ARCH guard: the native producers have no ARCH.
+_TC_LIBATOMIC_CC = $(if $(_OVERLAY_GCC_ON),$(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/bin/$(TC_PREFIX)gcc-$(OVERLAY_GCC_VERSION),$(TC_WORK_DIR)/$(TC_TARGET)/bin/$(TC_PREFIX)gcc)
+TC_HAS_LIBATOMIC = $(if $(filter /%,$(shell $(_TC_LIBATOMIC_CC) -print-file-name=libatomic.so 2>/dev/null)),1)
 
 ifneq ($(strip $(ARCH))$(strip $(TCVERSION)),)
 
@@ -44,11 +46,11 @@ _tc_cap_of    = $(patsubst $(1)=%,%,$(filter $(1)=%,$(_TC_CAP_DECL)))
 TC_GLIBC    := $(call _tc_cap_of,TC_GLIBC)
 TC_KERNEL   := $(call _tc_cap_of,TC_KERNEL)
 
-# TC_BINUTILS is the as/ld a build uses: the overlay's when every compile goes through it, or a
-# floor would refuse an arch the overlay has just equipped. TC_GCC is Synology's until #7391.
-# TC_<X>_VENDOR is always the version Synology ships.
+# TC_GCC and TC_BINUTILS are the compiler and the as/ld a build uses: the overlay's when it is
+# on, or a floor would refuse an arch the overlay has just equipped. TC_<X>_VENDOR is always
+# the version Synology ships.
 TC_GCC_VENDOR := $(call _tc_cap_of,TC_GCC)
-TC_GCC := $(TC_GCC_VENDOR)
+TC_GCC := $(call overlay_gcc_version,$(TC_GCC_VENDOR))
 TC_BINUTILS_VENDOR := $(call _tc_cap_of,TC_BINUTILS)
 TC_BINUTILS := $(call overlay_binutils_version,$(TC_BINUTILS_VENDOR))
 

@@ -38,6 +38,9 @@ TC_BINUTILS_OVERLAY_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINU
 # The vendor gcc drivers that pass -B to the binutils shim (toolchain/overlay/binutils.mk).
 TC_BINUTILS_OVERLAY_GCC_VENDOR_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/)
 TC_GCC_OVERLAY_PATH      = $(if $(strip $(_OVERLAY_GCC_DIR)),$(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/bin/)
+# What the gcc overlay's drivers end with, empty when it is off: <target>-gcc-8.5, g++-8.5. As in
+# its directory's name, not its PKG_VERS: there is no g++-8.5.0.
+TC_GCC_SUFFIX            = $(if $(_OVERLAY_GCC_ON),-$(OVERLAY_GCC_VERSION))
 
 # -----------------------------------------------------------------------------
 # What CMake and Meson call each tool
@@ -396,9 +399,10 @@ tc_flags:
 # -----------------------------------------------------------------------------
 # tc_vars.mk: what the build takes
 # -----------------------------------------------------------------------------
-# TC_BINUTILS, like TC_GCC, is the version this build uses: the overlay's when every compile
-# goes through its as/ld (overlay_binutils_version, shared with tc-capability.mk).
-# TC_RUSTC is the rust overlay's, else the rustup toolchain env-rust.mk names: 'stable'.
+# TC_GCC and TC_BINUTILS are the versions this build uses: the overlay's when it is on
+# (overlay_gcc_version and overlay_binutils_version, shared with tc-capability.mk).
+# TC_RUSTC is the rust overlay's, else the rustup toolchain env-rust.mk names: 'stable', or the
+# release it pins for an old gcc.
 # TC_KERNEL has a "+" from 4.4 on, as those kernels name themselves (EXTRAVERSION).
 .PHONY: tc_vars
 tc_vars:
@@ -414,7 +418,7 @@ tc_vars:
 	echo TC_BUILD := $(TC_BUILD) ; \
 	echo TC_OS_MIN_VER := $(TC_OS_MIN_VER) ; \
 	echo TC_ARCH := $(TC_ARCH) ; \
-	echo TC_GCC := $(TC_GCC) ; \
+	echo TC_GCC := $(call overlay_gcc_version,$(TC_GCC)) ; \
 	echo TC_GLIBC := $(TC_GLIBC) ; \
 	echo TC_BINUTILS := $(call overlay_binutils_version,$(TC_BINUTILS)) ; \
 	echo TC_RUSTC := $(TC_RUSTC) ; \
@@ -439,7 +443,7 @@ tc_synology_vars:
 #                       tc macro (macros/tools.mk) takes it only when the overlay is on
 #
 # For binutils, _ON means every compile goes through it, and _RUSTC_ON the Rust link; _SHIM is
-# the directory both pass to gcc's -B.
+# the directory both pass to gcc's -B. TC_GCC_SUFFIX is this build's: empty with gcc off.
 #
 # The overlay decisions (spksrc.common/overlay.mk) read none of these names. stage0.mk only
 # compares the _ON with what a run resolves, and stops a build that differs.
@@ -456,6 +460,7 @@ tc_overlay_vars:
 	echo TC_GCC_OVERLAY := $(call read_makefile_var,$(firstword $(_OVERLAY_GCC_DIR))/Makefile,PKG_VERS) ; \
 	echo TC_GCC_OVERLAY_DIR := $(firstword $(_OVERLAY_GCC_DIR)) ; \
 	echo TC_GCC_OVERLAY_PATH := $(TC_GCC_OVERLAY_PATH) ; \
+	echo TC_GCC_SUFFIX := $(TC_GCC_SUFFIX) ; \
 	echo TC_RUSTC_OVERLAY_ON := $(if $(_OVERLAY_RUSTC_ON),TRUE,FALSE) ; \
 	echo TC_RUSTC_OVERLAY := $(call read_makefile_var,$(firstword $(_OVERLAY_RUSTC_DIR))/Makefile,PKG_VERS) ; \
 	echo TC_RUSTC_OVERLAY_DIR := $(firstword $(_OVERLAY_RUSTC_DIR))
@@ -474,7 +479,7 @@ tcvars-sysroot-check:
 	  { echo "TC_SYSROOT = $(TC_SYSROOT) is not the sysroot $(TC_PREFIX)gcc reports: $${gcc_sysroot:-none}" >&2 ; exit 1 ; }
 
 ifeq ($(wildcard $(TCVARS_COOKIE)),)
-tcvars: overlay-binutils-warn overlay-rustc-warn generate_tc_vars_mk generate_tc_vars_other $(TCVARS_COOKIE)
+tcvars: overlay-binutils-warn overlay-gcc-warn overlay-rustc-warn generate_tc_vars_mk generate_tc_vars_other $(TCVARS_COOKIE)
 
 # The check comes before the cookie: a failed one is not skipped next time.
 $(TCVARS_COOKIE): tcvars-sysroot-check $(POST_TCVARS_TARGET)

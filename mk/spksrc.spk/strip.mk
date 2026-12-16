@@ -48,7 +48,8 @@ TC_LIBRARY_PATH = $(realpath $(TC_PATH)..)/$(TC_LIBRARY)
 # The toolchain's <target> root: a runtime library can sit in more than one place
 # under it (the sysroot lib, the compiler's own lib/lib64), so the search for a copy
 # to carry starts here rather than at the sysroot lib alone.
-TC_TOOLCHAIN_ROOT = $(realpath $(TC_PATH)..)
+# With the gcc overlay on, its directory too: it has its own runtimes, in lib/gcc/<target>/.
+TC_TOOLCHAIN_ROOT = $(realpath $(TC_PATH)..) $(if $(_OVERLAY_GCC_ON),$(firstword $(_OVERLAY_GCC_DIR))/work/install)
 
 # Runtime libraries DSM does not ship, so any binary that needs one has to carry it
 # from the toolchain. libstdc++/libgcc_s are deliberately NOT here: DSM ships them,
@@ -57,6 +58,12 @@ TC_TOOLCHAIN_ROOT = $(realpath $(TC_PATH)..)
 # A library carried is examined like the shipped binaries, for the ones after it in the
 # list: libgfortran needs libquadmath, so it comes first.
 TC_LIBS_DEFAULT = libgfortran.so libquadmath.so libatomic.so
+
+# With the gcc overlay on, these two as well: a C++ program it builds needs a libstdc++ newer than
+# DSM's, and does not start without. The copy taken is the one with every symbol version the
+# package needs. libstdc++ first, as it needs libgcc_s. By its full name for libgcc_s: the
+# overlay's libgcc_s.so is a linker script.
+TC_LIBS_OVERLAY = $(if $(_OVERLAY_GCC_ON),libstdc++.so libgcc_s.so.1)
 
 .PHONY: strip strip_msg
 .PHONY: $(PRE_STRIP_TARGET) $(STRIP_TARGET) $(POST_STRIP_TARGET)
@@ -111,7 +118,7 @@ endef
 include_toolchain_specific_libraries:
 	@$(_tclib_helpers) ; \
 	_carried_="" ; \
-	for tclib in $(TC_LIBS_DEFAULT); do \
+	for tclib in $(TC_LIBS_DEFAULT) $(TC_LIBS_OVERLAY); do \
 	  echo  "===> SEARCHING for $${tclib}" ; \
 	  _need_all_="" ; _seen_="" ; \
 	  _plist_=$$(sed 's/:/ /' $(INSTALL_PLIST) | awk '$$1=="lib"||$$1=="bin"{print $$2}') ; \

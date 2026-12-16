@@ -31,7 +31,10 @@ include ../../mk/spksrc.cross/env-rust.mk
 # Its toolchain is linked into rustup under a name with the arch, the DSM and the gcc.
 _RUST_BASE_TARGET := $(RUST_TARGET)
 _RUST_SYNO_TARGET := $(subst -unknown-,-synology-,$(RUST_TARGET))
-_RUST_TC_ID = $(TC_RUSTC)-$(_RUST_SYNO_TARGET)-$(TC_ARCH)-$(TC_VERS)-gcc$(TC_GCC)
+# That gcc is the one the rust was built with, from its directory's name (_gcc-8.5), as
+# spksrc.overlay/rust.mk links it: TC_GCC is the build's, and can be another.
+_RUST_GCC   = $(lastword $(subst _gcc-, ,$(notdir $(firstword $(_OVERLAY_RUSTC_DIR)))))
+_RUST_TC_ID = $(TC_RUSTC)-$(_RUST_SYNO_TARGET)-$(TC_ARCH)-$(TC_VERS)-gcc$(_RUST_GCC)
 
 ifeq ($(_OVERLAY_RUSTC_ON),1)
 # On, the default: our own toolchain and triple.

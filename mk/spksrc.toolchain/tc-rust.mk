@@ -65,6 +65,18 @@ pre_rustc_target: rustc_msg
 	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --default-toolchain $(TC_RUSTC) ; \
 	$(call UNLOCK,$(RUSTUP_HOME))
 
+# The other rustc a package may take: env-rust.mk picks one by the gcc in use, an older one below
+# gcc 5 (RUST_OLD_GCC_PIN), and this toolchain is installed once. Where a gcc overlay stands
+# beside a vendor gcc older than 5, both are installed, each with the target's std.
+include ../../mk/spksrc.cross/env-rust.mk
+ifeq ($(_OVERLAY_RUSTC_ON),)
+ifneq ($(and $(strip $(RUST_OLD_GCC_PIN)),$(strip $(_OVERLAY_GCC_DIR))),)
+ifeq ($(call version_lt,$(call read_makefile_var,Makefile,TC_GCC),5),1)
+_RUSTC_ALSO := $(filter-out $(TC_RUSTC),stable $(RUST_OLD_GCC_PIN))
+endif
+endif
+endif
+
 rustc_target: $(PRE_RUSTC_TARGET)
 	@$(MSG) "rustup -q toolchain install $(TC_RUSTC)" ; \
 	$(call LOCK,$(RUSTUP_HOME)) ; \
@@ -91,6 +103,11 @@ rustc_target: $(PRE_RUSTC_TARGET)
 	else \
 	   $(MSG) "Target $(RUST_TARGET) unavailable via rustup — will be handled by toolchain deps" ; \
 	fi ; \
+	for v in $(_RUSTC_ALSO) ; do \
+	   $(MSG) "Also installing rust $$v and its $(RUST_TARGET) std, for packages built with the other gcc" ; \
+	   rustup -q toolchain install $$v && rustup component add rust-std --target $(RUST_TARGET) --toolchain $$v || \
+	      { $(call UNLOCK,$(RUSTUP_HOME)) ; exit 1 ; } ; \
+	done ; \
 	$(call UNLOCK,$(RUSTUP_HOME))
 
 # Empty: here for POST_RUSTC_TARGET.
