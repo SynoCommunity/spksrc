@@ -49,9 +49,11 @@ POST_INSTALL_TARGET  = $(PKG_NAME)_post_install
 
 include ../../mk/spksrc.common.mk
 
-# glibc 2.8 declares timerfd_create() without TFD_CLOEXEC, which os.timerfd_create()
-# always passes: leave that optional API out below 2.9.
+# glibc before 2.9: <endian.h> without htole64() and the other byte-order macros the HACL
+# hashes use, which patches/glibc-before-2.9 defines; and timerfd_create() without
+# TFD_CLOEXEC, which os.timerfd_create() always passes, so that optional API is left out.
 ifeq ($(call version_lt,$(TC_GLIBC),2.9),1)
+PATCHES += $(sort $(wildcard patches/glibc-before-2.9/*.patch))
 CONFIGURE_ARGS += ac_cv_func_timerfd_create=no
 endif
 
