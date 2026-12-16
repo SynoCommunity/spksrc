@@ -21,10 +21,9 @@ CARGO_C_PATH = $(BASEDIR)/native/cargo-c/work-native/install/usr/local/bin
 # cargo-cbuild and cargo-cinstall come from native/cargo-c; cargo from CARGO_HOME/bin.
 ENV += PATH=$(CARGO_C_PATH):$(CARGO_HOME)/bin:$(PATH)
 # cargo-c probes the target with a bare `$RUSTC --print cfg --target`, which reads no
-# rustflags: where the toolchain has its rustc-unstable shim, RUSTC names it.
-ifneq ($(strip $(TC_RUSTC_SHIM)),)
-ENV += RUSTC=$(TC_RUSTC_SHIM)
-endif
+# rustflags: where the toolchain has its rustc-unstable shim, RUSTC names it. Deferred:
+# tc_vars.rust.mk, which sets TC_RUSTC_SHIM, is read after this file.
+ENV += $(if $(TC_RUSTC_SHIM),RUSTC=$(TC_RUSTC_SHIM))
 
 # The manifest is the crate that declares its C API ([package.metadata.capi]), unless
 # CARGO_C_MANIFEST names one.
