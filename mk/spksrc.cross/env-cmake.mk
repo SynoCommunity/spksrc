@@ -25,6 +25,10 @@ CONFIGURE_ARGS += -DCMAKE_BUILD_TYPE=$(CMAKE_BUILD_TYPE)
 # Set the default install prefix
 CONFIGURE_ARGS += -DCMAKE_INSTALL_PREFIX=$(INSTALL_PREFIX)
 
+# Generic toolchain-file configuration
+# Used for per-dependency CMAKE_TOOLCHAIN_FILE_PKG
+CMAKE_TOOLCHAIN_FILE_WRK = $(WORK_DIR)/tc_vars.cmake
+
 # DSM7 appdir
 ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
 CONFIGURE_ARGS += -DCMAKE_INSTALL_LOCALSTATEDIR=$(INSTALL_PREFIX_VAR)

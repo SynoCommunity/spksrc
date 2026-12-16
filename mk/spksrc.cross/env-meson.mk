@@ -35,7 +35,7 @@ else
 endif
 
 # Generic cross-file and native-file configurations
-# Uses per-dependency configurations MESON_CROSS_FILE_PKG
+# Used for per-dependency MESON_CROSS_FILE_PKG
 MESON_CROSS_FILE_WRK = $(WORK_DIR)/tc_vars.meson-cross
 
 # Generic native-file although unused currently

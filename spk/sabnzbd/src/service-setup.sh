@@ -26,10 +26,7 @@ service_postinst ()
         sed -i -e "s|@shared_folder@|${SHARE_PATH}|g" ${CFG_FILE}
         sed -i -e "s|@script_dir@|${SYNOPKG_PKGVAR}/scripts|g" ${CFG_FILE}
 
-        if [ "${SYNOPKG_DSM_VERSION_MAJOR}" -ge 7 ]; then
-            # DSM7: SABnzbd should not set permissions, but let DSM handle it
-            sed -i -e "s|permissions\s*=.*|permissions = ""|g" ${CFG_FILE}
-        else
+        if [ "${SYNOPKG_DSM_VERSION_MAJOR}" -lt 7 ]; then
             # DSM6: Create folders with right permissions
             # DSM7: Let SABnzbd create them on first start
             install -m 0775 -o ${EFF_USER} -g ${GROUP} -d "${SHARE_PATH}/incomplete"
