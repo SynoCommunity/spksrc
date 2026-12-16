@@ -61,9 +61,6 @@ PLIST_TARGET = nop
 # Not a cross build: no stage0 bootstrap, no toolchain identity, nothing keyed on ARCH.
 override ARCH =
 override TCVERSION =
-# Its own prefix: a package build exports its INSTALL_PREFIX (env-default.mk) to the
-# toolchain build that installs the overlays, and rust extracts and links under it.
-override INSTALL_PREFIX = /usr/local/$(OVERLAY_COMPONENT)
 
 # What every component shares, before its own file: an archive named after its producer's
 # toolchain, published in the toolchains/dsm<dsm> release, extracted as is, nothing to
