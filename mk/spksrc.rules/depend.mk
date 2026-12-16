@@ -29,12 +29,17 @@
 # walks of THIS parse -- the probes below, the pre-check walk, and the walks under them, each
 # handed it explicitly. Not exported: a later make (stage2, a dependency's build, spk-meta's
 # dependency-list once the meta is built) walks a tree that builds have changed, and starts
-# its own. Created on first use, in WORK_DIR; older ones are pruned then.
+# its own. Created on first use, in WORK_DIR. The make that defines it hands it to the
+# walks its recipes start (_dep_walk_pass) and removes it once its walk target ends
+# (_dep_walk_done); a build's parse leaves its own, pruned after an hour.
 ifndef DEP_WALK_MEMO
 ifneq ($(and $(ARCH),$(TCVERSION)),)
 DEP_WALK_MEMO := $(WORK_DIR)/.walk-$(shell echo $$$$-$$(date +%s%N))
+_DEP_WALK_MEMO_OWN := 1
 endif
 endif
+_dep_walk_pass = $(if $(DEP_WALK_MEMO),DEP_WALK_MEMO=$(DEP_WALK_MEMO))
+_dep_walk_done = $(if $(_DEP_WALK_MEMO_OWN),rm -rf $(DEP_WALK_MEMO),:)
 
 ifneq ($(strip $(_ODEP_LIST)),)
 ifneq ($(and $(ARCH),$(TCVERSION)),)

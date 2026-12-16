@@ -191,7 +191,10 @@ If you only read one thing, read this. The details are in the dated log below.
       are kept per make process. Every dependency walk of a parse, the pre-check and each
       `$(call depend,a|b)` candidate's, shares one result per package (`DEP_WALK_MEMO`,
       `work-<arch>-<vers>/.walk-*`), cycles cut as the stamp did, and the candidates walk
-      in the root's work directory, without a `tc_vars.mk` of their own. A toolchain
+      in the root's work directory, without a `tc_vars.mk` of their own. The make that
+      creates the cache hands it to the makes its walk targets start (`dependency-list`,
+      `check`) and removes it when they end; a build's parse leaves its own, pruned after
+      an hour. A toolchain
       bootstrap runs the rustup installer only when rustup is missing, and
       `rustup self update` otherwise.
     - **Why:** a cold synocli-file parse ran about 700 make processes for 82 packages
