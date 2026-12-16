@@ -18,13 +18,8 @@
 # overlay/syno-<arch>-<dsm>_gcc-<version> -- no per-build recompile in CI.
 ###############################################################################
 
-# Installed at tcvars time too, as overlay-binutils-install is: after it, since the gcc
-# overlay links its as/ld at install time. The tc_vars files wait for both -- TC_HAS_FORTRAN
-# looks for the overlay's gfortran -- because tcvars runs under the caller's jobserver.
-.PHONY: overlay-gcc-install
-overlay-gcc-install: overlay-binutils-install
-	@$(if $(_OVERLAY_GCC_ON),MAKEFLAGS= $(MAKE) --no-print-directory -C $(firstword $(_OVERLAY_GCC_DIR)),:)
-generate_tc_vars_mk generate_tc_vars_other: overlay-gcc-install
+# Installed with the toolchain, as every overlay it carries (spksrc.toolchain.mk), so before
+# tcvars: TC_HAS_FORTRAN looks for its gfortran.
 
 # Report a degraded state. Conditions AND wording both come from spksrc.common/overlay.mk;
 # this only picks which one to print. Hung off tcvars like the other components: the

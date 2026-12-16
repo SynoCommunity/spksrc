@@ -60,7 +60,7 @@
 #      ├── tc-normalize.mk  : post-extraction normalization of the sysroot
 #      ├── overlay/
 #      │   ├── binutils.mk  : uses the binutils overlay (shim, -B), cleans every overlay
-#      │   ├── gcc.mk       : uses the gcc overlay (installed at tcvars, its warnings)
+#      │   ├── gcc.mk       : uses the gcc overlay (its warnings)
 #      │   └── rustc.mk     : uses the rust overlay (synology triple, rustup toolchain)
 #      ├── tc-rust.mk       : rustup base install and target support
 #      └── tc_vars.mk       : generates the tc_vars* files
@@ -206,10 +206,22 @@ ifneq ($(strip $(TC_OVERLAY_ALL)),)
 DEPENDS += $(addprefix overlay/,$(notdir $(TC_OVERLAY_ALL)))
 endif
 
+# The same installs at every request for the toolchain, its cookie or not (every build asks
+# for it before tcvars): an overlay cleaned on its own, or new since, goes in as depend puts
+# it, in a clean environment. TC_OVERLAY_ALL lists binutils first, whose as/ld the gcc
+# overlay links. Locked apart from the toolchain's own lock, which stage0 holds around it.
+.PHONY: toolchain-overlays
+toolchain-overlays:
+	@exec 9>$(TC_WORK_DIR).overlays.lock ; flock 9 ; \
+	for d in $(TC_OVERLAY_ALL) ; do \
+	  c=$$(basename $$d | cut -d_ -f2 | cut -d- -f1) ; \
+	  [ -f $$d/work/.$$c-install_done ] || env -i PATH=$(PATH) LOG_DIR=$(LOG_DIR) $(MAKE) --no-print-directory -C $$d || exit 1 ; \
+	done
+
 # OVERLAY_<component> family together, base layer first: overlay/binutils.mk sets the
-# shim path / -B flag that overlay/rustc.mk and tc_vars read, overlay/gcc.mk installs the
-# gcc overlay after it, and overlay/rustc.mk resolves TC_RUSTUP_TOOLCHAIN / RUST_TARGET that
-# tc-rust.mk then consumes.
+# shim path / -B flag that overlay/rustc.mk and tc_vars read, overlay/gcc.mk warns about the
+# gcc overlay, and overlay/rustc.mk resolves TC_RUSTUP_TOOLCHAIN / RUST_TARGET that tc-rust.mk
+# then consumes.
 include ../../mk/spksrc.toolchain/overlay/binutils.mk
 include ../../mk/spksrc.toolchain/overlay/gcc.mk
 include ../../mk/spksrc.toolchain/overlay/rustc.mk
@@ -237,7 +249,7 @@ pre_toolchain_target: toolchain_msg
 .PHONY: _all
 # No tcvars: the generated files belong to the build tree that asked for them, in its own
 # work dir, never to the toolchain shared by every tree (spksrc.common/stage0.mk).
-_all: status rustup-rustc depend
+_all: status rustup-rustc depend overlay-binutils-gcc-vendor
 
 # toolchain_target wraps _all with logging
 .PHONY: toolchain_target
@@ -256,5 +268,5 @@ $(TOOLCHAIN_COOKIE): $(POST_TOOLCHAIN_TARGET)
 	@touch -f $@
 
 else
-toolchain: ;
+toolchain: overlay-binutils-gcc-vendor
 endif
