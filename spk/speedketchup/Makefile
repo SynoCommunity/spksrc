@@ -1,6 +1,6 @@
 SPK_NAME = speedketchup
 SPK_VERS = 0.5.0
-SPK_REV = 1
+SPK_REV = 2
 SPK_ICON = src/speedketchup.png
 
 DEPENDS = cross/speedketchup
