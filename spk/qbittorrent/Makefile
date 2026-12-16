@@ -1,6 +1,6 @@
 SPK_NAME = qbittorrent
 SPK_VERS = 5.3.1
-SPK_REV = 10
+SPK_REV = 9
 SPK_ICON = src/qbittorrent.png
 
 DEPENDS = cross/qbittorrent cross/qbittorrent-pwhash
