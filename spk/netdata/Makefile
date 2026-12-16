@@ -47,5 +47,9 @@ netdata_extra_install:
 	@$(MSG) Install default netdata configuration
 	install -m 755 -d $(STAGING_DIR)/var/etc/netdata
 	install -m 644 src/var/etc/netdata/netdata.conf $(STAGING_DIR)/var/etc/netdata/
+	@$(MSG) Link root favicon to the dashboard favicon if upstream does not ship one
+	@if [ ! -e $(STAGING_DIR)/usr/share/netdata/web/favicon.ico ] && [ -f $(STAGING_DIR)/usr/share/netdata/web/v3/favicon.ico ]; then \
+		ln -s v3/favicon.ico $(STAGING_DIR)/usr/share/netdata/web/favicon.ico ; \
+	fi
 	@$(MSG) Remove build-time SNMP trap profile generator from package
 	rm -f $(STAGING_DIR)/usr/libexec/netdata/plugins.d/snmp-trap-profile-gen
