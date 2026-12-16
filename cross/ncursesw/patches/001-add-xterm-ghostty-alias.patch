@@ -1,0 +1,18 @@
+# Add xterm-ghostty as an alias of the ghostty entry
+#
+# Ghostty sets TERM=xterm-ghostty, but ncurses names its entry ghostty only.
+# Without the alias, programs built with this ncurses fail with
+# "cannot initialize terminal type" in Ghostty, as --disable-home-terminfo
+# also ignores an entry installed in ~/.terminfo.
+#
+--- misc/terminfo.src.orig	2026-12-11 21:31:06.429358978 +0100
++++ misc/terminfo.src	2026-12-11 21:31:06.432006450 +0100
+@@ -8531,7 +8531,7 @@
+ #
+ # The developers set "Tc" in their terminal description to hint that it
+ # supports direct-colors, but the feature did not work with this version -TD
+-ghostty|Ghostty terminal emulator,
++ghostty|xterm-ghostty|Ghostty terminal emulator,
+ 	am, bce, km, mc5i, mir, msgr, npc, xenl, AX, XT,
+ 	cols#80, lines#24, pairs#0x7fff,
+ 	acsc=++\,\,--..00``aaffgghhiijjkkllmmnnooppqqrrssttuuvvwwxxy
