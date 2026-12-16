@@ -12,7 +12,7 @@
     ***Home Assistant Core*** is a python application and does not contain all Homeassistant features
     - Addons are not supported
     - The restart of home assistant within the web UI is not supported anymore. You have to use the DSM Package Center (or shell command) to restart HA
-    - Integrated updates are not supported (except for HACS components)
+    - Integrated updates are not supported (except for Marketplace _(former HACS)_ components)
     - When enabling integrations, please consider that dependent modules that are cross-compiled must either be installed with the package or available in the index (i.e. on pypi.com)
     - The package installation (and update) takes a lot of time (see section below)
 
@@ -46,9 +46,9 @@ Please submit a
 [request for additonal integration](https://github.com/SynoCommunity/spksrc/issues/new)
 you are interested in and add the label `request/homeassistant-integration`. We will do our best to get it available in next version update.
 
-The section "State of the Default Integrations" reports integrations that are known to work (or fail) and their availability.
-Some are supported only on DiskStation models with x86_64 CPU architecture.
-This list is outdated and not maintained anymore.
+Since v2025.11.3-25 (almost) all integrations that can be configured with an UI are supported.
+This is possible because only x64 and aarch64 models are supported.
+
 
 ## Manually editing the Configuration
 
