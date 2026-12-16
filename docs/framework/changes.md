@@ -121,10 +121,36 @@ If you only read one thing, read this. The details are in the dated log below.
   archive and pulled in like any other dependency. That fixes long-standing failures on
   those archs (SPE float, the ppc853x TLS relocations, `AtomicU64`). It also
   generalises: a component shipped **beside** a base toolchain is an *overlay*, switched
-  with **`OVERLAY_RUSTC`** / **`OVERLAY_BINUTILS`** from `local.mk`, and `make help`
+  with **`OVERLAY_GCC`** / **`OVERLAY_RUSTC`** / **`OVERLAY_BINUTILS`**, and `make help`
   shows which are active for your arch.
 
+- **gcc 8.5 on DSM 5.2 to 7.1, on by default.** 68 toolchains get gcc 8.5 and binutils
+  2.30 beside their vendor compiler, so a package whose `MIN_GCC_VERSION` the vendor gcc
+  misses builds there all the same, and `TC_GCC` reports the compiler actually used.
+  **`OVERLAY_GCC=0`** builds on the vendor gcc. See
+  [Building with the gcc overlay](../framework/toolchain.md#building-with-the-gcc-overlay).
+
 ---
+
+??? note "January 1st 2027 — packages build with gcc 8.5 on DSM 5.2 to 7.1 (#7391)"
+
+    - **On by default** (`OVERLAY_GCC ?= 1`): the 68 toolchains that have the gcc 8.5 overlay use
+      it, with binutils 2.30. `OVERLAY_GCC=0` builds with the vendor gcc. Kernel modules and
+      drivers always do.
+    - **Run `make clean` in work directories made before this** on those toolchains. A build
+      there stops and asks for it.
+    - **`TC_GCC` is the gcc a build uses**, 8.5.0 with the overlay: `MIN_GCC_VERSION` and
+      `version_ge` follow it. `TC_GCC_VENDOR` is Synology's. `$(call tc,gcc)` and `CC` are
+      `<target>-gcc-8.5`; the suffix is `TC_GCC_SUFFIX`, in `tc_vars.overlay.mk`.
+    - **A package carries `libstdc++` and `libgcc_s`** when one of its binaries needs them:
+      those of gcc 8.5 are newer than DSM's.
+    - **Headers and libraries of gcc 8.5 come first**, for C, C++ and Rust links; the toolchain's
+      include directory is searched last (`-idirafter`).
+    - **Rust follows the gcc:** the rust overlay built with gcc 8.5 is used. An arch without one
+      takes stable rust, whichever gcc it builds with.
+    - **`OVERLAY_BINUTILS=0` with the gcc overlay on stops the build:** gcc 8.5 needs binutils
+      2.30.
+    - See [Building with the gcc overlay](toolchain.md#building-with-the-gcc-overlay).
 
 ??? note "January 1st 2027 — optional dependencies have their own macro, opt_depend (#7977)"
 
@@ -667,7 +693,7 @@ If you only read one thing, read this. The details are in the dated log below.
       profile-guided -- rustc by x.py, LLVM, as a shared library, by gcc with
       `HOST_OPTFLAGS` -- trained on the rustc-perf crates of the official dist. Release
       builds of fd and bat for qoriq: 27% and 38% faster with rust 1.98, fd 23% with 1.82.
-    - The custom target takes `-Zunstable-options`, which rust 1.97+ requires for a JSON
+    - The custom target takes `-Zunstable-options`, which rust 1.95+ requires for a JSON
       target-spec.
     - Nothing a package builds changes otherwise: builds keep using the archives as
       published.
