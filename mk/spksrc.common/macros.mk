@@ -7,6 +7,9 @@
 # state a package never sets or calls.
 #
 # Macros:
+#  memo.mk
+#   memo              : a function's result, computed once per make process
+#
 #  string.mk
 #   upper             : upper-cases ASCII letters, no fork
 #   lower             : lower-cases ASCII letters, no fork
@@ -58,6 +61,7 @@
 
 _MACROS_DIR := $(dir $(lastword $(MAKEFILE_LIST)))macros
 
+include $(_MACROS_DIR)/memo.mk
 include $(_MACROS_DIR)/string.mk
 include $(_MACROS_DIR)/version.mk
 include $(_MACROS_DIR)/bool.mk

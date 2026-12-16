@@ -50,6 +50,8 @@ STATUS_LOG   = $(LOG_DIR)/status-build.log
 ifneq ($(filter 1 on ON,$(PSTAT)),)
 # GNU time(1) by path, not by name: under bash "time" is a keyword that rejects -o, and
 # the recipes that pipe need bash for pipefail. Empty if absent, which disables PSTAT.
+ifeq ($(origin TIME_CMD),undefined)
 TIME_CMD := $(shell command -v time 2>/dev/null)
+endif
 PSTAT_TIME = $(TIME_CMD) -o $(STATUS_LOG) --append --quiet
 endif
