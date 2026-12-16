@@ -7,7 +7,7 @@
 
 # One walk of the tree. The grep is not redundant with the sed inside dependency-unsupported:
 # stage0's bootstrap notice is an $(info) from the sub-make's PARSE, outside that pipe.
-_gate_walk = DEPENDENCY_WALK=1 $(MAKE) --no-print-directory -s dependency-unsupported \
+_gate_walk = DEPENDENCY_WALK=1 $(MAKE) --no-print-directory -s $(_dep_walk_pass) dependency-unsupported \
                  ARCH=$(ARCH) TCVERSION=$(TCVERSION) 2>/dev/null \
                  | grep -E '^(cross|driver|spk|diyspk|native|python|kernel)/'
 
@@ -37,6 +37,7 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	   [ -z "$$req" ] || { echo "       required" ; echo "$$req" | $(_gate_fmt) ; } ; \
 	   [ -z "$$opt" ] || { echo "       optional" ; echo "$$opt" | $(_gate_fmt) ; } ; \
 	fi
+	@$(_dep_walk_done)
 	@$(if $(strip $(OPTIONAL_DEPENDS)),\
 	   printf "       optional in use : %s\n" "$(or $(sort $(filter $(OPTIONAL_DEPENDS),$(DEPENDS))),-)" ; \
 	   printf "       optional unused : %s\n" "$(or $(sort $(filter-out $(DEPENDS),$(OPTIONAL_DEPENDS))),-)" ,:)

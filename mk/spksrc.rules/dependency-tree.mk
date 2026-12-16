@@ -305,12 +305,13 @@ dependency-tree:
 # -------------------------------------------------------------------
 .PHONY: dependency-flat-raw
 dependency-flat-raw:
-	@PARALLEL_MAKE=max $(if $(DEP_WALK_MEMO),DEP_WALK_MEMO=$(DEP_WALK_MEMO)) $(MAKE) -j $(nproc) --output-sync=target --silent --no-print-directory \
+	@PARALLEL_MAKE=max $(_dep_walk_pass) $(MAKE) -j $(nproc) --output-sync=target --silent --no-print-directory \
 		$(if $(ARCH),ARCH=$(ARCH)) \
 		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
 		$(if $(REPORT_UNSUPPORTED),REPORT_UNSUPPORTED=1) \
 		dependency-flat-mk 2>/dev/null || true
 	@rm -rf $(DEP_FLAT_STAMP_DIR)
+	@$(_dep_walk_done)
 
 # -------------------------------------------------------------------
 # dependency-flat
@@ -321,7 +322,7 @@ dependency-flat-raw:
 # -------------------------------------------------------------------
 .PHONY: dependency-flat
 dependency-flat:
-	@$(MAKE) -s \
+	@$(MAKE) -s $(_dep_walk_pass) \
 		$(if $(ARCH),ARCH=$(ARCH)) \
 		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
 		dependency-flat-raw \
@@ -331,6 +332,7 @@ dependency-flat:
 		  }' \
 		| grep -P "^(cross|driver|python|native|spk|diyspk)/" \
 		| sort -u
+	@$(_dep_walk_done)
 
 # -------------------------------------------------------------------
 # Why this package refuses this arch, in the shape pre-check.mk reports it. Four parts:
@@ -424,7 +426,7 @@ _dep_walk_xhash = $(firstword $(shell printf '%s' '$(sort $(EXCLUDE_DEPENDS))' |
 ifneq ($(and $(strip $(DEP_WALK_MEMO)),$(ARCH),$(TCVERSION)),)
 _dep_walk_visit = case " $(DEP_WALK_PATH) $(_dep_walk_self) " in *" $$dep "*) echo "CYCLECUT $$dep"; exit 0 ;; esac; \
 	m="$(DEP_WALK_MEMO)/$$(echo $$dep | sed 's|/|__|g')~$(_dep_walk_tag)"; t="$$m.tmp.$$$$"; \
-	[ -d "$(DEP_WALK_MEMO)" ] || find "$(dir $(DEP_WALK_MEMO))" -maxdepth 1 -name '.walk-*' -mmin +1440 -exec rm -rf {} + 2>/dev/null; \
+	[ -d "$(DEP_WALK_MEMO)" ] || find "$(dir $(DEP_WALK_MEMO))" -maxdepth 1 -name '.walk-*' -mmin +60 -exec rm -rf {} + 2>/dev/null; \
 	mkdir -p "$(DEP_WALK_MEMO)" && exec 9>"$$m.lock" || exit 1; \
 	flock -w 20 9 || true; \
 	if [ ! -f "$$m" ]; then \
@@ -450,12 +452,13 @@ endif
 # -------------------------------------------------------------------
 .PHONY: dependency-unsupported
 dependency-unsupported:
-	@REPORT_UNSUPPORTED=1 $(MAKE) -s \
+	@REPORT_UNSUPPORTED=1 $(MAKE) -s $(_dep_walk_pass) \
 		$(if $(ARCH),ARCH=$(ARCH)) \
 		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
 		dependency-flat-raw \
 		| sed -n 's/^UNSUPPORTED //p' \
 		| sort -u
+	@$(_dep_walk_done)
 
 # -------------------------------------------------------------------
 # dependency-list
@@ -471,11 +474,12 @@ dependency-unsupported:
 .PHONY: dependency-list
 dependency-list:
 	@echo -n "$(notdir $(CURDIR)): "
-	@$(MAKE) -s \
+	@$(MAKE) -s $(_dep_walk_pass) \
 	    $(if $(ARCH),ARCH=$(ARCH)) \
 	    $(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
 	    dependency-flat | tr '\n' ' '
 	@echo ""
+	@$(_dep_walk_done)
 
 # End of package-level targets
 endif
