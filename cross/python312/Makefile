@@ -37,9 +37,9 @@ CONFIGURE_ARGS += --disable-test-modules
 include ../../mk/spksrc.common.mk
 
 # glibc before 2.9 has <endian.h> without htole64() and the other byte-order macros the
-# HACL hashes use: patches/glibc-before-2.9 defines them, there only.
+# HACL hashes use: patches/glibc-lt-2.9 defines them, there only.
 ifeq ($(call version_lt,$(TC_GLIBC),2.9),1)
-PATCHES += $(sort $(wildcard patches/glibc-before-2.9/*.patch))
+PATCHES += $(sort $(wildcard patches/glibc-lt-2.9/*.patch))
 endif
 
 # optionally generate optimized code
