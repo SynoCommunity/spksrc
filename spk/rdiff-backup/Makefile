@@ -39,11 +39,6 @@ SPK_USR_LOCAL_LINKS = bin:env/bin/rdiff-backup bin:env/bin/rdiff-backup-delete b
 
 include ../../mk/spksrc.spk-meta.mk
 
-# [rdiff-backup] Its setup.py adds LIBS from the environment, a string, to LFLAGS's default, a
-# list, and stops where the toolchain declares libraries (TC_EXTRA_LIBS: -latomic on qoriq).
-# After the include, which appends them to ENV; LDFLAGS carries them all the same.
-ENV += LIBS=
-
 .PHONY: rdiff-backup_extra_install
 rdiff-backup_extra_install:
 	@$(MSG) Substituting PYTHON_PACKAGE in service-setup
