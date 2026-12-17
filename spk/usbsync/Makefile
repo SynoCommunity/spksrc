@@ -30,6 +30,8 @@ DSM_UI_DIR = app
 include ../../mk/spksrc.common.mk
 
 ifeq ($(call version_ge, ${TCVERSION}, 7.2),1)
+# web-config updates nginx config during install/uninstall but does not reload nginx
+INSTUNINST_RESTART_SERVICES = nginx.service
 # the package user joins group http (DSM's nginx user) so it can hand the socket directory to that group
 SYSTEM_GROUP = http
 DSM_UI_CONFIG = src/app/config
@@ -53,3 +55,7 @@ usbsync_web_config_install: usbsync_texts_install
 	install -m 755 -d $(STAGING_DIR)/etc
 	install -m 644 src/etc/usbsync.json src/etc/usbsync.mustache $(STAGING_DIR)/etc/
 	install -m 644 src/app/open.html $(STAGING_DIR)/app/open.html
+	# login-style images: the preview tile in Control Panel > Login Portal > Applications ({0} is 1x or 2x)
+	install -m 755 -d $(STAGING_DIR)/app/images/1x $(STAGING_DIR)/app/images/2x
+	install -m 644 src/app/images/1x/* $(STAGING_DIR)/app/images/1x/
+	install -m 644 src/app/images/2x/* $(STAGING_DIR)/app/images/2x/
