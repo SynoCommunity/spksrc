@@ -29,7 +29,7 @@ DESCRIPTION_RUS = Веб-терминал в окне рабочего стол�
 DESCRIPTION_SPN = Terminal web en una ventana del escritorio de DSM. Abra WeTTY desde el menú principal de DSM para obtener un shell en este NAS mediante SSH, con su propio usuario de DSM. Requiere que el servicio SSH esté habilitado.
 HOMEPAGE = https://github.com/butlerx/wetty
 LICENSE = MIT
-CHANGELOG = "Reload DSM's nginx on install and uninstall so /wetty works at once. WeTTY checks the host key of the sshd it signs in to."
+CHANGELOG = "Fix web interface not loading after install and verify the SSH server's host key before signing in."
 
 STARTABLE = yes
 SERVICE_USER = auto
