@@ -1,6 +1,6 @@
 SPK_NAME = immich
-SPK_VERS = 3.4.2
-SPK_REV = 12
+SPK_VERS = 3.4.3
+SPK_REV = 13
 SPK_ICON = src/immich.png
 
 DEPENDS = cross/immich cross/immich-geodata
@@ -11,9 +11,9 @@ REQUIRED_MIN_DSM = 7.2
 MAINTAINER = SynoCommunity
 DISPLAY_NAME = Immich
 DESCRIPTION = Self-hosted photo and video backup solution.
-CHANGELOG = "Update Immich to v3.4.2."
+CHANGELOG = "Update Immich to v3.4.3."
 HOMEPAGE = https://immich.app
-LICENSE = GPLv3
+LICENSE = AGPL-3.0
 
 STARTABLE = yes
 SERVICE_USER = auto
