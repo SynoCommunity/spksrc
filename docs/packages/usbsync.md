@@ -18,8 +18,7 @@ USB Sync copies NAS shared folders to and from USB and eSATA drives with rsync, 
 | Package Name | usbsync |
 | Upstream | [alirz1/usbsync](https://github.com/alirz1/usbsync) |
 | License | BSD-3-Clause |
-| Web Interface | `https://<nas>:5001/usbsync/` (DSM 7.2+), `https://<nas>:8765/` (DSM 7.0/7.1) |
-| Minimum DSM | 7.0 |
+| Web Interface | `https://<nas>:5001/usbsync/` (through DSM) |
 
 ## Features
 
@@ -43,23 +42,13 @@ USB Sync runs the rsync bundled with the package (from `cross/rsync`), not the r
 
 ## Web Interface
 
-The web interface is only served over HTTPS, so your DSM password is never sent in clear. Open it with the **USB Sync** entry in the DSM main menu, which goes to the right address for your DSM version. Package Center installs the build made for your DSM version.
-
-**DSM 7.2 and later:** USB Sync is served by DSM's own web server, on DSM's HTTPS port:
+USB Sync is served by DSM's own web server, on DSM's HTTPS port, so your DSM password is never sent in clear. Open it with the **USB Sync** entry in the DSM main menu, or browse to:
 
 ```
 https://your-nas-ip:5001/usbsync/
 ```
 
 Use your own DSM HTTPS port if you changed it. USB Sync itself listens only on a unix socket in its data folder that only DSM's web server can reach. Nothing listens on the network, so the package opens no port and adds no firewall entry.
-
-**DSM 7.0 and 7.1:** DSM cannot forward a path to a package before 7.2, so USB Sync serves HTTPS itself on port 8765:
-
-```
-https://your-nas-ip:8765/
-```
-
-It uses a self-signed certificate created on first start (`tls/cert.pem` and `tls/key.pem` in the data folder), so the browser warns the first time. You can replace both files with your own certificate and restart the package. The package adds a **USB Sync** service entry (8765/tcp) for the DSM firewall; if the firewall is on, allow it in **Control Panel > Security > Firewall**.
 
 ### Access Control Profile
 
@@ -124,7 +113,7 @@ Settings exports encrypt these secrets with a backup password you choose (AES-25
 
 ## Files
 
-Data, jobs, history and logs are kept in `/var/packages/usbsync/var/` and survive upgrades. The package needs DSM 7.0 or later, so there is no DSM 6 location.
+Data, jobs, history and logs are kept in `/var/packages/usbsync/var/` and survive upgrades. The package needs DSM 7.2 or later, so there is no DSM 6 location.
 
 | File | Contents |
 |------|----------|
@@ -132,8 +121,7 @@ Data, jobs, history and logs are kept in `/var/packages/usbsync/var/` and surviv
 | `jobs.json` | Saved jobs |
 | `history.json` | Last 50 runs |
 | `logs/` | Per-run logs and file reports |
-| `run/usbsync.sock` | Socket DSM's web server forwards `/usbsync/` to (DSM 7.2+) |
-| `tls/` | Self-signed certificate for port 8765 (DSM 7.0/7.1) |
+| `run/usbsync.sock` | Socket DSM's web server forwards `/usbsync/` to |
 
 ## Troubleshooting
 
