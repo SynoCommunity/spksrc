@@ -52,7 +52,7 @@ Use your own DSM HTTPS port if you changed it. USB Sync itself listens only on a
 
 ### Access Control Profile
 
-If you use an Access Control Profile for DSM, open **Control Panel > Login Portal > Applications**, select **USB Sync**, click **Edit**, and under **Access Control Profile** choose the same profile you use for DSM. A new application has none, so DSM answers `/usbsync/` with "page not found" until you set it. A package cannot set this for you.
+If you use an Access Control Profile for DSM, open **Control Panel > Login Portal > Applications**, select **USB Sync**, click **Edit**, and under **Access Control Profile** choose the same profile you use for DSM. A package cannot set this for you.
 
 ### Sign-in
 
@@ -113,7 +113,7 @@ Settings exports encrypt these secrets with a backup password you choose (AES-25
 
 ## Files
 
-Data, jobs, history and logs are kept in `/var/packages/usbsync/var/` and survive upgrades. The package needs DSM 7.2 or later, so there is no DSM 6 location.
+Data, jobs, history and logs are kept in `/var/packages/usbsync/var/` and survive upgrades. The package needs DSM 7.2 or later.
 
 | File | Contents |
 |------|----------|
