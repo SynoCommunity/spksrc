@@ -16,7 +16,7 @@
 
 ## Access Control Profile
 
-If you use an Access Control Profile for DSM, open Control Panel > Login Portal > Applications, select **WeTTY**, click Edit, and under *Access Control Profile* choose the same profile you use for DSM. A new application has none, so DSM answers `/wetty/` with "page not found" until you set it. The install wizard mentions this, and opening WeTTY inside DSM shows these steps with a button that opens Login Portal > Applications. A package cannot set this for you: DSM keeps it as an administrator's choice.
+If you use an Access Control Profile for DSM, open Control Panel > Login Portal > Applications, select **WeTTY**, click Edit, and under *Access Control Profile* choose the same profile you use for DSM. The install wizard mentions this, and opening WeTTY inside DSM shows these steps with a button that opens Login Portal > Applications. A package cannot set this for you: DSM keeps it as an administrator's choice.
 
 ![WeTTY in Control Panel > Login Portal > Applications](../assets/images/wetty-login-portal.png)
 
@@ -44,7 +44,7 @@ Holds the socket and the log (`wetty.log`). There is no configuration.
 
 ## Troubleshooting
 
-- **"Sorry, the page you are looking for is not found" (404) when opening WeTTY:** an Access Control Profile is blocking it; see above. The WeTTY window shows a help page with the steps and a Try again button instead of DSM's bare error.
+- **"Sorry, the page you are looking for is not found" (404) when opening WeTTY:** an Access Control Profile may be blocking it; see above. The WeTTY window shows a help page with the steps and a Try again button instead of DSM's bare error.
 - **WeTTY can't open (502 or no answer):** the service is not answering (just started, or it stopped). Make sure WeTTY is running in Package Center, then press Try again in the window.
 - **Window shows a login page asking for a user name:** the browser did not send the pre-fill cookie; type the name.
 - **502 right after install or start:** DSM re-renders its nginx config a moment later; reload the window.
