@@ -1,0 +1,21 @@
+{
+    ".url": {
+        "com.synocommunity.packages.usbsync": {
+            "type": "url",
+            "title": "USB Sync",
+            "desc": "Sync shared folders to and from USB drives",
+            "icon": "images/usbsync-{0}.png",
+            "texts": "texts",
+            "url": "/webman/3rdparty/usbsync/open.html",
+            "allUsers": false,
+            "loginStyle": {
+                "showAvatar": false,
+                "mainColor": "#2878E6",
+                "titleImgPath": "images/{0}/logo_usbsync.png",
+                "defaultLoginWallpaper": "images/{0}/wallpaper_usbsync.jpg",
+                "defaultLoginWallpaperThumbnail": "images/{0}/Login_desktop_thumbnail_usbsync.jpg",
+                "loginPreviewThumbnailMaskPath": "images/{0}/img_loginui_usbsync.png"
+            }
+        }
+    }
+}
