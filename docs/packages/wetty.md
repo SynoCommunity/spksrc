@@ -50,6 +50,7 @@ Holds the socket and the log (`wetty.log`). There is no configuration.
 - **502 right after install or start:** DSM re-renders its nginx config a moment later; reload the window.
 - **"Node.js v22 22.23.4 or newer required" in the log:** install or update the Node.js v22 package from Package Center.
 - **`Permission denied (publickey...)` right after typing the user name, with no password prompt:** the SSH server on the NAS does not accept passwords, and WeTTY only signs in with a password. Allow password logins on DSM's SSH server (`PasswordAuthentication yes`), or use a normal SSH client instead.
+- **Host key verification failed:** WeTTY checks that the sshd it signs in to is the real one, using that sshd's public host keys (`/etc/ssh/ssh_host_*_key.pub`, or the OpenSSH package's), read at each start. If the sshd's keys changed or could not be read, restart WeTTY. The log says when no key was readable.
 - **Connection refused:** the SSH service is not enabled (or the OpenSSH package's sshd is not running), or its port changed after WeTTY started: restart WeTTY. `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose.
 
 ### Using SynoCommunity's OpenSSH package instead of DSM's SSH
