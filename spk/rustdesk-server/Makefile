@@ -1,16 +1,14 @@
 SPK_NAME = rustdesk-server
 SPK_VERS = 1.1.16
-SPK_REV = 2
+SPK_REV = 3
 SPK_ICON = src/rustdesk-server.png
 
 DEPENDS = cross/rustdesk-server
 
-UNSUPPORTED_ARCHS = $(PPC_ARCHS) $(ARMv7L_ARCHS) $(ARMv5_ARCHS)
-
 MAINTAINER = SynoCommunity
 DESCRIPTION = RustDesk Server provides self-hosted relay and rendezvous services for RustDesk remote desktop clients. An open-source alternative to TeamViewer or AnyDesk server infrastructure.
 DISPLAY_NAME = RustDesk Server
-CHANGELOG = "Update RustDesk Server to 1.1.16"
+CHANGELOG = "Update RustDesk Server to 1.1.16. Fix startup crash on 32-bit models with older kernels."
 
 HOMEPAGE = https://rustdesk.com/
 LICENSE  = AGPL-3.0

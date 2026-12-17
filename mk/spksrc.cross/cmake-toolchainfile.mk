@@ -7,9 +7,7 @@
 
 # Per-dependency configuration for CMake build
 CMAKE_TOOLCHAIN_FILE_NAME = $(ARCH)-toolchain.cmake
-CMAKE_TOOLCHAIN_FILE_WRK = $(WORK_DIR)/tc_vars.cmake
 CMAKE_TOOLCHAIN_FILE_PKG = $(BUILD_DIR)/$(CMAKE_TOOLCHAIN_FILE_NAME)
-
 
 CONFIGURE_ARGS += -DCMAKE_TOOLCHAIN_FILE=$(CMAKE_TOOLCHAIN_FILE_PKG)
 
@@ -84,6 +82,12 @@ endif
 	@echo 'set(CMAKE_SHARED_LINKER_FLAGS "$(call uniq,$(LDFLAGS) $(CMAKE_SHARED_LINKER_FLAGS) $(ADDITIONAL_LDFLAGS) $(TC_EXTRA_LDFLAGS))")' ; \
 	echo 'set(CMAKE_MODULE_LINKER_FLAGS "$(call uniq,$(LDFLAGS) $(CMAKE_MODULE_LINKER_FLAGS) $(ADDITIONAL_LDFLAGS) $(TC_EXTRA_LDFLAGS))")' ; \
 	echo
+ifneq ($(strip $(TC_EXTRA_LIBS)),)
+	@echo "# the toolchain's libraries again after the objects, where a project's own --as-needed keeps them" ; \
+	echo 'set(CMAKE_C_STANDARD_LIBRARIES_INIT "$(TC_EXTRA_LIBS)")' ; \
+	echo 'set(CMAKE_CXX_STANDARD_LIBRARIES_INIT "$(TC_EXTRA_LIBS)")' ; \
+	echo
+endif
 ifneq ($(strip $(BUILD_SHARED_LIBS)),)
 	@echo "# build shared library" ; \
 	echo "set(BUILD_SHARED_LIBS $(BUILD_SHARED_LIBS))"
@@ -100,3 +104,9 @@ ifneq ($(strip $(CMAKE_META_FIND_ROOTS)),)
 	@echo "# meta staging roots for find_library/find_path/find_package" ; \
 	$(foreach r,$(CMAKE_META_FIND_ROOTS),echo 'list(APPEND CMAKE_FIND_ROOT_PATH "$(r)")' ;)
 endif
+# The toolchain's sysroot, last: what glibc itself provides -- libm, libc, sys/epoll.h --
+# which a find_library/find_path re-rooted to the staging alone (MODE ONLY) never sees,
+# returning NOTFOUND while the build goes on. After the staging and the metas, so what is
+# built here still wins.
+	@echo "# toolchain sysroot, last: glibc's own libraries and headers" ; \
+	echo 'list(APPEND CMAKE_FIND_ROOT_PATH "$(abspath $(TC_WORK_DIR)/$(TC_TARGET)/$(TC_SYSROOT))")'

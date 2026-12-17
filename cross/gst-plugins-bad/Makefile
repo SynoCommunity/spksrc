@@ -1,5 +1,5 @@
 PKG_NAME = gst-plugins-bad
-PKG_VERS = 1.28.8
+PKG_VERS = 1.28.9
 PKG_EXT = tar.xz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://gstreamer.freedesktop.org/src/gst-plugins-bad
@@ -47,9 +47,6 @@ CONFIGURE_ARGS += -Dx11=disabled
 CONFIGURE_ARGS += -Damfcodec=disabled
 CONFIGURE_ARGS += -Dhip=disabled
 CONFIGURE_ARGS += -Dnvcodec=disabled
-# Intel acceleration is provided through the va plugin
-CONFIGURE_ARGS += -Dmsdk=disabled
-CONFIGURE_ARGS += -Dqsv=disabled
 # SVT-HEVC is archived upstream, use x265 instead
 CONFIGURE_ARGS += -Dsvthevcenc=disabled
 
@@ -118,20 +115,38 @@ CONFIGURE_ARGS += -Dsvtav1=disabled
 PLIST_TRANSFORM_SED_ARGS += -e '/libgstsvtav1\.so/d'
 endif
 
-# Linux 3.2 headers carry DVB API 5.4, and the dvb plugin wants a newer one
-ifeq ($(call version_ge, $(TC_KERNEL), 3.3),1)
+# The dvb plugin needs DVB API 5.10 (QAM_4_NR), in the headers of 3.10 kernels;
+# those of 3.2.101 and 3.4.35 have 5.4 and 5.5
+ifeq ($(call version_ge, $(TC_KERNEL), 3.10),1)
 CONFIGURE_ARGS += -Ddvb=enabled
 else
 CONFIGURE_ARGS += -Ddvb=disabled
 PLIST_TRANSFORM_SED_ARGS += -e '/libgstdvb\.so/d'
 endif
 
-# libdrm and libva come from the synocli-videodriver meta
+# libdrm, libva and the Intel Media SDK come from the synocli-videodriver meta: va, and the
+# two Quick Sync plugins -- qsv (over gstva, with its own oneVPL dispatcher) and msdk (Media
+# SDK, which finds the GPU through libgudev), the runtimes ffmpeg's QSV uses
 ifneq ($(and $(VIDEODRV_ON),$(filter $(ARCH),$(x64_ARCHS)),$(filter 1,$(call version_ge, $(TCVERSION), 6))),)
+DEPENDS += cross/libgudev
 CONFIGURE_ARGS += -Dva=enabled
+CONFIGURE_ARGS += -Dqsv=enabled
+# the oneVPL and Media SDK headers put attributes on enumerators, which gcc takes from 6 on;
+# MFX_DEPRECATED_OFF is their own switch to leave them out
+ifeq ($(call version_lt, $(TC_GCC), 6),1)
+ADDITIONAL_CFLAGS += -DMFX_DEPRECATED_OFF
+ADDITIONAL_CPPFLAGS += -DMFX_DEPRECATED_OFF
+endif
+# where qsv's dispatcher finds the Media SDK runtime: the meta's lib (patch 003)
+CONFIGURE_ARGS += -Dmfx-modules-dir=$(VIDEODRV_INSTALL_PREFIX)/lib
+CONFIGURE_ARGS += -Dmsdk=enabled
 else
 CONFIGURE_ARGS += -Dva=disabled
+CONFIGURE_ARGS += -Dqsv=disabled
+CONFIGURE_ARGS += -Dmsdk=disabled
 PLIST_TRANSFORM_SED_ARGS += -e '/libgstva/d'
+PLIST_TRANSFORM_SED_ARGS += -e '/libgstqsv\.so/d'
+PLIST_TRANSFORM_SED_ARGS += -e '/libgstmsdk\.so/d'
 endif
 
 ifneq ($(strip $(PLIST_TRANSFORM_SED_ARGS)),)

@@ -2,9 +2,9 @@ PKG_NAME = actual-budget-translations
 # Pin the translations to the last commit before the release of actual-budget.
 # By default bin/package-browser of actual-budget uses latest commit of actualbudget/translations,
 # so frontend output drifts as locales change after release day.
-PKG_GIT_HASH = 1d3585a06ae3ad8b2833667234317ae149c3c008
+PKG_GIT_HASH = 1061ae505e0c0dd6a1a6e1309b0084270136236e
 # PKG_VERS must match PKG_VERS of cross/actual-budget
-PKG_VERS = 26.10.0
+PKG_VERS = 26.11.0
 PKG_EXT = tar.gz
 PKG_DOWNLOAD_METHOD = git
 PKG_DIST_SITE = https://github.com/actualbudget/translations.git

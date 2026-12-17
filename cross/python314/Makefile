@@ -1,5 +1,5 @@
 PKG_NAME = python314
-PKG_VERS = 3.14.7
+PKG_VERS = 3.14.10
 PKG_VERS_MAJOR_MINOR = $(word 1,$(subst ., ,$(PKG_VERS))).$(word 2,$(subst ., ,$(PKG_VERS)))
 PKG_EXT = tar.xz
 PKG_DIST_NAME = Python-$(PKG_VERS).$(PKG_EXT)
@@ -8,6 +8,8 @@ PKG_DIR = Python-$(PKG_VERS)
 
 # Needs C11 <stdatomic.h> (and C++11); gcc ships stdatomic.h >= 4.8
 MIN_GCC_VERSION = 4.8
+# timerfd_create() with TFD_CLOEXEC, which glibc defines from 2.9 on.
+MIN_GLIBC_VERSION = 2.9
 
 BUILD_DEPENDS = native/python314
 

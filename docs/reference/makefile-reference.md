@@ -43,6 +43,12 @@ This is a comprehensive reference for all Makefile variables and targets in spks
 | `HELPURL` | SPK | No | Help/documentation URL |
 | `SUPPORTURL` | SPK | No | Support URL |
 
+A `MAINTAINER` value containing whitespace is treated as a display name and is not
+resolved as a GitHub login. Single-word values are looked up only when they are valid
+GitHub logins: letters, digits, and hyphens, without leading, trailing, or doubled
+hyphens. The name lookup uses `GITHUB_TOKEN` when available, and a failed lookup
+is reported and falls back to the login. Set `DISABLE_GITHUB_MAINTAINER = 1` to skip lookups entirely.
+
 ## Dependency Variables
 
 | Variable | Description | Example |
@@ -204,7 +210,7 @@ Available after toolchain is loaded:
 | `TC_LIBRARY` | Toolchain library path |
 | `TC_PREFIX` | Cross-compiler prefix |
 | `TC_TARGET` | Target triplet (x86_64-pc-linux-gnu) |
-| `TC_SYSROOT` | Toolchain sysroot path |
+| `TC_SYSROOT` | Toolchain sysroot, relative to `$(TC_WORK_DIR)/$(TC_TARGET)`: the one its gcc reports (`-print-sysroot`), which `tcvars` checks |
 | `CC` | C compiler path |
 | `CXX` | C++ compiler path |
 | `LD` | Linker path |
@@ -234,6 +240,7 @@ The architecture **groups** (`x64_ARCHS`, `ARMv7_ARCHS`, `ARMv8_ARCHS`, `ARM_ARC
 |----------|-------------|
 | `MIN_GCC_VERSION` | Refuse archs whose toolchain gcc is below this (capability floor) |
 | `MIN_BINUTILS_VERSION` | Refuse archs whose toolchain binutils is below this (capability floor) |
+| `MIN_RUSTC_BINUTILS_VERSION` | Refuse archs whose Rust link `ld` is below this (capability floor) |
 | `MIN_GLIBC_VERSION` | Refuse archs whose toolchain glibc is below this (runtime floor) |
 | `MIN_KERNEL_VERSION` | Refuse archs whose toolchain kernel is below this (runtime floor) |
 | `MIN_RUSTC_VERSION` | Refuse archs whose toolchain rustc is below this (capability floor) |

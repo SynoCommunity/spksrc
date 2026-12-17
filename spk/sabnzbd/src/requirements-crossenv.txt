@@ -1,11 +1,9 @@
-# Generated using the requirements script on August 19, 2026
-# Command: ./generate_requirements.sh "-r requirements.txt" 314
+# Based on SABnzbd 5.2.0 requirements.txt, December 15, 2026
 
-cffi==2.1.0
-charset_normalizer==3.4.9
+cffi==2.1.1
+charset_normalizer==3.5.3
 #cryptography==48.0.1       ==> supported version depends on rust version
 ct3==3.4.0.post5
-#orjson==3.11.9             ==> supported version depends on rust version
-pyyaml==6.0.3
-sabctools==9.6.3
-ujson==5.13.0
+httptools==0.9.0
+pyyaml==6.0.4
+sabctools==10.5.0

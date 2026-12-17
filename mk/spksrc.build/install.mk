@@ -7,12 +7,14 @@
 #
 # Targets are executed in the following order:
 #  install_msg_target
-#  $(PRE_INSTALL_PLIST)
+#  install_dirs                     the install prefixes, before anything else
 #  pre_install_target               (override with PRE_INSTALL_TARGET)
 #  install_target                   (default override with INSTALL_TARGET)
 #  post_install_target              (override with POST_INSTALL_TARGET)
-#  $(INSTALL_PLIST)
 #  install_correct_lib_files
+#
+# spksrc.build/plist.mk, included after this file, hooks its snapshot before
+# pre_install_target and its stage between post_install_target and install_correct_lib_files.
 #
 # Variables:
 #  INSTALL_PREFIX                   Target directory where the software will be run.
@@ -24,16 +26,9 @@
 #                                   prefix=$(INSTALL_PREFIX)); appended as-is to
 #                                   cmake --install and ninja install.
 #
-# Files:
-#  $(WORK_DIR)/$(PKG_NAME).plist    List of files installed. Can be used to build the PLIST file
-#                                   of each software.
-#
 ###############################################################################
 
 INSTALL_COOKIE = $(WORK_DIR)/.$(COOKIE_PREFIX)install_done
-
-INSTALL_PLIST = $(WORK_DIR)/$(PKG_NAME).plist
-PRE_INSTALL_PLIST = $(INSTALL_PLIST).tmp
 
 # Sensible default for the classic gnu-make install path only: the standard
 # make install command. Excluded for cmake/meson (via BUILD_SYSTEM) and for the
@@ -46,21 +41,10 @@ INSTALL_ARGS ?= install DESTDIR=$(INSTALL_DIR) prefix=$(INSTALL_PREFIX)
 endif
 endif
 
-# Define find search path for creating plist
-ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
-ifeq ($(lastword $(subst /, ,$(INSTALL_PREFIX))),target)
-PLIST_SEARCH_PATH = $(INSTALL_DIR)/$(INSTALL_PREFIX)/../
-endif
-endif
-ifeq ($(strip $(PLIST_SEARCH_PATH)),)
-PLIST_SEARCH_PATH = $(INSTALL_DIR)/$(INSTALL_PREFIX)/
-endif
-
-$(PRE_INSTALL_PLIST): install_msg_target
 ifeq ($(strip $(PRE_INSTALL_TARGET)),)
 PRE_INSTALL_TARGET = pre_install_target
 else
-$(PRE_INSTALL_TARGET): $(PRE_INSTALL_PLIST)
+$(PRE_INSTALL_TARGET): install_dirs
 endif
 ifeq ($(strip $(INSTALL_TARGET)),)
 INSTALL_TARGET = install_target
@@ -72,29 +56,25 @@ POST_INSTALL_TARGET = post_install_target
 else
 $(POST_INSTALL_TARGET): $(INSTALL_TARGET)
 endif
-$(INSTALL_PLIST): $(POST_INSTALL_TARGET)
 
 install_msg_target:
 	@$(MSG) "Installing for $(NAME)"
 
-$(PRE_INSTALL_PLIST):
-	$(create_target_dir)
+.PHONY: install_dirs
+install_dirs: install_msg_target
 	@mkdir -p $(INSTALL_DIR)/$(INSTALL_PREFIX) $(INSTALL_DIR)/$(INSTALL_PREFIX_VAR)
-	find $(PLIST_SEARCH_PATH) \! -type d -printf '%P\n' | sed 's?^target/??g' | sort > $@
 
-pre_install_target: install_msg_target $(PRE_INSTALL_PLIST)
+pre_install_target: install_msg_target install_dirs
 
 install_target: $(PRE_INSTALL_TARGET)
 	$(BUILD_RUN) $(MAKE) $(INSTALL_ARGS)
 
 post_install_target: $(INSTALL_TARGET)
 
-$(INSTALL_PLIST):
-	find $(PLIST_SEARCH_PATH)/ \! -type d -printf '%P\n' | sed 's?^target/??g' | sort | \
-	  diff $(PRE_INSTALL_PLIST) -  | grep '>' | sed 's?> ??g' > $@
-
-install_correct_lib_files: $(INSTALL_PLIST)
-	@for pc_file in $$(grep -e "^lib/pkgconfig/.*\.pc$$" $(INSTALL_PLIST)) ; \
+# No plist file when the stage is skipped: nothing to correct then
+install_correct_lib_files: $(POST_INSTALL_TARGET)
+	@[ -f "$(INSTALL_PLIST)" ] || exit 0 ; \
+	for pc_file in $$(grep -e "^lib/pkgconfig/.*\.pc$$" $(INSTALL_PLIST)) ; \
 	do \
 	  $(MSG) "Correcting pkg-config file $${pc_file}" ; \
 	  sed -e 's#=\($(INSTALL_PREFIX)\)#=$(INSTALL_DIR)\1#g' \
@@ -102,7 +82,8 @@ install_correct_lib_files: $(INSTALL_PLIST)
 	      -e 's#$$(libdir)#$${libdir}#g' \
               -i $(INSTALL_DIR)/$(INSTALL_PREFIX)/$${pc_file} ; \
 	done
-	@for la_file in $$(grep -e "^lib/.*\.la$$" $(INSTALL_PLIST)) ; \
+	@[ -f "$(INSTALL_PLIST)" ] || exit 0 ; \
+	for la_file in $$(grep -e "^lib/.*\.la$$" $(INSTALL_PLIST)) ; \
 	do \
 	  $(MSG) "Correcting libtool file $${la_file}" ; \
 	  perl -p -i -e 's#(?<!\Q$(INSTALL_DIR)\E/)$(INSTALL_PREFIX)#$(INSTALL_DIR)/$(INSTALL_PREFIX)#g' $(INSTALL_DIR)/$(INSTALL_PREFIX)/$${la_file} ; \

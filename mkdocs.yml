@@ -106,6 +106,7 @@ nav:
     - user-guide/index.md
     - Installation: user-guide/installation.md
     - SSH Access: user-guide/ssh.md
+    - DSM Configuration: user-guide/dsm-configuration.md
     - Troubleshooting: user-guide/troubleshooting.md
     - Compatibility: user-guide/compatibility.md
     - Permissions: user-guide/permissions.md
@@ -191,7 +192,8 @@ nav:
       - SynoCli Monitor: packages/synocli-monitor.md
       - SynoCli Net: packages/synocli-net.md
       - SynoCli VideoDriver: packages/synocli-videodriver.md
-      - SynoCli WiFi Tools: packages/synocli-wifi-tools.md
+      - SynoCli WiFi Tools: packages/synocli-wifi.md
+      - WeTTY: packages/wetty.md
     - Development:
       - Git: packages/git.md
       - PostgreSQL: packages/postgresql.md
@@ -231,7 +233,9 @@ nav:
       - Caddy: packages/caddy.md
       - Cloudflared: packages/cloudflared.md
       - DNSCrypt Proxy: packages/dnscrypt-proxy.md
+      - OpenSSH: packages/openssh.md
     - Runtime:
+      - Java OpenJDK: packages/java-openjdk.md
       - Mono: packages/mono.md
     - Security:
       - Google Authenticator: packages/google-authenticator.md
@@ -240,8 +244,6 @@ nav:
       - MinIO: packages/minio.md
     - Sync:
       - Syncthing: packages/syncthing.md
-    - Utilities:
-      - DSM Utilities: packages/dsm-utilities.md
     - Web Apps:
       - Actual Budget: packages/actual-budget.md
       - Adminer: packages/adminer.md

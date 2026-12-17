@@ -1,5 +1,5 @@
 PKG_NAME = actual-budget
-PKG_VERS = 26.10.0
+PKG_VERS = 26.11.0
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/actualbudget/actual/archive/refs/tags

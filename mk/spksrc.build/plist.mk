@@ -1,17 +1,84 @@
 ###############################################################################
 # spksrc.build/plist.mk
 #
-# Generate the package file list (PLIST) from the install manifest.
+# The file list of an install ($(PKG_NAME).plist), and the PLIST it feeds (cat_PLIST).
+# Included after spksrc.build/install.mk -- by spksrc.build.mk, or by an entry point that
+# includes install.mk itself -- it takes its snapshot before the install and runs right after.
+#
+# Targets are executed in the following order:
+#  $(PRE_INSTALL_PLIST)             the files already there, before the install
+#  pre_plist_target                 (override with PRE_PLIST_TARGET)
+#  plist_target                     (override with PLIST_TARGET)
+#  post_plist_target                (override with POST_PLIST_TARGET)
+#
+# PLIST_TARGET = nop skips the plist, as nop skips any step: for an install no PLIST reads,
+# such as an overlay consumer's compiler (spksrc.overlay.mk).
 #
 # Variables:
 #  PLIST_TRANSFORM    Command to transform PLIST (default: cat)
+#
+# Files:
+#  $(WORK_DIR)/$(PKG_NAME).plist    The files the install added, which cat_PLIST and
+#                                   install_correct_lib_files read.
 ###############################################################################
 
-INSTALL_COOKIE = $(WORK_DIR)/.$(COOKIE_PREFIX)plist_done
+ifndef SPKSRC_BUILD_PLIST_MK
+SPKSRC_BUILD_PLIST_MK := 1
+
+PLIST_COOKIE = $(WORK_DIR)/.$(COOKIE_PREFIX)plist_done
+
+INSTALL_PLIST = $(WORK_DIR)/$(PKG_NAME).plist
+PRE_INSTALL_PLIST = $(INSTALL_PLIST).tmp
 
 ifeq ($(strip $(PLIST_TRANSFORM)),)
 PLIST_TRANSFORM = cat
 endif
+
+# Define find search path for creating plist
+ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
+ifeq ($(lastword $(subst /, ,$(INSTALL_PREFIX))),target)
+PLIST_SEARCH_PATH = $(INSTALL_DIR)/$(INSTALL_PREFIX)/../
+endif
+endif
+ifeq ($(strip $(PLIST_SEARCH_PATH)),)
+PLIST_SEARCH_PATH = $(INSTALL_DIR)/$(INSTALL_PREFIX)/
+endif
+
+ifeq ($(strip $(PRE_PLIST_TARGET)),)
+PRE_PLIST_TARGET = pre_plist_target
+else
+$(PRE_PLIST_TARGET): $(POST_INSTALL_TARGET)
+endif
+ifeq ($(strip $(PLIST_TARGET)),)
+PLIST_TARGET = plist_target
+else
+$(PLIST_TARGET): $(PRE_PLIST_TARGET)
+endif
+ifeq ($(strip $(POST_PLIST_TARGET)),)
+POST_PLIST_TARGET = post_plist_target
+else
+$(POST_PLIST_TARGET): $(PLIST_TARGET)
+endif
+
+# Hooked into the install's targets: the snapshot before it, and install_correct_lib_files,
+# which reads the plist, after the stage (pre_plist_target follows post_install_target).
+$(PRE_INSTALL_PLIST): install_dirs
+$(PRE_INSTALL_TARGET): $(PRE_INSTALL_PLIST)
+install_correct_lib_files: $(POST_PLIST_TARGET)
+
+.PHONY: $(PRE_PLIST_TARGET) $(PLIST_TARGET) $(POST_PLIST_TARGET)
+
+$(PRE_INSTALL_PLIST):
+	$(create_target_dir)
+	find $(PLIST_SEARCH_PATH) \! -type d -printf '%P\n' | sed 's?^target/??g' | sort > $@
+
+pre_plist_target: $(POST_INSTALL_TARGET)
+
+plist_target: $(PRE_PLIST_TARGET)
+	find $(PLIST_SEARCH_PATH)/ \! -type d -printf '%P\n' | sed 's?^target/??g' | sort | \
+	  diff $(PRE_INSTALL_PLIST) -  | grep '>' | sed 's?> ??g' > $(INSTALL_PLIST)
+
+post_plist_target: $(PLIST_TARGET)
 
 ###
 ### When processing PLIST entries where we are re-using existing
@@ -24,7 +91,13 @@ endif
 ### of markers for the dependencies already visited: a shared dependency is walked
 ### once, not once per path leading to it. Unset, every path is walked as before.
 ###
+### Build-host tools (native/) are not packaged: they contribute nothing.
+###
 .PHONY: cat_PLIST
+ifeq ($(_SPKSRC_TREE),native)
+cat_PLIST:
+	@true
+else
 cat_PLIST:
 	@for depend in $(DEPENDS) ; \
 	do                          \
@@ -35,7 +108,7 @@ cat_PLIST:
 	then \
 	  $(PLIST_TRANSFORM) PLIST ; \
 	# If there is a PLIST.auto file or if parent directory is kernel \
-	elif [ -f PLIST.auto -o $$(basename $$(dirname $(CURDIR))) = "kernel" ] ; \
+	elif [ -f PLIST.auto -o "$(_SPKSRC_TREE)" = "kernel" ] ; \
 	then \
 	  cat $(WORK_DIR)/$(PKG_NAME).plist | sort | while read -r file ; \
 	  do \
@@ -51,4 +124,7 @@ cat_PLIST:
 	else \
 	  $(MSG) "No PLIST for $(NAME)" >&2; \
 	fi
-	@touch -f $(INSTALL_COOKIE)
+	@touch -f $(PLIST_COOKIE)
+endif
+
+endif # SPKSRC_BUILD_PLIST_MK

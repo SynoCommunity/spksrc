@@ -68,7 +68,10 @@ For every wheel that must be bundled, the framework:
    by the runtime virtualenv.
 
 Pure-python wheels are downloaded at install time instead of being bundled,
-unless `WHEELS_PURE_PYTHON_PACKAGING_ENABLE = 1` is set.
+unless `WHEELS_OFFLINE = 1` is set: the SPK then ships every wheel, and the
+installer runs pip with `--no-index`. The wheelhouse must hold the whole
+dependency set, including what the python package already provides, since
+`install_python_wheels` reinstalls with `--force-reinstall`.
 
 ## Creating a Python SPK
 
@@ -102,7 +105,7 @@ set before the `include`.
 | `WHEELS_CFLAGS` / `WHEELS_CPPFLAGS` / `WHEELS_CXXFLAGS` / `WHEELS_LDFLAGS` | Extra compiler/linker flags for C/C++ wheels |
 | `PYTHON_LIMITED_API` | Limited API tag for `requirements-abi3.txt` wheels (default `cp37`) |
 | `WHEEL_DEFAULT_PREFIX` | Type used for an unrecognized requirement filename (`crossenv` with `ARCH`, otherwise `pure`) |
-| `WHEELS_PURE_PYTHON_PACKAGING_ENABLE` | Bundle pure-python wheels into the SPK instead of downloading them at install time |
+| `WHEELS_OFFLINE` | Bundle pure-python wheels into the SPK and install every wheel without an index |
 
 At the SPK level several wheels are built from the same variable, so the flag
 variables above accept a **per-wheel** `[name] flags` syntax — only the bracket
@@ -261,7 +264,7 @@ name and encode the version in `PKG_NAME` — the directory name then
 disambiguates the variants:
 
 ```makefile
-PKG_NAME = numpy_$(PKG_VERS)   # directory python/numpy_1.26
+PKG_NAME = numpy-$(PKG_VERS)   # directory python/numpy-1.26
 PKG_REAL_NAME = numpy          # the actual wheel/module name
 ```
 
@@ -277,9 +280,11 @@ DEPENDS += python/mywheel
 - **`python/pillow`** — a setuptools wheel with several cross dependencies
   (`cross/freetype`, `cross/libjpeg`, ...) whose optional features are toggled
   through `WHEELS_BUILD_ARGS` (`-C jpeg=enable`, ...).
-- **`python/numpy`** — a meson wheel (`spksrc.python-wheel-meson.mk`) that
-  generates a `--cross-file`, depends on `cross/openblas`, and uses
-  `PKG_REAL_NAME` so `numpy`, `numpy_1.26` and `numpy-latest` can coexist.
+- **`python/numpy`** — a virtual selector for the real wheel variants
+  `python/numpy-2.2`, `python/numpy-1.26`, and `python/numpy-latest`. The real
+  wheels are meson builds (`spksrc.python-wheel-meson.mk`) that generate a
+  `--cross-file`, depend on `cross/openblas`, and use `PKG_REAL_NAME` so the
+  variants can coexist.
 
 ## Best practices
 
@@ -297,8 +302,38 @@ urllib3
 
 ### Include all dependencies
 
-Do not rely on pip resolving dependencies at install time. Generate the full
-set in a local virtualenv:
+Do not rely on pip resolving dependencies at install time. Use the helper to
+resolve the complete set and split it into pure-python and cross-compiled files:
+
+```bash
+tools/generate_requirements.sh "rdiff-backup[meta]==2.2.7" 314
+tools/generate_requirements.sh "flexget[deluge,qbittorrent,transmission,telegram]" 314
+tools/generate_requirements.sh "-r requirements.txt" 314
+tools/generate_requirements.sh --poetry-lock https://example.invalid/project/poetry.lock 314
+```
+
+The helper uses `native/python<version>`, builds it if necessary, and writes:
+
+- `generated_requirements_all.txt`
+- `generated_requirements_crossenv.txt`
+- `generated_requirements_pure.txt`
+
+For Poetry projects, `--poetry-lock FILE|URL` resolves the exact versions from
+the lock file instead of asking pip for a fresh resolution. The `main` group is
+used by default; pass `--poetry-group GROUP` to select another group.
+
+Packages already provided by the Python meta are written as comments. Use
+`--repo PATH` to point at another spksrc checkout and `--output-dir DIR` to
+write the generated files elsewhere. Copy the `crossenv` and `pure` results
+into the package's `src/` directory after reviewing them.
+
+For requirements containing environment markers or other whitespace-sensitive
+constraints, put them in a `requirements.txt` and use `-r`. The direct package
+argument is treated as simple whitespace-separated requirements. Generated
+files still need review for toolchain-specific holds, such as cryptography or
+orjson versions limited by the available Rust compiler.
+
+If you prefer to do this manually, generate the full set in a local virtualenv:
 
 ```bash
 pip install -r requirements.txt
@@ -330,7 +365,7 @@ Check the wheel filenames on [PyPI](https://pypi.org/):
 
 ## Examples
 
-- [borgbackup](https://github.com/SynoCommunity/spksrc/tree/master/spk/borgbackup) — SPK with pure + crossenv requirement files, per-wheel `WHEELS_CFLAGS`, and `WHEELS_PURE_PYTHON_PACKAGING_ENABLE`
+- [borgbackup](https://github.com/SynoCommunity/spksrc/tree/master/spk/borgbackup) — SPK with pure + crossenv requirement files, per-wheel `WHEELS_CFLAGS`, and `WHEELS_OFFLINE`
 - [python314-wheels](https://github.com/SynoCommunity/spksrc/tree/master/spk/python314-wheels) — wheel testing package exercising many wheel types and `python/` dependencies
 
 ## See also

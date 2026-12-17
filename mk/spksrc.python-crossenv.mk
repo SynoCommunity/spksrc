@@ -162,6 +162,16 @@ export PYTHONPATH = $(PYTHON_LIB_NATIVE):$(PYTHON_STAGING_INSTALL_PREFIX)/lib/py
 #    >>> import sys
 #    >>> sys.path
 #
+# crossenv stubs platform.libc_ver() as ("", ""), which some builds read as musl
+# (curl_cffi); DSM is glibc on every arch, so the stub reports TC_GLIBC.
+define crossenv_libc_glibc
+    @set -o pipefail; { \
+    $(MSG) "platform.libc_ver(): glibc $(TC_GLIBC), not crossenv's empty stub" ; \
+    sed -i '/^def libc_ver/,/return/ s/return ("", "")/return ("glibc", "$(TC_GLIBC)")/' $(CROSSENV_PATH)/lib/platform-patch.py ; \
+    grep -q 'return ("glibc", "[0-9][0-9.]*")' $(CROSSENV_PATH)/lib/platform-patch.py ; \
+    } > >(tee --append $(CROSSENV_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
+endef
+
 build_crossenv_target: SHELL:=/bin/bash
 build_crossenv_target: pre_crossenv_target
 	@set -o pipefail; { \
@@ -187,6 +197,7 @@ build_crossenv_target: pre_crossenv_target
 	                        --machine $(TC_TARGET) \
 	                        "$(CROSSENV_PATH)" ; \
 	} > >(tee --append $(CROSSENV_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
+	$(crossenv_libc_glibc)
 ifeq ($(CROSSENV_WHEEL),default)
 	@set -o pipefail; { \
 	$(MSG) Setting default crossenv $(CROSSENV_PATH) ; \
@@ -196,14 +207,16 @@ ifeq ($(CROSSENV_WHEEL),default)
 	} > >(tee --append $(CROSSENV_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
 endif
 	@set -o pipefail; { \
-	$(RUN) wget --no-verbose https://bootstrap.pypa.io/get-pip.py --directory-prefix=$(CROSSENV_PATH)/build ; \
+	$(RUN) wget --no-verbose --timeout=30 --tries=$(or $(DOWNLOAD_TRIES),2) --waitretry=10 --retry-connrefused \
+	     --retry-on-http-error=429,500,502,503,504 -O $(CROSSENV_PATH)/build/get-pip.py \
+	     https://bootstrap.pypa.io/get-pip.py || { echo "ERROR: cannot download get-pip.py" ; exit 1 ; } ; \
 	$(RUN) chmod 755 $(CROSSENV_PATH)/build/get-pip.py ; \
 	. $(CROSSENV_PATH)/bin/activate ; \
 	$(MSG) crossenv-$(CROSSENV_WHEEL)/build default packages: $(CROSSENV_BUILD_PIP), $(CROSSENV_BUILD_SETUPTOOLS), $(CROSSENV_BUILD_WHEEL) ; \
-	$(RUN) $$(which build-python) $(CROSSENV_PATH)/build/get-pip.py $(CROSSENV_BUILD_PIP) --no-setuptools --no-wheel --disable-pip-version-check ; \
-	$(RUN) $$(which build-pip) $(PIP_BASIC_OPT) --cache-dir $(PIP_CACHE_DIR) install $(CROSSENV_BUILD_SETUPTOOLS) $(CROSSENV_BUILD_WHEEL) ; \
+	$(RUN) $$(which build-python) $(CROSSENV_PATH)/build/get-pip.py $(CROSSENV_BUILD_PIP) --no-setuptools --no-wheel --disable-pip-version-check || exit 1 ; \
+	$(RUN) $$(which build-pip) $(PIP_BASIC_OPT) --cache-dir $(PIP_CACHE_DIR) install $(CROSSENV_BUILD_SETUPTOOLS) $(CROSSENV_BUILD_WHEEL) || exit 1 ; \
 	$(MSG) crossenv-$(CROSSENV_WHEEL)/cross default packages: $(CROSSENV_CROSS_PIP), $(CROSSENV_CROSS_SETUPTOOLS), $(CROSSENV_CROSS_WHEEL) ; \
-	$(RUN) $$(which cross-python) $(CROSSENV_PATH)/build/get-pip.py $(CROSSENV_CROSS_PIP) --no-setuptools --no-wheel --disable-pip-version-check ; \
+	$(RUN) $$(which cross-python) $(CROSSENV_PATH)/build/get-pip.py $(CROSSENV_CROSS_PIP) --no-setuptools --no-wheel --disable-pip-version-check || exit 1 ; \
 	$(RUN) $$(which cross-pip) $(PIP_BASIC_OPT) --cache-dir $(PIP_CACHE_DIR) install $(CROSSENV_CROSS_SETUPTOOLS) $(CROSSENV_CROSS_WHEEL) ; \
 	} > >(tee --append $(CROSSENV_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
 	@$(MSG) $(MAKE) \
@@ -275,7 +288,7 @@ $(CROSSENV_PATH)/build/python-cc.mk:
 	@echo PYTHON_INC_DIR=include/python$(PYTHON_PKG_VERS_MAJOR_MINOR) >> $@
 	@echo PYO3_CROSS_LIB_DIR=$(abspath $(PYTHON_STAGING_INSTALL_PREFIX)/lib) >> $@
 	@echo PYO3_CROSS_INCLUDE_DIR=$(abspath $(PYTHON_STAGING_INSTALL_PREFIX)/include) >> $@
-	@echo CMAKE_TOOLCHAIN_FILE=$(abspath $(CMAKE_TOOLCHAIN_WRK)) >> $@
+	@echo CMAKE_TOOLCHAIN_FILE=$(abspath $(WORK_DIR)/tc_vars.cmake) >> $@
 	@echo OPENSSL_LIB_DIR=$(abspath $(PYTHON_STAGING_INSTALL_PREFIX)/lib) >> $@
 	@echo OPENSSL_INCLUDE_DIR=$(abspath $(PYTHON_STAGING_INSTALL_PREFIX)/include) >> $@
 	@echo PIP=$(abspath $(WORK_DIR)/../../../native/$(PYTHON_PKG_NAME)/work-native/install/usr/local/bin/pip) >> $@

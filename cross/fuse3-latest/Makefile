@@ -10,6 +10,8 @@ DEPENDS = cross/libudev
 
 # Needs gcc >= 4.9: <stdatomic.h> (3.17.0+) missing below.
 MIN_GCC_VERSION = 4.9
+# aligned_alloc() (glibc 2.16): an older glibc takes fuse3 3.16.
+MIN_GLIBC_VERSION = 2.16
 
 include ../../mk/spksrc.common.mk
 
@@ -23,6 +25,7 @@ COMMENT  = The reference implementation of the Linux FUSE (Filesystem in Userspa
 LICENSE  = GPLv2, LGPLv2.1 (libfuse.so, libulockmgr.so)
 
 CONFIGURE_ARGS  = -Dexamples=false
+CONFIGURE_ARGS += -Dtests=false
 CONFIGURE_ARGS += -Duseroot=false
 
 include ../../mk/spksrc.cross-meson.mk

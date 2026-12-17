@@ -156,6 +156,7 @@ service_postinst()
     mkdir -p "${SYNOPKG_PKGDEST}/tmp"
     # Allow read/write/execute over the share packages/rutorrent/target/tmp directory
     fix_shared_folders_rights "${SYNOPKG_PKGDEST}/tmp"
+    chmod +t "${SYNOPKG_PKGDEST}/tmp"
 
     # Setup a virtual environment with cloudscraper
     # Create a Python virtualenv
@@ -226,14 +227,30 @@ service_restore ()
     if ! grep -q "^system\.daemon\.set" "${RTORRENT_RC}"; then
         sed -i '1i # Run in daemon mode (no ncurses UI)\nsystem.daemon.set = true\n' "${RTORRENT_RC}"
     fi
-    # rtorrent 0.16 enforces a 512 floor on network.http.max_open and
-    # network.max_open_sockets; raise restored configs that predate it
-    for max_open_key in network.http.max_open.set network.max_open_sockets.set; do
+    # rtorrent 0.16 enforces a 512 floor on socket limits; raise restored
+    # configs that predate it
+    for max_open_key in network.max_open_sockets.set system.sockets.max_size.set; do
         current_max_open=$(sed -n -e "s|^${max_open_key} *= *\([0-9]*\).*|\1|p" "${RTORRENT_RC}" | head -n 1)
         if [ -n "${current_max_open}" ] && [ "${current_max_open}" -lt 512 ]; then
             sed -i -e "s|^${max_open_key} *=.*|${max_open_key} = 512|" "${RTORRENT_RC}"
         fi
     done
+    # rtorrent 0.16.29 replaced legacy log levels with group names
+    sed -i -E \
+        -e 's#^([[:space:]]*log\.add_output[[:space:]]*=[[:space:]]*)"(critical|error|warn)"#\1"errors"#' \
+        -e 's#^([[:space:]]*log\.add_output[[:space:]]*=[[:space:]]*)"(notice|info)"#\1"events"#' \
+        -e 's#^([[:space:]]*log\.add_output[[:space:]]*=[[:space:]]*)"debug"#\1"debug_trace"#' \
+        "${RTORRENT_RC}"
+    # rtorrent 0.16.29 renamed or deprecated configuration options
+    sed -i -E \
+        -e 's#^protocol\.encryption\.set[[:space:]]*=[[:space:]]*require,require$#protocol.encryption.set = handshake_require,stream_allow#' \
+        -e 's#^dht\.port\.set[[:space:]]*=[[:space:]]*#dht.override_port.set = #' \
+        -e 's#^network\.max_open_sockets\.set[[:space:]]*=[[:space:]]*#system.sockets.max_size.set = #' \
+        -e 's#^scgi_port[[:space:]]*=[[:space:]]*#network.scgi.open_port = #' \
+        -e 's#^port_range[[:space:]]*=[[:space:]]*#network.listen.port.range.set = #' \
+        -e '/^network\.http\.max_open\.set[[:space:]]*=/d' \
+        -e '/^network\.max_open_files\.set[[:space:]]*=/d' \
+        "${RTORRENT_RC}"
 
     echo "Restoring rutorrent web shared directory ${RUTORRENT_WEB_DIR}/share"
     cp -ap -t "${RUTORRENT_WEB_DIR}" -f "${SYNOPKG_TEMP_UPGRADE_FOLDER}/share"

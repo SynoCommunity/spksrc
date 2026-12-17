@@ -49,7 +49,7 @@ else
 endif
 
 # Must match $(SPK_REV) from spk/ffmpeg$(PKG_MINOR_VERS)/Makefile
-CONFIGURE_ARGS += --extra-version=$(shell sed -n 's/^SPK_REV = \(.*\)/\1/p' $(WORK_DIR)/../../../spk/ffmpeg$(PKG_MINOR_VERS)/Makefile)
+CONFIGURE_ARGS += --extra-version=$(call read_makefile_var,$(WORK_DIR)/../../../spk/ffmpeg$(PKG_MINOR_VERS)/Makefile,SPK_REV)
 
 # libavformat/fifo.c holds the tree's only 64-bit atomic. Without C11 <stdatomic.h>
 # (gcc < 4.9) ffmpeg maps it onto __sync_*_8, which 32-bit PowerPC has no instruction for
@@ -132,7 +132,7 @@ $(call depend,cross/x265,--enable-libx265)
 $(call depend,cross/zvbi,--enable-libzvbi)
 
 # ffmpeg4 does not support libvmaf >= 3.x
-$(call depend,cross/libvmaf_2.3|cross/libvmaf_1.5,--enable-libvmaf)
+$(call depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf)
 
 #
 # fdk-acc is now considered compatible with (L)GPL.
@@ -156,7 +156,10 @@ endif
 ifeq ($(findstring $(ARCH),$(ARMv7_ARCHS)),$(ARCH))
 CONFIGURE_ARGS += --arch=arm
 CONFIGURE_ARGS += --enable-neon
-CONFIGURE_ARGS += --enable-thumb
+# ARM, not Thumb-2: with this toolchain and these flags, a Thumb-2 build of
+# ffmpeg 8.1.3 segfaults in the native AAC encoder (psy_3gpp_analyze_channel())
+# on an Armada 370 (DS115j, DSM 7.1), and the same source built -marm runs.
+CONFIGURE_ARGS += --disable-thumb
 CONFIGURE_ARGS += --disable-armv5te
 CONFIGURE_ARGS += --disable-armv6
 CONFIGURE_ARGS += --disable-armv6t2
@@ -228,8 +231,8 @@ CONFIGURE_ARGS += --enable-libmfx
 #CONFIGURE_ARGS += --enable-libvpl
 
 # Enable OpenCL and Vulkan acceleration: where the videodriver meta ships ocl-icd, the
-# Vulkan loader and shaderc -- gcc 7.5, their C++17 floor (videodriver-depends.mk)
-ifeq ($(call version_ge, $(TC_GCC), 7.5),1)
+# Vulkan loader and shaderc -- gcc 8, SPIRV-Tools' <charconv> (videodriver-depends.mk)
+ifeq ($(call version_ge, $(TC_GCC), 8),1)
 #CONFIGURE_ARGS += --enable-libglslang <<-- Uses older API
 CONFIGURE_ARGS += --enable-opencl
 CONFIGURE_ARGS += --enable-vulkan

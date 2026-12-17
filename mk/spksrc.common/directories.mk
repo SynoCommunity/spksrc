@@ -22,6 +22,7 @@ BASE_DISTRIB_DIR  = $(CURDIR)/../../distrib
 PIP_DISTRIB_DIR = $(abspath $(DISTRIB_DIR)/pip)
 PIP_CACHE_DIR = $(WORK_DIR)/pip
 TOOLCHAIN_DIR = $(BASE_DISTRIB_DIR)/toolchain
+OVERLAY_DIR = $(BASE_DISTRIB_DIR)/overlay
 TOOLKIT_DIR = $(BASE_DISTRIB_DIR)/toolkit
 KERNEL_DIR = $(BASE_DISTRIB_DIR)/kernel
 PACKAGES_DIR = $(CURDIR)/../../packages
@@ -29,6 +30,10 @@ PACKAGES_DIR = $(CURDIR)/../../packages
 ifeq ($(strip $(DISTRIB_DIR)),)
 DISTRIB_DIR = $(BASE_DISTRIB_DIR)
 endif
+
+# The tree of the package being built (cross, spk, native, toolchain, kernel, overlay, ...):
+# the directory that contains it. Computed, never set.
+_SPKSRC_TREE := $(notdir $(patsubst %/,%,$(dir $(CURDIR))))
 
 ifndef WORK_DIR
 WORK_DIR = $(CURDIR)/work$(ARCH_SUFFIX)

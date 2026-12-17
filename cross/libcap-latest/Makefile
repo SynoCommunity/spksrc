@@ -2,13 +2,15 @@ PKG_NAME = libcap
 PKG_VERS = 2.78
 PKG_EXT = tar.xz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
-PKG_DIST_SITE = https://mirrors.edge.kernel.org/pub/linux/libs/security/linux-privs/libcap2/
+PKG_DIST_SITE = https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS =
 
 # Needs gcc >= 4.7: __atomic_test_and_set / __atomic_clear (libcap.h) rejected below.
 MIN_GCC_VERSION = 4.7
+# Needs O_TMPFILE (glibc 2.19) and O_PATH: an older glibc takes libcap 2.51 or 2.32.
+MIN_GLIBC_VERSION = 2.19
 
 # Needs binutils >= 2.25: the loader probe below reads empty's .interp with
 # "objcopy --dump-section", which objcopy only learned in 2.25. Measured on the extracted

@@ -1,1 +1,4 @@
-mercurial==7.2.1
+# Generated using the requirements script on December 4, 2026
+# Command: generate_requirements.sh "mercurial==7.2.6" 314
+
+mercurial==7.2.6

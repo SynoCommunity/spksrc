@@ -1,0 +1,187 @@
+# Avoid parking_lot_core 0.10.0 on 32-bit Synology kernels where the
+# upstream futex_time64 syscall number (422) is used by a Synology vendor
+# syscall. That syscall returns EPERM instead of ENOSYS, so parking_lot_core
+# never falls back to the legacy futex path and Vaultwarden panics with:
+#   futex wait failed with error 1
+#
+# This only applies to the 32-bit targets Vaultwarden publishes: evansport
+# (i686) and ARMv7. See SynoCommunity/spksrc#7897 and golang/go#77930.
+#
+# scheduled-thread-pool 0.2.7 uses parking_lot 0.12.5 / parking_lot_core 0.9.12,
+# which only use the legacy futex path and work on these kernels.
+
+--- Cargo.lock.orig
++++ Cargo.lock
+@@ -888,7 +888,7 @@
+  "cached_proc_macro",
+  "cached_proc_macro_types",
+  "hashbrown 0.17.1",
+- "parking_lot 0.12.5",
++ "parking_lot",
+  "thiserror 2.0.21",
+  "web-time",
+ ]
+@@ -1430,9 +1430,9 @@
+  "cfg-if",
+  "crossbeam-utils",
+  "hashbrown 0.14.5",
+- "lock_api 0.4.14",
++ "lock_api",
+  "once_cell",
+- "parking_lot_core 0.9.12",
++ "parking_lot_core",
+ ]
+ 
+ [[package]]
+@@ -2287,7 +2287,7 @@
+  "getrandom 0.3.4",
+  "hashbrown 0.16.1",
+  "nonzero_ext",
+- "parking_lot 0.12.5",
++ "parking_lot",
+  "portable-atomic",
+  "quanta",
+  "rand 0.9.5",
+@@ -2494,7 +2494,7 @@
+  "moka",
+  "ndk-context",
+  "once_cell",
+- "parking_lot 0.12.5",
++ "parking_lot",
+  "rand 0.10.3",
+  "resolv-conf",
+  "smallvec",
+@@ -3168,15 +3168,6 @@
+ ]
+ 
+ [[package]]
+-name = "lock_api"
+-version = "0.5.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
+-dependencies = [
+- "scopeguard",
+-]
+-
+-[[package]]
+ name = "log"
+ version = "0.4.35"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -3310,7 +3301,7 @@
+  "equivalent",
+  "event-listener 5.4.2",
+  "futures-util",
+- "parking_lot 0.12.5",
++ "parking_lot",
+  "portable-atomic",
+  "smallvec",
+  "tagptr",
+@@ -3808,18 +3799,8 @@
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
+ dependencies = [
+- "lock_api 0.4.14",
+- "parking_lot_core 0.9.12",
+-]
+-
+-[[package]]
+-name = "parking_lot"
+-version = "0.13.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226"
+-dependencies = [
+- "lock_api 0.5.0",
+- "parking_lot_core 0.10.0",
++ "lock_api",
++ "parking_lot_core",
+ ]
+ 
+ [[package]]
+@@ -3830,19 +3811,7 @@
+ dependencies = [
+  "cfg-if",
+  "libc",
+- "redox_syscall 0.5.18",
+- "smallvec",
+- "windows-link",
+-]
+-
+-[[package]]
+-name = "parking_lot_core"
+-version = "0.10.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826"
+-dependencies = [
+- "libc",
+- "redox_syscall 0.9.5",
++ "redox_syscall",
+  "smallvec",
+  "windows-link",
+ ]
+@@ -4383,7 +4352,7 @@
+ checksum = "51de85fb3fb6524929c8a2eb85e6b6d363de4e8c48f9e2c2eac4944abc181c93"
+ dependencies = [
+  "log",
+- "parking_lot 0.12.5",
++ "parking_lot",
+  "scheduled-thread-pool",
+ ]
+ 
+@@ -4482,15 +4451,6 @@
+ ]
+ 
+ [[package]]
+-name = "redox_syscall"
+-version = "0.9.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
+-dependencies = [
+- "bitflags 2.13.2",
+-]
+-
+-[[package]]
+ name = "ref-cast"
+ version = "1.0.27"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -4753,7 +4713,7 @@
+  "memchr",
+  "multer",
+  "num_cpus",
+- "parking_lot 0.12.5",
++ "parking_lot",
+  "pin-project-lite",
+  "ref-cast",
+  "ref-swap",
+@@ -5028,11 +4988,11 @@
+ 
+ [[package]]
+ name = "scheduled-thread-pool"
+-version = "0.2.8"
++version = "0.2.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f304b290c05b371b2aa1e8718242ff0394530f9334ecedcb9ae51330f37fc1ba"
++checksum = "3cbc66816425a074528352f5789333ecff06ca41b36b0b0efdfbb29edc391a19"
+ dependencies = [
+- "parking_lot 0.13.0",
++ "parking_lot",
+ ]
+ 
+ [[package]]
+@@ -5463,7 +5423,7 @@
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "9cf02766a1eb909bc7653557c66b384e44edc3ad979e6257c6173c65ea51bc7d"
+ dependencies = [
+- "lock_api 0.4.14",
++ "lock_api",
+ ]
+ 
+ [[package]]
+@@ -5778,7 +5738,7 @@
+  "bytes",
+  "libc",
+  "mio",
+- "parking_lot 0.12.5",
++ "parking_lot",
+  "pin-project-lite",
+  "signal-hook-registry",
+  "socket2",

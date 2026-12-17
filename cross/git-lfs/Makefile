@@ -1,12 +1,10 @@
 PKG_NAME = git-lfs
-PKG_VERS = 3.7.1
+PKG_VERS = 3.8.1
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/git-lfs/git-lfs/archive
 PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
-
-UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(ARMv7L_ARCHS)
 
 HOMEPAGE = https://git-lfs.com/
 COMMENT  = Git extension for versioning large files.

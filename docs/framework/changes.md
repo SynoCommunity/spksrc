@@ -97,7 +97,9 @@ If you only read one thing, read this. The details are in the dated log below.
   **`TC_EXTRA_LDFLAGS`** and are passed plainly, with `-latomic` auto-dropped
   where the gcc lacks it. They are *not* wrapped in `--as-needed`: `LDFLAGS`
   precedes the objects, so a front-placed library there resolves nothing yet and
-  the wrap discarded it outright.
+  the wrap discarded it outright. The `TC_EXTRA_*FLAGS` are written to
+  `tc_vars.flags.mk`, beside the flags they are folded into; `tc_vars.mk` holds the
+  toolchain's identity and paths (#7738).
   See [Extra flags a toolchain can declare](../framework/toolchain.md#extra-flags-a-toolchain-can-declare).
 
 - **Build a host tool once, host it, reuse it.** A native package hosts its build
@@ -123,6 +125,399 @@ If you only read one thing, read this. The details are in the dated log below.
   shows which are active for your arch.
 
 ---
+
+??? note "December 10th 2026 — Install guard for scheduled-task post-install hooks (#7902)"
+
+    - **What:** `SCHEDULED_TASK_POSTINSTALL` adds a post-install hook to the scheduled-task
+      framework. The install/upgrade wizard creates one temporary root boot-up install
+      guard and runs it immediately. The guard waits for the package files and expected
+      guard-spec hash, creates or updates the boot/shutdown event tasks as root through
+      `synowebapi`, runs the optional post-install script and the boot-up task once, then
+      deletes itself. A canceled or failed install makes the guard time out and remove
+      itself without creating permanent tasks, and notifies the administrators when it
+      gives up or a task cannot be created. The guard is shell-only and works on DSM 6
+      and 7. The tasks run as root only: a `SCHEDULED_TASK_USER` other than `root` stops
+      the build, and the wizard path that created regular-user tasks is gone.
+      Same-version reinstalls are not distinguished; use a version/revision change for
+      upgrades.
+    - **Why:** the wizard runs before package files are installed, so root post-install
+      work previously needed package-specific wait heuristics. The guard provides one
+      framework mechanism for that timing and for cleaning up canceled installs.
+    - **Example:** `spk/demoscheduledtask`.
+    - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
+    - **PR:** [#7902](https://github.com/SynoCommunity/spksrc/pull/7902)
+
+??? note "December 9th 2026 — Scheduled tasks at boot-up and shutdown, created by the wizards (#7899)"
+
+    - **What:** `SCHEDULED_TASK_BOOTUP` and `SCHEDULED_TASK_SHUTDOWN` (a script, then its
+      arguments) in an spk Makefile add a step to the DSM 6 and 7 install and upgrade wizards
+      that creates, or updates, Task Scheduler tasks run at boot-up and at shutdown, like an
+      init.d script (`src/myapp.sh --start`, `--stop`), and runs the boot-up one; the
+      uninstall wizard runs the shutdown one and deletes them. Their command is the
+      script's text after a `set -- <arguments>` line. They run as `SCHEDULED_TASK_USER`
+      (`root` by default, or a regular DSM user). Root tasks ask once for the
+      administrator's password: `SYNO.Core.EventScheduler.Root` and a token on DSM 7.2,
+      `SYNO.Core.EventScheduler` on DSM 6, 7.0 and 7.1, found out at run time. The texts
+      follow each wizard file's language (English, French). The scripts also
+      ship as `scripts/scheduled_task_<event>`, for a manual setup that checks their sha256.
+    - **Why:** DSM runs no package code with `SERVICE_USER` as root (always so on DSM 7), and packages that need it at boot (a
+      kernel module, a capability, a root daemon) asked users to create the task by hand.
+      Based on the wizard of the ZeroTier package (#7794); OpenSSH (#7872) is the other user.
+    - **Example:** `spk/demoscheduledtask`.
+    - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
+    - **PR:** [#7899](https://github.com/SynoCommunity/spksrc/pull/7899)
+
+??? note "December 5th 2026 — The overlay rustc outside cargo takes -Zunstable-options; cargo-c as a framework step (#7883)"
+
+    - **What:** an overlay rust toolchain from 1.95 on carries `bin/rustc-unstable`, which
+      runs its rustc with `-Zunstable-options`, created when the toolchain installs. Where
+      it exists, the tc_vars use it for the callers that take one executable and add no
+      rustflags: cargo-c's target probe (`TC_RUSTC_SHIM`) and meson's
+      `find_program('rustc')` (the cross file's `rustc` entry); meson's own rust compiler
+      gets the option as a list, `rust = ['.../rustc', '-Zunstable-options']`. cargo-c
+      becomes a framework step: `USE_CARGO_C = 1` adds the new `native/cargo-c` (0.10.10,
+      the crate published on crates.io, built with the stable toolchain) to
+      `BUILD_DEPENDS` and its `bin/` to `PATH`, and sets `RUSTC` to the shim where there
+      is one; in a rust package `cargo cinstall` is then the install step (libimagequant),
+      its manifest the crate with a `[package.metadata.capi]` table unless
+      `CARGO_C_MANIFEST` names one; a meson build that calls cargo-cbuild gets the tool
+      (librsvg-latest). A rust package's own `src/Cargo.lock` is copied into its source
+      by the install step. setuptools-rust is 1.13.0 in the python311, 312 and 314
+      crossenvs, which passes the option itself for a target in `RUST_TARGET_PATH`.
+    - **Why:** from rust 1.95 ([rust-lang/rust#151534](https://github.com/rust-lang/rust/pull/151534)),
+      rustc loads a JSON target spec, as the synology triples are, only with
+      `-Zunstable-options`. The rust built with the gcc overlay is 1.98 (#7391); the 1.82
+      overlays need no shim, and without the rust overlay `TC_RUSTC_SHIM` is empty.
+    - **PR:** [#7883](https://github.com/SynoCommunity/spksrc/pull/7883)
+
+??? note "December 5th 2026 — Overlay consumers log and answer make help as toolchains do (#7881)"
+
+    - **What:** a build in `overlay/` names its log as one in `toolchain/` does, and
+      `make help` answers there (it stopped on "No rule to make target 'help'").
+      `AVAILABLE_TOOLCHAINS` takes every `toolchain/` directory: the `_` filter that kept
+      the overlay consumers out has had nothing to filter since #7701 moved them to
+      `overlay/`. `PSTAT` is read as a boolean (`is_true`).
+    - **PR:** [#7881](https://github.com/SynoCommunity/spksrc/pull/7881)
+
+??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
+
+    - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships
+      it) also reach `LIBS` for autotools and `CMAKE_<LANG>_STANDARD_LIBRARIES` for CMake,
+      both placed after the objects, while staying in `LDFLAGS`; meson already did so.
+      Only the toolchains that declare them change: `-lrt` on 88f6281 (5.2, 6.1, 6.2.4) and
+      ppc853x-5.2, `-latomic` on qoriq (6.1, 6.2.4), whose gcc 4.9 ships it.
+    - **Why:** ahead of the objects, a package's own `-Wl,--as-needed` drops them:
+      coreutils' `timeout` failed to link on 88f6281 (`undefined reference to
+      timer_create`). After them, that `--as-needed` keeps them where called.
+    - **gdb** (7.12, 14.2, latest) builds out of tree through `BUILD_DIR` and the default
+      steps, under the framework's `ENV`: gdb-7.12's own `$(RUN) ; cd build` ran `env` alone,
+      so configure took the bare vendor gcc and, with the binutils overlay, as 2.30 refused
+      `-mcpu=marvell-f`. **libpq**'s make steps had the same `$(RUN) ;` and now get `ENV`.
+    - **PR:** [#7873](https://github.com/SynoCommunity/spksrc/pull/7873)
+
+??? note "December 2nd 2026 — Package fixes for the oldest toolchains (#7871)"
+
+    - **Patches per gcc:** `patches/<arch>-gcc<major>/` and `patches/<group>-gcc<major>/`
+      apply on every DSM version whose build uses that gcc (`TC_GCC`, the gcc overlay
+      included), for a compiler bug rather than a DSM one. numpy's `-O0` pragma around
+      `bitwise_count`, for gcc 8's vectoriser crash on aarch64, moves from `aarch64-7.1/`
+      to `armv8-gcc8/`: rtd1296, armada37xx and the other ARMv8 archs of DSM 7.1 get it too.
+    - **scipy** defines `__STDC_FORMAT_MACROS` below 2.18 (`PRId64` in C++); **rhash** takes
+      `posix_memalign` below 2.16; **linux-pam** builds no `pam_setquota` below a 3.0
+      kernel, whose headers redeclare `quotactl()` (the module is not packaged).
+    - **gst-plugins-bad**'s dvb plugin needs DVB API 5.10, in the headers of 3.10 kernels;
+      **ffmpeg 7 and 8** map `static_assert` below glibc 2.16 and build for armv5te on
+      ARMv5, their Makefiles otherwise the same.
+    - **PR:** [#7871](https://github.com/SynoCommunity/spksrc/pull/7871)
+
+??? note "December 2nd 2026 — The glibc and arch floors behind the gcc ones (#7870)"
+
+    - **What:** packages declare what their sources need from glibc or from the arch,
+      where a `MIN_GCC_VERSION` hid it on the oldest toolchains: attr-latest (2.14),
+      fuse3-latest (2.16, and no tests: they need `O_TMPFILE`), iperf3-latest (2.9),
+      libcap-latest (2.19), libicu-latest (2.16, and no PowerPC: native/libicu 74 swaps its
+      big-endian data and cannot read 78's format), libssh (2.10), libuv-1.34 (2.9),
+      mergerfs-latest (2.22), mosquitto (2.18), nnn-latest (2.23), ntopng (2.25),
+      python314 (2.9); libultrahdr builds no ARMv5, ARMv7L or PowerPC (its CMake builds ARM
+      as armv7-a hard float with NEON, and knows no PowerPC).
+    - **Why:** the gcc 8.5 overlay (#7391) lifts the gcc floors, and these are what comes
+      next. Under the vendor gcc nothing changes: every virtual falls back as it did.
+    - **PR:** [#7870](https://github.com/SynoCommunity/spksrc/pull/7870)
+
+??? note "December 2nd 2026 — The plist is a step of its own (#7869)"
+
+    - **What:** `spksrc.build/plist.mk` is the plist step, chained after install by
+      `spksrc.build.mk` like every other step: `PRE_PLIST_TARGET` / `PLIST_TARGET` /
+      `POST_PLIST_TARGET`, the search path, the snapshot of the install tree and `cat_PLIST`,
+      with its own `PLIST_COOKIE` (it was a second `INSTALL_COOKIE`). It hooks its snapshot
+      before `pre_install_target` and its stage between `post_install_target` and
+      `install_correct_lib_files`: the timing is unchanged. `install.mk` knows nothing of it;
+      `kernel.mk` and `cross-virtual.mk`, which chain their own steps, include it after
+      `install.mk`.
+    - **`PLIST_TARGET = nop`** skips the plist, as `nop` skips any step; overlay consumers,
+      whose plist nothing reads, set it. A native package's `cat_PLIST` contributes nothing,
+      so the stub of `native-cc.mk` and the explicit includes of `plist.mk` go.
+    - **Nothing to do in a package:** the `.plist` files, `cat_PLIST` output and PLISTs are
+      what they were.
+    - **PR:** [#7869](https://github.com/SynoCommunity/spksrc/pull/7869)
+
+??? note "November 29th 2026 — The crossenv stops on a failed get-pip.py (#7849)"
+
+    - **What:** the `get-pip.py` download of a crossenv retries like a source download
+      (`DOWNLOAD_TRIES`, refused connections, 429/5xx) and writes to an explicit path. A
+      failed download, either `get-pip.py` run, or the build-side setuptools/wheel install
+      now stops the crossenv (`spksrc.python-crossenv.mk`).
+    - **Why:** a dropped download went unnoticed: the crossenv kept the pip ensurepip had
+      installed instead of the pinned `pip==` of its crossenv file.
+    - **PR:** [#7849](https://github.com/SynoCommunity/spksrc/pull/7849)
+
+??? note "November 29th 2026 — _SPKSRC_TREE names the tree of a package (#7850)"
+
+    - **What:** `_SPKSRC_TREE` (`cross`, `spk`, `native`, `toolchain`, `kernel`, ...), the
+      directory that contains the package, is computed once in `spksrc.common/directories.mk`.
+      `help.mk`, `logs.mk`, `stage0.mk`, `dependency-tree.mk` and `cat_PLIST` all read it;
+      `help.mk`'s own `SPKSRC_TREE` is gone.
+    - **Why:** each file worked the tree out from `CURDIR` its own way; `stage0.mk` matched
+      any path component named `toolchain`, so a checkout under such a directory counted.
+    - **PR:** [#7850](https://github.com/SynoCommunity/spksrc/pull/7850)
+
+??? note "November 26th 2026 — The binutils overlay on by default, beside the vendor gcc too"
+
+    - **What:** `OVERLAY_BINUTILS` now defaults to `1`: every compile takes binutils 2.30,
+      beside the vendor gcc too (the gcc overlay, where asked for, turned it on already).
+      Kernel modules and drivers keep the vendor `as`/`ld`: they force both switches off,
+      and kbuild calls `$(CROSS_COMPILE)as`/`ld` of the vendor toolchain directly.
+    - **Vendor gcc drivers:** `-B` in `CFLAGS`/`LDFLAGS` alone mixes the two binutils: a link
+      that drops `LDFLAGS` (bzip2's `libbz2.so`, curl-cffi's static `libcurl-impersonate`)
+      fell back to the vendor ld, which cannot read the `R_X86_64_REX_GOTPCRELX` the 2.30
+      `as` emits ("unrecognized relocation (0x2a)"). The toolchain now writes
+      `overlay/<tc>_binutils-<v>/work/vendor-gcc/<prefix>{gcc,g++,c++,cpp,gfortran}`, which
+      exec the vendor driver with `-B<shim>`, and `$(call tc,gcc)` returns them while
+      binutils is on and the gcc overlay off -- as gcc 8.5 has the overlay `as`/`ld`
+      linked in its own `libexec`. `COMPILER_PATH` would not do: the host gcc reads it too.
+    - **88f6281:** its gcc 4.6.4 defaults to `-mcpu=marvell-f` and writes `.cpu marvell-f`
+      into every `.s`, which `as` 2.30 rejects (a specs file cannot reach that directive).
+      Its drivers ask for `-march=armv5te -mtune=marvell-f` unless the caller picks a cpu
+      or arch, as its binutils overlay's Makefile says (`OVERLAY_BINUTILS_GCC_VENDOR_CPU`):
+      the `.text` of 33 zlib, bzip2, lz4 and lame objects is byte-identical to the vendor
+      default.
+    - **Checked:** the assembler options of the 59 vendor gccs of DSM 5.2 to 7.0 against
+      `as` 2.30; zlib, bzip2, libebml, openssl3 and fd under the vendor gcc on the 20 CI
+      archs of DSM 5.2 to 7.1 (refusals only from package floors); bzip2, openssl3 and fd
+      run on a DS918+, a DS115j and a DS212j.
+    - **`make setup`** now writes `OVERLAY_BINUTILS ?= 1`; a `local.mk` from an earlier
+      setup keeps its `?= 0` until edited.
+
+??? note "November 23rd 2026 — crossenv reports glibc from platform.libc_ver() (#7817)"
+
+    - **What:** when a crossenv is created, its `platform-patch.py` stub of
+      `platform.libc_ver()` returns `("glibc", TC_GLIBC)` instead of crossenv's `("", "")`
+      (the `crossenv_libc_glibc` recipe of `spksrc.python-crossenv.mk`). The creation fails
+      if the stub is not found or the version is empty. `build-python` is not touched.
+    - **Why:** a build that picks its libc from `libc_ver()` took musl: curl_cffi linked
+      the musl libcurl-impersonate on x86_64 and aarch64, and found none on armv7 and i686.
+      DSM is glibc on every arch.
+    - **Existing work dirs:** a crossenv created before keeps the empty stub; `make clean`
+      the package (or its python's crossenv) to recreate it. CI always starts clean.
+    - **PR:** [#7817](https://github.com/SynoCommunity/spksrc/pull/7817)
+
+??? note "November 22nd 2026 — The Rust link takes the binutils overlay wherever one exists"
+
+    - **What:** `RUST_LINK_VIA_BINUTILS`, renamed **`RUSTC_LINK_VIA_BINUTILS_OVERLAY`**, now defaults to `1` on every arch that ships a
+      binutils overlay, not only the five with a rust overlay: the Rust link of x64, armv7,
+      evansport, aarch64, hi3535, ... on DSM 5.2 to 7.0 goes through the overlay's ld 2.30,
+      while C keeps the vendor gcc and ld. A new floor, **`MIN_RUSTC_BINUTILS_VERSION`**,
+      measures that ld (`TC_RUSTC_BINUTILS`): the overlay's where the Rust link uses it,
+      `TC_BINUTILS` otherwise.
+    - **Why:** a package whose Rust modules need a newer ld than the vendor's 2.24/2.25 could
+      only declare a `MIN_BINUTILS_VERSION`, which refused the arch for its C as well; the
+      overlay ld 2.30 was already there. The global binutils overlay stays off: it is only
+      safe under a matched gcc, while a link passes the vendor gcc's `-mcpu` flags to no
+      assembler. DSM 7.1 and later are unchanged: their overlay, where one exists, is the
+      vendor's own 2.30.
+    - **PR:** [#7818](https://github.com/SynoCommunity/spksrc/pull/7818)
+
+??? note "November 17th 2026 — A python spk installs its own compiled wheels, not PyPI's (#7791)"
+
+    - **What:** `install_python_wheels` passes, by path, the wheels listed in the package's
+      `requirements-abi3.txt` and `requirements-crossenv.txt`, in the same pip call as
+      `requirements.txt`. pip installs those files, and still resolves their dependencies
+      and the pure-python wheels from the index. `tc_vars.rust.mk` also records the release
+      `TC_RUSTUP_TOOLCHAIN` resolved to as **`TC_RUSTC_RELEASE`** (informational).
+    - **Why:** pip ranks a `manylinux` wheel above a `linux_<arch>` one of the same version,
+      so with the index on, a wheel the package cross-compiled lost to PyPI's whenever PyPI
+      had one for the arch. SABnzbd's orjson came from PyPI, built by Rust 1.97, whose
+      `compiler-builtins` uses `d16` in `__aeabi_ul2d`: `orjson.loads()` died with SIGILL on
+      Armada 370/XP (VFPv3-D16, #7785). Ours, built by Rust 1.100, does not.
+    - **PR:** [#7791](https://github.com/SynoCommunity/spksrc/pull/7791)
+
+??? note "November 14th 2026 — A python spk that ships every wheel installs them without an index (#7770)"
+
+    - **What:** `WHEELS_PURE_PYTHON_PACKAGING_ENABLE` becomes **`WHEELS_OFFLINE`**. Set to
+      `1`, the spk bundles its pure-python wheels as before, and its generated
+      `service-setup` carries `WHEELS_OFFLINE=1`, on which `install_python_wheels` adds
+      `--no-index`: the postinst no longer queries PyPI.
+    - **The wheelhouse must hold the whole dependency set**, including what the python
+      package already provides: `install_python_wheels` passes `--force-reinstall`, so pip
+      looks for those in the wheelhouse too. borgbackup gains `certifi`, `packaging` and
+      `six` for it.
+    - **pip comes from the wheelhouse.** `ensurepip` installs the pip bundled with CPython,
+      offline; a `pip==` pin in `requirements-pure.txt` then replaces it from the wheelhouse
+      (26.3 in python311 and python312).
+    - **The wheelhouse is readable**: wheels are copied with `install -m 0644`. Those built
+      by `flit_core` (`packaging`, `wheel`) came out `0600`.
+    - **Why:** python311 and python312 lacked `packaging`, which `wheel` requires, and
+      installed only because pip fell back on PyPI. Offline, a missing wheel shows at the
+      first install instead of being fetched silently.
+    - **PR:** [#7770](https://github.com/SynoCommunity/spksrc/pull/7770)
+
+??? note "November 11th 2026 — The overlay producers: gcc 8.5, binutils 2.30 and rust, profile-guided (#7707)"
+
+    - **What:** the producers of the overlay archives that master downloads since
+      #7701. `native/gcc-8.5` (with `gmp`, `mpfr`, `mpc` and `isl`) joins
+      `native/binutils-2.30` and `native/rustc-1.82`, which now produce the archives
+      the `overlay/` directories name, a generic arch's archive under the real arch it
+      shares a toolchain with, in the `toolchains/dsm<dsm>` and `rust/qoriq` releases.
+    - **A producer is a version and a component name.** The producers include
+      `mk/spksrc.native-toolchain.mk`, which carries `arch-<arch>-<dsm>`, `all-<dsm>`,
+      the host optimisation flags and the two profile-guided passes
+      (**`TOOLCHAIN_PGO`**, on for gcc and binutils): cc1 8.5% faster at `-O2` and
+      12.5% at `-O3`, `as` 10%. A generic arch is built as the real arch whose archive
+      it fetches (`arch-x64-7.1` builds `apollolake-7.1`), and an archive that exists
+      is not rebuilt, so `all-<dsm>` builds each one once, **`TOOLCHAIN_JOBS`** at a
+      time, and resumes where it stopped. An archive is written under a temporary
+      name, then renamed.
+    - **Switches are booleans.** `is_true`, `is_false`, `bool` and `assert_bool` join
+      the macros. See [Boolean values](../reference/macros.md#boolean-values).
+    - **Rust 1.98, built with gcc 8.5**: `native/rustc-1.98`, with the gcc decision of
+      `overlay.mk` (`OVERLAY_GCC`, `OVERLAY_GCC_VERSION`, `_OVERLAY_GCC_ON`), off for the
+      tree: the producer turns it on for itself.
+      Packages keep the vendor gcc, and the same rust.
+    - **What `tc_vars.overlay.mk` says about the overlays**, a file of their own beside
+      `tc_vars.mk`, which keeps the toolchain alone: one block per overlay the arch ships,
+      binutils, gcc and rust -- `TC_OVERLAY_<c>_ON` (`TRUE`/`FALSE`, whether the build uses
+      it), then `TC_OVERLAY_<c>` (its version), `_DIR` and `_PATH`, filled used or not -- and
+      `TC_RUST_LINK_VIA_BINUTILS` / `TC_OVERLAY_RUSTC_LINKER` for the Rust link through the
+      binutils shim; `$(call tc,…)` takes a `_PATH` only when ON. The tree's own names move to
+      `_OVERLAY_<c>_DIR` and `_OVERLAY_<c>_ON`, so the file no longer shadows them at parse --
+      a work dir generated with an overlay off used to keep it off whatever the switch -- and
+      a run whose switches resolve otherwise than the file records stops, asking for `make
+      clean`. `make overlay-<arch>-<tcvers>` shows what each overlay resolves to and whether
+      the work dir agrees; `make help-<arch>-<tcvers>` (= `make help ARCH=… TCVERSION=…`) adds
+      it and `check` to the package help, and every arch build prints both after its
+      `[BEGIN]`. `TC_KERNEL` sits with the versions.
+    - **The C locale for the producers** (`export LC_ALL := C`,
+      `spksrc.native-toolchain.mk`): the vendor gcc of DSM 5.2 aborts under any other
+      locale. Packages keep the caller's locale; the gcc overlay takes the vendor gcc out
+      of their builds.
+    - `PKG_NAME` picks a producer's component in `mk/spksrc.native-toolchain/`
+      (`gcc.mk`, `binutils.mk`, `rustc.mk`).
+    - **A producer's revision follows its consumer:** one past the overlay's `PKG_REV`
+      (`toolchain_published_rev`), `v1` for a new toolchain; `PKG_REV=vN` sets another. The
+      binutils gcc and rust build against stays at the published one.
+    - **gcc and binutils build with a build triple of their own**
+      (`TOOLCHAIN_BUILD_TRIPLE`, `--build=--host=<machine>-build_pc-linux-gnu`, as
+      crosstool-NG does). An x86_64 target shares the build host's triple, so both
+      configured as native tools: gcc linked its target libraries with the host's binutils
+      -- libgfortran got a `RUNPATH` that kept a package's libquadmath out of the loader's
+      reach on DSM, libstdc++ and libgcc_s a `-z separate-code` layout, the tools were
+      installed twice under a doubled prefix -- and binutils' `ld` honoured the host's
+      `LD_LIBRARY_PATH` and `LD_RUN_PATH`.
+    - **The archives they made** (#7749, #7750): binutils v5 and gcc v6 for the 30 x86_64
+      targets; the same for DSM 7.1, with `armv7-7.1` (built as `armada38x-7.1`),
+      `aarch64-7.1` (as `rtd1296-7.1`) and `evansport-7.1` given the overlays and
+      `comcerto2k-7.1` rebuilt, aligned on `x64-7.1`; rust 1.98 v2. On `x64-7.1`, whose
+      vendor gcc is 8.5 as well, gcc v6 and binutils v5 use about 12% less CPU time than
+      the vendor toolchain; training gcc on real code as well gained nothing. The archives
+      they replace leave the releases once this is merged.
+    - **One file per theme.** `macros.mk` includes `mk/spksrc.common/macros/`
+      (`string`, `version`, `bool`, `list`, `depend`, `tools`, `archs`, `runlog`), each
+      macro documented the same way; `upper` and `lower` change case without a fork,
+      for the switches, the Rust triple suffixes, the arch-group patch directories and
+      the translated descriptions of INFO; `TRUE` and `FALSE` hold every spelling of a
+      switch; `read_makefile_var` reads one variable a Makefile
+      declares, and `dedup-files` is now `dedup_files`. The overlay decisions are split
+      the same way, `overlay.mk` reading `mk/spksrc.common/overlay/` (`binutils`,
+      `gcc`, `rustc`, `warnings`) in that order, and the toolchain side moves to
+      `mk/spksrc.toolchain/overlay/`. `overlay_dist_arch` joins the macros, replacing
+      `dist-arch.mk`.
+    - **What the overlay components share is written once:** `OVERLAY_COMPONENT_TEMPLATE`
+      creates the names every component has, `spksrc.overlay.mk` the archive and install
+      defaults, and `overlay_warn` picks a component's banner from its states.
+      `OVERLAY_BINUTILS_UNMATCHED` names the binutils overlay active beside the vendor
+      gcc, which no longer warns when the gcc overlay is active too.
+    - **`OVERLAY_<C>_VERSION`**, formerly `OVERLAY_<C>_VERS`: binutils and gcc default to
+      the newest the arch ships, like rust, rather than a pinned 2.30 and 8.5 -- the same
+      versions on every arch shipping them today, and empty where an arch ships none.
+      `OVERLAY_BINUTILS_ASKED` loses its leading `_`: it is carried to every sub-make.
+    - **`TC_BINUTILS` follows the gcc overlay:** with `OVERLAY_GCC=1`, whose binutils overlay
+      drives every compile, a `MIN_BINUTILS_VERSION` floor measures that `ld` rather than
+      the vendor one. Picking the default rust version no longer forks a shell on every
+      parse, only where the arch ships two versions.
+    - The producers share `TOOLCHAIN_BINUTILS_*`, the binutils gcc and rust are built
+      against, made by binutils' own `arch-<arch>-<dsm>`: profile-guided, and archived
+      under the revision its consumer publishes.
+    - **Rust is built as the official dist is**, no longer with x.py's `compiler` profile,
+      whose debug assertions made every rust package build slower and shipped a std with
+      its debug checks on: the `dist` profile, jemalloc, ThinLTO, one codegen unit, then
+      profile-guided -- rustc by x.py, LLVM, as a shared library, by gcc with
+      `HOST_OPTFLAGS` -- trained on the rustc-perf crates of the official dist. Release
+      builds of fd and bat for qoriq: 27% and 38% faster with rust 1.98, fd 23% with 1.82.
+    - The custom target takes `-Zunstable-options`, which rust 1.97+ requires for a JSON
+      target-spec.
+    - Nothing a package builds changes otherwise: builds keep using the archives as
+      published.
+    - See [Building and publishing an
+      overlay](toolchain.md#building-and-publishing-an-overlay).
+    - Pull request: [#7707](https://github.com/SynoCommunity/spksrc/pull/7707)
+
+??? note "November 8th 2026 — The toolchain's extra flags in tc_vars.flags.mk (#7738)"
+
+    - **What:** `TC_EXTRA_BUILD_FLAGS` and the `TC_EXTRA_<LANG>FLAGS` / `TC_EXTRA_LDFLAGS` /
+      `TC_EXTRA_RUSTFLAGS` move from `tc_vars.mk` to `tc_vars.flags.mk`, with the flags they
+      are already folded into: `tc_vars.mk` holds the toolchain's identity and paths. Their
+      readers, the CMake toolchain file and the Meson cross file, are generated with
+      `TC_VARS_ENV="flags rust"` and load that file; autotools builds load it anyway.
+    - **For a package:** a `TC_EXTRA_*` read in its own Makefile is defined only where the
+      flags are loaded -- not in a CMake or Meson build's own environment. None does in the
+      tree.
+
+??? note "November 6th 2026 — CMake finds what the toolchain's sysroot provides (#7729)"
+
+    - **What:** the generated CMake toolchain file appends the toolchain's sysroot to
+      `CMAKE_FIND_ROOT_PATH`, after the staging and the meta roots. With
+      `CMAKE_FIND_ROOT_PATH_MODE_LIBRARY/INCLUDE = ONLY` and the staging as the only root,
+      a `find_library`/`find_path` aimed at glibc itself -- `m`, `c`, `sys/epoll.h` --
+      returned `NOTFOUND` while the build went on: jasper linked `pow`/`sqrt` without
+      `libm` in `DT_NEEDED`, mosquitto fell back from epoll to a busy-looping poll, LLVM
+      dropped libxml2. Found by mreid-tt's audit of the CMake packages. What is built in
+      the staging still wins. Some sysroots carry more than glibc -- `libbfd` on most,
+      bz2, expat and uuid on ppc853x-5.2 -- now found where a package probes them
+      undeclared: declare what a package uses.
+    - **TC_SYSROOT:** still declared in the toolchain Makefile -- stage0 writes `tc_vars.mk`
+      before the toolchain is extracted -- and now checked against what its gcc reports
+      (`-print-sysroot`) when a package's `tcvars` runs: a toolchain whose declaration
+      differs stops there. ppc853x-5.2 declared `$(TC_TARGET)`, the tooldir above its
+      sysroot, so its `SYSROOT`, crossenv's `--sysroot` and binutils' `--with-sysroot`
+      pointed there; it now declares `$(TC_TARGET)/libc`, and names its
+      `TC_INCLUDE`/`TC_LIBRARY` tooldir directly, so its `-I`/`-L` are unchanged.
+
+??? note "November 1st 2026 — Toolchain overlays in overlay/, installed with their toolchain (#7701)"
+
+    - **What:** overlay consumers move from `toolchain/syno-<arch>-<dsm>_<component>-…` to
+      `overlay/`, four lines each (`PKG_VERS`, `PKG_REV`, `include
+      ../../mk/spksrc.overlay.mk`), the directory name giving arch, DSM and component. A
+      generic arch downloads the archive of the real arch whose toolchain it shares. The
+      archives are kept in `distrib/overlay/<dsm>/`, as the toolchains in
+      `distrib/toolchain/<dsm>/`.
+    - **145 consumers:** gcc 8.5 and binutils 2.30 for 65 toolchains of DSM 5.2 to 7.1, the
+      rust of the five legacy archs, and the rust built with gcc 8.5.
+    - **Installed and cleaned with the toolchain, used or not.** A base toolchain installs
+      every overlay its arch ships, and `make clean` on it cleans them. Builds are
+      unchanged: C keeps the vendor gcc and `as`/`ld`, rust the build made with the vendor
+      gcc, its link through the binutils overlay. `make dist-clean` gains `overlay-clean`.
+    - See [Toolchain Overlays](toolchain.md#toolchain-overlays).
+    - Pull request: [#7701](https://github.com/SynoCommunity/spksrc/pull/7701)
 
 ??? note "October 29th 2026 — Kernel options for the modules, and their symbols across directories (#7678)"
 
@@ -377,8 +772,8 @@ If you only read one thing, read this. The details are in the dated log below.
       of the build with its switch, instead of refusing the whole package. The gates go:
       libjxl (highway's glibc floor comes with its tree), vvenc (its `UNSUPPORTED_ARCHS`),
       libplacebo, liblc3, openh264, libaom, svt-av1, svt-hevc, x265... Where a condition
-      lived only in ffmpeg, it moved into the library: `MIN_GCC_VERSION` 7.5 in libvmaf_2.3,
-      4.8 in libvmaf_1.5 and librabbitmq. Still plain `DEPENDS`: what has no switch (cairo,
+      lived only in ffmpeg, it moved into the library: `MIN_GCC_VERSION` 7.5 in libvmaf-2.3,
+      4.8 in libvmaf-1.5 and librabbitmq. Still plain `DEPENDS`: what has no switch (cairo,
       flac, pngquant -- whose place first in the list matters). Still `ifeq`: tvheadend's
       ffmpeg choice (paired with `spk/tvheadend`) and the videodriver blocks.
 
@@ -1264,7 +1659,7 @@ If you only read one thing, read this. The details are in the dated log below.
     - **Also in this PR:** `dependency-list` now keys its output on the package
       **folder** instead of `$(NAME)`. Three packages set `SPK_NAME` to something
       else — `spk/ffmpeg4` (`ffmpeg`), `spk/mkvtoolnix-22` (`mkvtoolnix`),
-      `spk/mono_58` (`mono`) — while every consumer of the list already looked the
+      `spk/mono-58` (`mono`) — while every consumer of the list already looked the
       key up as a directory (`.github/actions/prepare.sh`, `spk-meta/base.mk`). The
       three silently fell out of the CI build matrix, and the latter two collided
       with the `mkvtoolnix` / `mono` folders that still exist beside them. This is
@@ -1593,25 +1988,30 @@ If you only read one thing, read this. The details are in the dated log below.
     the root. This was not one big-bang move but a sequence of PRs, each carving
     out one concern at a time.
 
-    Final layout:
+    The layout today, with the directories added since (see
+    [Makefile System](makefile-system.md#include-hierarchy) for every file):
 
     ```text
     mk/
-    ├── spksrc.cross-cc.mk        ┐  entry points a Makefile includes
-    ├── spksrc.cross-cmake.mk     │  stay at the root (unchanged include paths)
-    ├── spksrc.spk.mk             ┘
-    ├── spksrc.common/     archs, directories, macros, logs, stage0
-    ├── spksrc.build/      per-step recipes: configure, compile, install, patch, …
-    ├── spksrc.cross/      cross-build env per build system: cmake, meson, rust, go
-    ├── spksrc.native/     native-build env per build system
-    ├── spksrc.rules/      depend, dependency-tree, pre-check, digests, tests
-    ├── spksrc.spk/        spk assembly: copy, icon, strip, publish
-    ├── spksrc.spk-meta/   meta initiators: ffmpeg, python, videodriver
-    ├── spksrc.service/    DSM service scripts and installers
-    ├── spksrc.wheel/      python wheel build/install
-    ├── spksrc.toolchain/  toolchain fetch + tc_vars generation
-    ├── spksrc.toolkit/    build-host toolkit (mirrors toolchain)
-    └── spksrc.kernel/     kernel-module build support
+    ├── spksrc.cross-cc.mk          ┐  entry points a Makefile includes
+    ├── spksrc.cross-cmake.mk       │  stay at the root (unchanged include paths)
+    ├── spksrc.spk.mk               ┘
+    ├── spksrc.common/           archs, directories, help, logs, stage0, dotnet,
+    │                            tc-capability; macros/ and overlay/ (decisions) by theme
+    ├── spksrc.build/            per-step recipes: configure, compile, install, patch, …
+    ├── spksrc.cross/            cross-build env per build system: cmake, meson, rust, go, dotnet
+    ├── spksrc.native/           native-build env per build system
+    ├── spksrc.native-toolchain/ overlay producers: binutils, gcc, rustc (#7707)
+    ├── spksrc.overlay/          overlay consumers: binutils, gcc, rust (#7701)
+    ├── spksrc.rules/            depend, dependency, dependency-tree, pre-check, digests,
+    │                            status, supported, check, overlay, tests
+    ├── spksrc.spk/              spk assembly: copy, icon, strip, publish
+    ├── spksrc.spk-meta/         meta initiators: ffmpeg, python, videodriver
+    ├── spksrc.service/          DSM service scripts and installers
+    ├── spksrc.wheel/            python wheel build/install
+    ├── spksrc.toolchain/        toolchain fetch, tc_vars generation, overlay/ use
+    ├── spksrc.toolkit/          build-host toolkit (mirrors toolchain)
+    └── spksrc.kernel/           kernel-module build support, for kernel/ and driver/
     ```
 
     ??? note "`spksrc.common/` — split `common.mk` (#6906)"

@@ -1,19 +1,22 @@
 SPK_NAME = salt-minion
-SPK_VERS = 3008.0
-SPK_REV = 8
+SPK_VERS = 3008.5
+SPK_REV = 9
 SPK_ICON = src/salt-minion.png
 
 PYTHON_PACKAGE = python314
 WHEELS = src/requirements-crossenv.txt src/requirements-pure.txt
 
-UNSUPPORTED_ARCHS = $(PPC_ARCHS) $(ARMv5_ARCHS) $(ARMv7L_ARCHS)
+# The protobuf wheel includes stdatomic.h (upb/port/atomic.h), which gcc ships from 4.9 on.
+MIN_GCC_VERSION = 4.9
+# cryptography's asn1 crate requires rustc 1.83.
+MIN_RUSTC_VERSION = 1.83
 # SRM 1.2 toolchains fail to build wheel pyzmq
 REQUIRED_MIN_SRM = 1.3
 
 MAINTAINER   = SynoCommunity
 DESCRIPTION  = Salt, a new approach to infrastructure management, is easy enough to get running in minutes, scalable enough to manage tens of thousands of servers, and fast enough to communicate with those servers in seconds.
 DISPLAY_NAME = Salt Minion
-CHANGELOG    = "1. Update Salt Minion to v3008.0. <br/>2. Migrate to Python 3.14."
+CHANGELOG    = "1. Update Salt Minion to v3008.5."
 
 HOMEPAGE     = https://repo.saltproject.io/
 LICENSE      = Apache
@@ -24,6 +27,7 @@ POST_STRIP_TARGET = salt-minion_extra_install
 # Service configuration
 SERVICE_USER  = auto
 SERVICE_SETUP = src/service-setup.sh
+WIZARDS_DIR   = src/wizard/
 STARTABLE     = yes
 
 SPK_USR_LOCAL_LINKS  = bin:env/bin/salt-call
@@ -57,7 +61,7 @@ ifeq ($(call version_lt, $(TC_GCC), 5.0),1)
 WHEELS_CFLAGS += [msgpack] -std=c11
 WHEELS += msgpack==1.0.5
 else
-WHEELS += msgpack==1.1.2
+WHEELS += msgpack==1.2.1
 endif
 
 # [psutil]
@@ -87,9 +91,6 @@ endif
 # [yarl]
 ifeq ($(call version_lt, $(TC_GCC), 5.0),1)
 WHEELS_CFLAGS += [yarl] -std=c11 -DCYTHON_ATOMICS=0
-WHEELS += yarl==1.22.0
-else
-WHEELS += yarl==1.23.0
 endif
 
 # [propcache]

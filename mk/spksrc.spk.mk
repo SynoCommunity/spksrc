@@ -94,6 +94,11 @@ OS_MIN_VER = $(TC_OS_MIN_VER)
 endif
 endif
 
+# make keeps the blanks between a value and a comment after it, SPK_REV = 9 # unreleased
+# reading "9 ": out of the package's file name and its INFO version.
+SPK_VERS := $(strip $(SPK_VERS))
+SPK_REV := $(strip $(SPK_REV))
+
 SPK_FILE_NAME = $(PACKAGES_DIR)/$(SPK_NAME)_$(SPK_NAME_ARCH)-$(SPK_TCVERS)_$(SPK_VERS)-$(SPK_REV).spk
 
 #####
@@ -158,6 +163,9 @@ endif
 # Generic service scripts
 include ../../mk/spksrc.service.mk
 
+# Task Scheduler tasks created by the DSM 6 and 7 wizards (SCHEDULED_TASK_BOOTUP, _SHUTDOWN)
+include ../../mk/spksrc.spk/scheduled-task.mk
+
 icon: strip
 ifneq ($(strip $(SPK_ICON)),)
 include ../../mk/spksrc.spk/icon.mk
@@ -167,12 +175,23 @@ ifeq ($(strip $(MAINTAINER)),)
 $(error Add MAINTAINER for '$(SPK_NAME)' in spk Makefile or set default MAINTAINER in local.mk.)
 endif
 
+MAINTAINER_NAME = $(strip $(MAINTAINER))
+
+# A GitHub login: one word of a-z, 0-9 and hyphens, no leading, trailing or doubled
+# hyphen (the 39-character cap is not checked). Pure make, no fork.
+_maintainer_login_chars := a b c d e f g h i j k l m n o p q r s t u v w x y z 0 1 2 3 4 5 6 7 8 9 -
+_maintainer_drop_chars = $(if $(2),$(call _maintainer_drop_chars,$(subst $(firstword $(2)),,$(1)),$(wordlist 2,$(words $(2)),$(2))),$(1))
+is_github_login = $(if $(and $(strip $(1)),$(if $(word 2,$(1)),,1),$(if $(call _maintainer_drop_chars,$(call lower,$(1)),$(_maintainer_login_chars)),,1),$(if $(findstring --,$(1)),,1),$(if $(filter -% %-,$(1)),,1)),1)
+
 ifeq ($(strip $(DISABLE_GITHUB_MAINTAINER)),)
-get_github_maintainer_url = $(shell wget --quiet --spider https://github.com/$(1) && echo "https://github.com/$(1)" || echo "")
-get_github_maintainer_name = $(shell curl -s -H application/vnd.github.v3+json https://api.github.com/users/$(1) | jq -r '.name' | sed -e 's|null||g' | sed -e 's|^$$|$(1)|g' )
+# GITHUB_TOKEN, where CI passes it, lifts the 60 requests/hour of an anonymous client. A
+# failed lookup is reported, instead of silently publishing the login as the name.
+_maintainer_github_user = curl -fsS -H 'Accept: application/vnd.github+json' $(if $(GITHUB_TOKEN),-H 'Authorization: Bearer $(GITHUB_TOKEN)') https://api.github.com/users/$(1) 2>/dev/null
+get_github_maintainer_url = $(if $(call is_github_login,$(1)),https://github.com/$(1))
+get_github_maintainer_name = $(if $(call is_github_login,$(1)),$(or $(shell $(call _maintainer_github_user,$(1)) | jq -r '.name // .login'),$(warning GitHub lookup of MAINTAINER $(1) failed: the login is used)$(1)),$(1))
 else
 get_github_maintainer_url = "https://github.com/SynoCommunity"
-get_github_maintainer_name = $(MAINTAINER)
+get_github_maintainer_name = $(MAINTAINER_NAME)
 endif
 
 $(WORK_DIR)/INFO: SHELL:=/bin/sh
@@ -195,14 +214,14 @@ $(WORK_DIR)/INFO:
 	@/bin/echo -n "${DESCRIPTION}" | sed -e 's/\\//g' -e 's/"/\\"/g' >> $@
 	@echo "\"" >> $@
 	@echo $(foreach LANGUAGE, $(LANGUAGES), \
-	  $(shell [ ! -z "$(DESCRIPTION_$(shell echo $(LANGUAGE) | tr [:lower:] [:upper:]))" ] && \
+	  $(shell [ ! -z "$(DESCRIPTION_$(call upper,$(LANGUAGE)))" ] && \
 	    /bin/echo -n "description_$(LANGUAGE)=\\\"" && \
-	    /bin/echo -n "$(DESCRIPTION_$(shell echo $(LANGUAGE) | tr [:lower:] [:upper:]))"  | sed -e 's/"/\\\\\\"/g' && \
+	    /bin/echo -n "$(DESCRIPTION_$(call upper,$(LANGUAGE)))"  | sed -e 's/"/\\\\\\"/g' && \
 	    /bin/echo -n "\\\"\\\n")) | sed -e 's/ description_/description_/g' >> $@
 	@echo arch=\"$(SPK_ARCH)\" >> $@
-	@echo maintainer=\"$(call get_github_maintainer_name,$(MAINTAINER))\" >> $@
+	@echo maintainer=\"$(call get_github_maintainer_name,$(MAINTAINER_NAME))\" >> $@
 ifeq ($(strip $(MAINTAINER_URL)),)
-	@echo maintainer_url=\"$(call get_github_maintainer_url,$(MAINTAINER))\" >> $@
+	@echo maintainer_url=\"$(call get_github_maintainer_url,$(MAINTAINER_NAME))\" >> $@
 else
 	@echo maintainer_url=\"$(MAINTAINER_URL)\" >> $@
 endif
@@ -497,6 +516,10 @@ ifneq ($(strip $(WIZARDS_DIR)),)
 	   find $(DSM_WIZARDS_DIR) -maxdepth 1 -type f -not -name "*.sh" -print -exec chmod 0644 {} \; ;\
 	   find $(DSM_WIZARDS_DIR) -maxdepth 1 -type f -name "*.sh" -print -exec chmod 0755 {} \; ;\
 	fi
+endif
+ifdef scheduled_task_wizards
+	$(if $(filter WIZARD_UIFILES,$(SPK_CONTENT)),,$(eval SPK_CONTENT += WIZARD_UIFILES))
+	$(scheduled_task_wizards)
 endif
 
 .PHONY: conf

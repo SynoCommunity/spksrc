@@ -1,0 +1,21 @@
+# Old DSM 7.1 i686 kernel headers lack these prctl constants; values are stable UAPI.
+--- src/collectors/utils/nd-process-tree.c.orig
++++ src/collectors/utils/nd-process-tree.c
+@@ -25,0 +26,10 @@
++#ifndef PR_SET_CHILD_SUBREAPER
++#define PR_SET_CHILD_SUBREAPER 36
++#endif
++#ifndef PR_SET_NO_NEW_PRIVS
++#define PR_SET_NO_NEW_PRIVS 38
++#endif
++#ifndef PR_GET_NO_NEW_PRIVS
++#define PR_GET_NO_NEW_PRIVS 39
++#endif
++
+--- src/collectors/utils/ndsudo-supervisor.c.orig
++++ src/collectors/utils/ndsudo-supervisor.c
+@@ -14,0 +15,4 @@
++#ifndef PR_SET_CHILD_SUBREAPER
++#define PR_SET_CHILD_SUBREAPER 36
++#endif
++

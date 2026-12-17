@@ -6,7 +6,7 @@
 # spksrc.build/*.mk files in canonical order, from download through install.
 #
 # Pipeline order:
-#   download -> checksum -> extract -> patch -> configure -> compile -> install
+#   download -> checksum -> extract -> patch -> configure -> compile -> install -> plist
 #
 # Prerequisites provided by the including entry point:
 #   - depend  (spksrc.rules/dependency.mk)   referenced by the extract step
@@ -15,11 +15,8 @@
 #     spksrc.native/env-default.mk) included before this file
 #
 # Notes:
-#   - plist is intentionally NOT part of this shared pipeline: native build-host
-#     tools are not packaged, so spksrc.native-cc.mk has no plist step (it uses a
-#     cat_PLIST stub). The packaged entry points that need it (spksrc.cross-cc.mk,
-#     spksrc.kernel.mk, spksrc.cross-virtual.mk) include spksrc.build/plist.mk
-#     themselves, so plist stays under spksrc.build/ as a build-pipeline step.
+#   - the plist stage takes its snapshot before the install and runs right after it;
+#     native build-host tools are not packaged, so their cat_PLIST contributes nothing.
 ###############################################################################
 
 # Out-of-tree build directory support. cmake and meson always build in a
@@ -55,3 +52,6 @@ include ../../mk/spksrc.build/compile.mk
 
 install: compile
 include ../../mk/spksrc.build/install.mk
+
+plist: install
+include ../../mk/spksrc.build/plist.mk

@@ -119,8 +119,6 @@ include ../../mk/spksrc.build.mk
 
 # plist: appended after the shared pipeline (native is not packaged, so it is
 # not part of spksrc.build.mk)
-plist: install
-include ../../mk/spksrc.build/plist.mk
 
 #####
 

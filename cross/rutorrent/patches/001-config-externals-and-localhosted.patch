@@ -1,18 +1,28 @@
 --- conf/config.php.orig
 +++ conf/config.php
-@@ -65,9 +65,14 @@
- 		"gzip"	=> '',			// Something like /usr/bin/gzip. If empty, will be found in PATH.
- 		"id"	=> '',			// Something like /usr/bin/id. If empty, will be found in PATH.
- 		"stat"	=> '',			// Something like /usr/bin/stat. If empty, will be found in PATH.
-+		"python"=> '',			// Something like /usr/bin/python3. If empty, will be found in PATH.
-+		"pgrep"	=> '',			// Something like /usr/bin/pgrep. If empty, will be found in PATH.
-+		"sox"	=> '',			// Something like /usr/bin/sox. If empty, will be found in PATH.
-+		"mediainfo"	=> '',			// Something like /usr/bin/mediainfo. If empty, will be found in PATH.
-+		"dumptorrent"	=> '',		// Something like /usr/bin/dumptorrent. If empty, will be found in PATH.
- 	);
+@@ -98,14 +98,19 @@
+ // Can't be greater then 327625*1024 due to limitation in libtorrent ResourceManager::set_max_upload_unchoked function.
  
--	$localHostedMode = false;		// Set to true if rTorrent is hosted on the SAME machine as ruTorrent
-+	$localHostedMode = true;		// Set to false if rTorrent is NOT hosted on the SAME machine as ruTorrent
+ $pathToExternals = [
+-    "php" => '',			// Something like /usr/bin/php. If empty, will be found in PATH.
+-    "curl" => '',			// Something like /usr/bin/curl. If empty, will be found in PATH.
+-    "gzip" => '',			// Something like /usr/bin/gzip. If empty, will be found in PATH.
+-    "id" => '',			// Something like /usr/bin/id. If empty, will be found in PATH.
+-    "stat" => '',			// Something like /usr/bin/stat. If empty, will be found in PATH.
++    "php" => '',                // Something like /usr/bin/php. If empty, will be found in PATH.
++    "curl" => '',               // Something like /usr/bin/curl. If empty, will be found in PATH.
++    "gzip" => '',               // Something like /usr/bin/gzip. If empty, will be found in PATH.
++    "id" => '',                 // Something like /usr/bin/id. If empty, will be found in PATH.
++    "stat" => '',               // Something like /usr/bin/stat. If empty, will be found in PATH.
++    "python" => '',             // Something like /usr/bin/python3. If empty, will be found in PATH.
++    "pgrep" => '',              // Something like /usr/bin/pgrep. If empty, will be found in PATH.
++    "sox" => '',                // Something like /usr/bin/sox. If empty, will be found in PATH.
++    "mediainfo" => '',          // Something like /usr/bin/mediainfo. If empty, will be found in PATH.
++    "dumptorrent" => '',        // Something like /usr/bin/dumptorrent. If empty, will be found in PATH.
+ ];
  
- 	$cachedPluginLoading = false;		// Set to true to enable rapid cached loading of ruTorrent plugins
- 										// Required to clear web browser cache when upgrading versions
+-$localHostedMode = false;		// Set to true if rTorrent is hosted on the SAME machine as ruTorrent
++$localHostedMode = true;        // Set to false if rTorrent is NOT hosted on the SAME machine as ruTorrent
+ 
+ $cachedPluginLoading = false;		// Set to true to enable rapid cached loading of ruTorrent plugins
+ // Required to clear web browser cache when upgrading versions
