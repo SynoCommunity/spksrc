@@ -16,7 +16,7 @@
 
 ## Access Control Profile
 
-If you use an Access Control Profile for DSM, open Control Panel > Login Portal > Applications, select **WeTTY**, click Edit, and under *Access Control Profile* choose the same profile you use for DSM. A new application has none, so DSM answers `/wetty/` with "page not found" until you set it. The install wizard mentions this, and opening WeTTY inside DSM shows these steps with a button that opens Login Portal > Applications. A package cannot set this for you: DSM keeps it as an administrator's choice.
+If you use an Access Control Profile for DSM, open Control Panel > Login Portal > Applications, select **WeTTY**, click Edit, and under *Access Control Profile* choose the same profile you use for DSM. The install wizard mentions this, and opening WeTTY inside DSM shows these steps with a button that opens Login Portal > Applications. A package cannot set this for you: DSM keeps it as an administrator's choice.
 
 ![WeTTY in Control Panel > Login Portal > Applications](../assets/images/wetty-login-portal.png)
 
@@ -44,12 +44,13 @@ Holds the socket and the log (`wetty.log`). There is no configuration.
 
 ## Troubleshooting
 
-- **"Sorry, the page you are looking for is not found" (404) when opening WeTTY:** an Access Control Profile is blocking it; see above. The WeTTY window shows a help page with the steps and a Try again button instead of DSM's bare error.
+- **"Sorry, the page you are looking for is not found" (404) when opening WeTTY:** an Access Control Profile may be blocking it; see above. The WeTTY window shows a help page with the steps and a Try again button instead of DSM's bare error.
 - **WeTTY can't open (502 or no answer):** the service is not answering (just started, or it stopped). Make sure WeTTY is running in Package Center, then press Try again in the window.
 - **Window shows a login page asking for a user name:** the browser did not send the pre-fill cookie; type the name.
 - **502 right after install or start:** DSM re-renders its nginx config a moment later; reload the window.
 - **"Node.js v22 22.23.4 or newer required" in the log:** install or update the Node.js v22 package from Package Center.
 - **`Permission denied (publickey...)` right after typing the user name, with no password prompt:** the SSH server on the NAS does not accept passwords, and WeTTY only signs in with a password. Allow password logins on DSM's SSH server (`PasswordAuthentication yes`), or use a normal SSH client instead.
+- **Host key verification failed:** WeTTY checks that the sshd it signs in to is the real one, using that sshd's public host keys (`/etc/ssh/ssh_host_*_key.pub`, or the OpenSSH package's), read at each start. If the sshd's keys changed or could not be read, restart WeTTY. The log says when no key was readable.
 - **Connection refused:** the SSH service is not enabled (or the OpenSSH package's sshd is not running), or its port changed after WeTTY started: restart WeTTY. `/var/packages/wetty/var/ssh-target` shows which sshd the last start chose.
 
 ### Using SynoCommunity's OpenSSH package instead of DSM's SSH
