@@ -1,5 +1,5 @@
 PKG_NAME = immich
-PKG_VERS = 3.4.2
+PKG_VERS = 3.4.3
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/immich-app/immich/archive/refs/tags
@@ -17,7 +17,7 @@ REQUIRE_64BIT = 1
 
 HOMEPAGE = https://immich.app
 COMMENT  = Self-hosted photo and video backup solution.
-LICENSE  = GPLv3
+LICENSE  = AGPL-3.0
 
 INSTALL_TARGET = immich_install
 POST_INSTALL_TARGET = immich_post_install
