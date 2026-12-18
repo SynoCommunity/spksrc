@@ -1,5 +1,5 @@
 SPK_NAME = netdata
-SPK_VERS = 2.13.0
+SPK_VERS = 2.13.1
 SPK_REV = 8
 SPK_ICON = src/netdata.png
 
@@ -10,7 +10,7 @@ SPK_DEPENDS = "python314"
 MAINTAINER = SynoCommunity
 DISPLAY_NAME = Netdata
 DESCRIPTION = Real-time performance monitoring, done right! Monitor your system with beautiful, interactive dashboards.
-CHANGELOG = "Update Netdata to v2.13.0. Enable upstream-default collectors, prefer file capabilities, and fix agent version reporting."
+CHANGELOG = "Update Netdata to v2.13.1."
 
 HOMEPAGE = https://www.netdata.cloud
 HELPURL = https://docs.synocommunity.com/packages/netdata/
