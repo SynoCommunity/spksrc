@@ -22,6 +22,7 @@ tags:
 ## Prerequisites
 
 - DSM 7.0 or newer
+- Python 3.14 (installed automatically as a package dependency when Package Center can find it; used by the `python.d` collector plugin)
 
 ## Installation
 
@@ -31,9 +32,9 @@ Install netdata from Package Center. The web dashboard is available at `http://y
 
 ### Elevated-Privilege Features
 
-Per-process monitoring, system log browsing, the network connections view, automatic service discovery, and IPMI monitoring (where the hardware is available) require elevated privileges. DSM 7 blocks setuid binaries from unsigned packages.
+Per-process monitoring, system log browsing, the network connections view, automatic service discovery, IPMI monitoring (where the hardware is available), hardware sensors, kernel debugfs metrics, performance counters, and kernel slab metrics require elevated privileges. DSM 7 blocks setuid binaries from unsigned packages.
 
-The install and upgrade wizard creates a temporary root install guard. Once the new package files are installed, the guard creates and runs the boot-up Task Scheduler task, then removes itself. The boot task applies the required ownership and setuid modes at install, upgrade, and every boot. The wizard asks for your DSM administrator password once for the root setup. Each successful application is logged to `/var/log/packages/netdata.log`.
+The install and upgrade wizard creates a temporary root install guard. Once the new package files are installed, the guard creates and runs the boot-up Task Scheduler task, then removes itself. The boot task applies the required ownership, file capabilities, and setuid fallback modes at install, upgrade, and every boot. The wizard asks for your DSM administrator password once for the root setup. Each successful application is logged to `/var/log/packages/netdata.log`.
 
 The features then appear automatically:
 
@@ -42,6 +43,7 @@ The features then appear automatically:
 - The network connections view
 - Service discovery for databases, web servers, and other services
 - IPMI sensors when OpenIPMI hardware is available
+- Hardware sensors, kernel debugfs metrics, performance counters, and kernel slab metrics when the platform supports them
 
 If you decline the root setup, or DSM refuses it, apply the fix manually from SSH:
 
@@ -49,7 +51,7 @@ If you decline the root setup, or DSM refuses it, apply the fix manually from SS
 netdata-fix
 ```
 
-This prompts for your DSM password, grants root privileges to the underlying plugins, and restarts the package when any mode changes. It is a manual fallback for installs where the automatic setup was declined or failed. Use `netdata-fix --restart` to force a restart even when the modes are already correct.
+This prompts for your DSM password, applies the required helper permissions, and restarts the package when any mode changes. It is a manual fallback for installs where the automatic setup was declined or failed. Use `netdata-fix --restart` to force a restart even when the modes are already correct.
 
 ### Service Discovery on Synology
 
@@ -95,11 +97,11 @@ Netdata ships with a complete stock configuration at `/var/packages/netdata/targ
 
 ### Disk I/O not showing per process
 
-If the automatic setup was declined or failed, run `netdata-fix` from SSH. It grants the needed root privileges and restarts the package when any mode changes.
+If the automatic setup was declined or failed, run `netdata-fix` from SSH. It applies the needed helper permissions and restarts the package when any mode changes.
 
 ### System logs not appearing
 
-If the automatic setup was declined or failed, run `netdata-fix` from SSH. The `systemd-journal.plugin` needs root privileges (via setuid) to read the journal files, which DSM blocks for unsigned packages until the fix is applied.
+If the automatic setup was declined or failed, run `netdata-fix` from SSH. The `systemd-journal.plugin` needs elevated privileges (via file capabilities, or setuid fallback) to read the journal files, which DSM blocks for unsigned packages until the fix is applied.
 
 ### Network connections view not showing
 
@@ -107,6 +109,6 @@ If the automatic setup was declined or failed, run `netdata-fix` from SSH. The `
 
 ### Service discovery / go.d collectors not starting
 
-If the automatic setup was declined or failed, run `netdata-fix` from SSH. The `ndsudo` helper needs root privileges (via setuid) for the go.d collectors and the listening-socket-based service discovery, which DSM blocks for unsigned packages until the fix is applied.
+If the automatic setup was declined or failed, run `netdata-fix` from SSH. The go.d collectors need their file capabilities (`go.d.plugin`) or the `ndsudo` setuid helper for privileged operations and listening-socket-based service discovery, which DSM blocks for unsigned packages until the fix is applied.
 
 

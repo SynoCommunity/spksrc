@@ -1,0 +1,12 @@
+# Only use git describe when the Netdata source is its own checkout, not when it is extracted inside another git repository (such as the spksrc tree).
+--- packaging/cmake/Modules/NetdataVersion.cmake.orig
++++ packaging/cmake/Modules/NetdataVersion.cmake
+@@ -42,7 +42,7 @@
+ 
+   find_package(Git)
+ 
+-  if(GIT_EXECUTABLE)
++  if(GIT_EXECUTABLE AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
+     execute_process(COMMAND ${GIT_EXECUTABLE} describe
+                     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                     RESULT_VARIABLE GIT_DESCRIBE_RESULT
