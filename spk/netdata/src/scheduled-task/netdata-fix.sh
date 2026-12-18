@@ -102,6 +102,17 @@ changed=0
 failed=0
 missing=0
 
+fallback_setuid() {
+    clear_caps "$1"
+    if chmod 4750 "$1" 2>/dev/null; then
+        _expected="root:synocommunity 4750"
+        return 0
+    fi
+    log "failed to set mode 4750 on $2"
+    failed=$((failed + 1))
+    return 1
+}
+
 process_plugin() {
     _name="$1"
     _kind="$2"
@@ -127,29 +138,21 @@ process_plugin() {
         fi
         _expected="root:synocommunity 750"
         if ! apply_caps "${_file}" "${_name}"; then
-            clear_caps "${_file}"
             log "setcap unavailable or failed for ${_name}; falling back to setuid root"
-            if ! chmod 4750 "${_file}" 2>/dev/null; then
-                log "failed to set mode 4750 on ${_name}"
-                failed=$((failed + 1))
-                return
-            fi
-            _expected="root:synocommunity 4750"
+            fallback_setuid "${_file}" "${_name}" || return
         elif [ -n "${GETCAP}" ] && ! "${GETCAP}" "${_file}" 2>/dev/null | grep -q 'cap_'; then
-            clear_caps "${_file}"
             log "setcap did not persist capabilities on ${_name}; falling back to setuid root"
-            if ! chmod 4750 "${_file}" 2>/dev/null; then
-                log "failed to set mode 4750 on ${_name}"
-                failed=$((failed + 1))
-                return
-            fi
-            _expected="root:synocommunity 4750"
+            fallback_setuid "${_file}" "${_name}" || return
         fi
     else
-        _mode=4750
-        # local-listeners is executed unprivileged by the go.d service discovery
-        # discoverer, so it still needs world-execute to be spawnable.
-        [ "${_name}" = "local-listeners" ] && _mode=4755
+        if [ "${_kind}" = "mode" ]; then
+            _mode=750
+        else
+            _mode=4750
+            # local-listeners is executed unprivileged by the go.d service discovery
+            # discoverer, so it still needs world-execute to be spawnable.
+            [ "${_name}" = "local-listeners" ] && _mode=4755
+        fi
         if ! chmod "${_mode}" "${_file}" 2>/dev/null; then
             log "failed to set mode ${_mode} on ${_name}"
             failed=$((failed + 1))
@@ -174,33 +177,8 @@ done
 for PLUGIN in ${SETUID_PLUGINS}; do
     process_plugin "${PLUGIN}" setuid
 done
-
 for FILE_NAME in ${MODE_FILES}; do
-    FILE="${PLUGIN_DIR}/${FILE_NAME}"
-    if [ ! -f "${FILE}" ]; then
-        log "missing ${FILE_NAME}"
-        missing=$((missing + 1))
-        continue
-    fi
-    BEFORE=$(state_of "${FILE}")
-    if ! chown root:synocommunity "${FILE}" 2>/dev/null; then
-        log "failed to set root:synocommunity on ${FILE_NAME}"
-        failed=$((failed + 1))
-        continue
-    fi
-    if ! chmod 0750 "${FILE}" 2>/dev/null; then
-        log "failed to set mode 750 on ${FILE_NAME}"
-        failed=$((failed + 1))
-        continue
-    fi
-    AFTER=$(state_of "${FILE}")
-    AFTER_STAT=$(stat -c "${STAT_FORMAT}" "${FILE}" 2>/dev/null)
-    if [ "${AFTER_STAT}" != "root:synocommunity 750" ]; then
-        log "failed to verify ${FILE_NAME}: expected root:synocommunity 750, got ${AFTER_STAT:-unreadable}"
-        failed=$((failed + 1))
-        continue
-    fi
-    [ "${BEFORE}" = "${AFTER}" ] || changed=$((changed + 1))
+    process_plugin "${FILE_NAME}" mode
 done
 
 [ "${missing}" -eq 0 ] || log "missing ${missing} helper file(s)"
