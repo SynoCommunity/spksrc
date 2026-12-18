@@ -1,6 +1,6 @@
 SPK_NAME = gstreamer
 SPK_VERS = 1.28.9
-SPK_REV = 2
+SPK_REV = 3
 SPK_ICON = src/gstreamer.png
 CHANGELOG  = "1. Update GStreamer to v1.28.9 (bug and security fixes).<br/>"
 CHANGELOG += "2. Add the Intel Quick Sync Video plugins (qsv and msdk) on x64, with the SynoCli Video Drivers."
