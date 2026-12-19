@@ -1,15 +1,14 @@
 PKG_NAME = netdata
-PKG_VERS = 2.13.0
+PKG_VERS = 2.13.1
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/netdata/netdata/archive/refs/tags
 PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
-DEPENDS = cross/openssl3 cross/curl cross/lz4 cross/zstd cross/libuuid cross/libuv cross/libyaml cross/procps-ng
+DEPENDS = cross/openssl3 cross/curl cross/lz4 cross/zstd cross/libuuid cross/libuv cross/libyaml cross/procps-ng cross/snappy cross/lm-sensors
+# env-go.mk is included after the dependency rules, so list native/go here.
 BUILD_DEPENDS = native/protoc-33 cross/aclk-schemas native/go
-# The go.d plugin's go.mod asks for go 1.27.0; set here as env-go.mk is included after the dependency rules
-NATIVE_GO = native/go
 
 HOMEPAGE = https://www.netdata.cloud
 COMMENT  = Real-time performance monitoring, done right
@@ -22,9 +21,9 @@ ACLK_SCHEMAS_DIR = aclk-schemas-$(shell grep "^PKG_VERS " ../aclk-schemas/Makefi
 
 CONFIGURE_ARGS  = -DENABLE_PLUGIN_GO=ON
 CONFIGURE_ARGS += -DENABLE_PLUGIN_IPMI=ON
-CONFIGURE_ARGS += -DENABLE_PLUGIN_PYTHON=OFF
+CONFIGURE_ARGS += -DENABLE_PLUGIN_PYTHON=ON
 CONFIGURE_ARGS += -DENABLE_PLUGIN_APPS=ON
-CONFIGURE_ARGS += -DENABLE_ML=OFF
+CONFIGURE_ARGS += -DENABLE_ML=ON
 CONFIGURE_ARGS += -DENABLE_DASHBOARD=ON
 CONFIGURE_ARGS += -DENABLE_DBENGINE=ON
 
@@ -35,21 +34,15 @@ ADDITIONAL_CXXFLAGS += -fno-semantic-interposition
 endif
 
 # Features disabled to avoid cross-compilation issues
-CONFIGURE_ARGS += -DENABLE_PLUGIN_SCRIPTS=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_OTEL=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_CUPS=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_FREEIPMI=OFF
-CONFIGURE_ARGS += -DENABLE_PLUGIN_DEM=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_EBPF=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_SYSTEMD_UNITS=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_XENSTAT=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_NFACCT=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_LOCAL_LISTENERS=ON
 CONFIGURE_ARGS += -DENABLE_PLUGIN_NETWORK_VIEWER=ON
-CONFIGURE_ARGS += -DENABLE_PLUGIN_DEBUGFS=OFF
-CONFIGURE_ARGS += -DENABLE_PLUGIN_PERF=OFF
-CONFIGURE_ARGS += -DENABLE_PLUGIN_SLABINFO=OFF
-CONFIGURE_ARGS += -DENABLE_EXPORTER_PROMETHEUS_REMOTE_WRITE=OFF
 CONFIGURE_ARGS += -DENABLE_LIBBACKTRACE=OFF
 CONFIGURE_ARGS += -DENABLE_BUNDLED_PROTOBUF=ON
 # systemd journal log browsing, using netdata's own journal file reader

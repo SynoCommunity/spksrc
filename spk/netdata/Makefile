@@ -1,14 +1,16 @@
 SPK_NAME = netdata
-SPK_VERS = 2.13.0
-SPK_REV = 7
+SPK_VERS = 2.13.1
+SPK_REV = 8
 SPK_ICON = src/netdata.png
 
 DEPENDS = cross/netdata
 
+SPK_DEPENDS = "python314"
+
 MAINTAINER = SynoCommunity
 DISPLAY_NAME = Netdata
 DESCRIPTION = Real-time performance monitoring, done right! Monitor your system with beautiful, interactive dashboards.
-CHANGELOG = "Update Netdata to v2.13.0. Apply root helper permissions after install and at boot."
+CHANGELOG = "Update Netdata to v2.13.1."
 
 HOMEPAGE = https://www.netdata.cloud
 HELPURL = https://docs.synocommunity.com/packages/netdata/
@@ -23,7 +25,7 @@ SERVICE_PORT = $(ADMIN_PORT)
 SERVICE_PORT_TITLE = Netdata (HTTP)
 FWPORTS = src/netdata.sc
 
-# Apply the root ownership and setuid modes the privileged plugins need.
+# Apply the ownership and least-privilege modes/capabilities the privileged plugins need.
 SCHEDULED_TASK_BOOTUP = src/scheduled-task/netdata-fix.sh boot
 SCHEDULED_TASK_USER = root
 SCHEDULED_TASK_DESC = Apply Netdata root helper permissions at install, upgrade, and boot
