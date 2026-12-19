@@ -1,0 +1,74 @@
+---
+title: Dark Mode for DSM
+description: Dark theme for the DSM 7 desktop, generated on the NAS
+tags:
+  - packages
+  - desktop
+  - theme
+---
+
+# Dark Mode for DSM
+
+Dark Mode for DSM adds a dark theme to the login page, the desktop and the built-in apps of DSM 7. The theme is generated on the NAS from the stylesheets DSM loads, so it adapts to DSM and package updates by itself.
+
+## Package Information
+
+| Property | Value |
+|----------|-------|
+| Package Name | dsm-dark-mode |
+| Upstream | [github.com/SoulInfernoDE/synology-dsm-dark-mode](https://github.com/SoulInfernoDE/synology-dsm-dark-mode) |
+| License | GPL-3.0 |
+| Requires | DSM 7.2 or later, any architecture |
+
+The package runs as an unprivileged user and does not change any system files. It has no service and no port of its own.
+
+## Installation
+
+1. Install **Dark Mode for DSM** from Package Center
+2. Reload DSM in the browser after the theme has been built (a few seconds up to a few minutes, depending on the NAS)
+
+!!! note "Package from the GitHub releases"
+    The package of the upstream project (`DarkMode`) themes the same pages. Uninstall it first; only one of the two can be installed.
+
+## Choosing the Appearance
+
+Click the half filled circle in the taskbar, or **Open** in Package Center:
+
+| Setting | Effect |
+|---------|--------|
+| Automatic | Follows the dark mode of your operating system or browser (default) |
+| Light | DSM as it is without the package |
+| Dark | Always dark |
+| Border around windows | Optional border in a color of your choice, only in the dark theme (off by default) |
+
+Every DSM user chooses for themselves. The choice is stored in the user's DSM settings and applies in every browser. The login page always follows the operating system, as nobody is signed in there yet.
+
+## How the Theme Is Updated
+
+The theme is rebuilt when the package starts, which includes every restart of the NAS. After each login, the desktop also checks whether DSM or a package has changed its stylesheets, and rebuilds the theme if necessary.
+
+Stopping the package turns the theme off for all users.
+
+## Troubleshooting
+
+### DSM Stays Light
+
+1. Open the menu in the taskbar. While the theme is missing, it says whether the theme is still being prepared or could not be built.
+2. With **Automatic**, check that the operating system and the browser use dark mode, or choose **Dark**.
+3. Reload the page.
+
+### Theme Was Not Built
+
+Check the log:
+
+```bash
+cat /var/packages/dsm-dark-mode/var/regen.log
+```
+
+If the log says that the start page is not reachable, sign in to DSM once as an administrator. The browser then reports the list of stylesheets, and the theme is built from it.
+
+To rebuild the theme, stop and start the package in Package Center.
+
+### Light Areas in an App
+
+Apps of other packages can bring styles the theme does not cover. Please report them to the [upstream project](https://github.com/SoulInfernoDE/synology-dsm-dark-mode/issues) with the DSM version and the name of the app.
