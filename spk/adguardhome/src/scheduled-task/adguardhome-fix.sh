@@ -7,7 +7,7 @@ PKG_NAME=adguardhome
 PKG_DIR=/var/packages/${PKG_NAME}
 BIN="${PKG_DIR}/target/bin/adguardhome"
 CAPS="CAP_NET_BIND_SERVICE=+eip CAP_NET_RAW=+eip"
-CAP_FILE="${PKG_DIR}/var/capabilities.sha256"
+CAP_FILE="${PKG_DIR}/scripts/capabilities.sha256"
 LOG=/var/log/packages/${PKG_NAME}.log
 TASK="${1:-boot}"
 FORCE_RESTART=0
@@ -44,7 +44,6 @@ esac
 
 changed=0
 [ "${BEFORE}" = "${AFTER}" ] || changed=1
-mkdir -p "${PKG_DIR}/var"
 sha256sum "${BIN}" | cut -d' ' -f1 > "${CAP_FILE}"
 chmod 644 "${CAP_FILE}"
 log "applied network capabilities; ${changed} change(s)"

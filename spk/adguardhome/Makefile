@@ -20,10 +20,17 @@ SERVICE_SETUP = src/service-setup.sh
 
 SERVICE_PORT  = 6053
 SERVICE_PORT_TITLE = $(DISPLAY_NAME)
+FWPORTS = src/adguardhome.sc
 
 # Admin link for in DSM UI
 ADMIN_PORT = $(SERVICE_PORT)
 
+include ../../mk/spksrc.common.mk
+
+ifeq ($(call version_lt, ${TCVERSION}, 7.0),1)
+# DSM 6 has no setcap; run the service as root to bind port 53.
+CONF_DIR = src/conf_6
+else
 # AdGuard Home needs CAP_NET_BIND_SERVICE and CAP_NET_RAW to bind DNS on port 53.
 # The install guard applies them after the package files are installed, and the
 # root boot-up task reapplies them at every boot.
@@ -34,6 +41,7 @@ SCHEDULED_TASK_DESC_FRE = Appliquer les capacités réseau d'AdGuard Home après
 
 POST_STRIP_TARGET = adguardhome_extra_install
 SPK_COMMANDS = bin/adguardhome-fix
+endif
 
 include ../../mk/spksrc.spk.mk
 
