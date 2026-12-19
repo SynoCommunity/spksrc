@@ -1,6 +1,6 @@
 SPK_NAME = sickchill
-SPK_VERS = 20261008
-SPK_REV = 14
+SPK_VERS = 20261212
+SPK_REV = 15
 SPK_ICON = src/sickchill.png
 
 PYTHON_PACKAGE = python312
@@ -14,7 +14,8 @@ MAINTAINER = miigotu
 DESCRIPTION = Automatic Video Library Manager for TV Shows. It watches for new episodes of your favorite shows, and when they are posted it does its magic.
 STARTABLE = yes
 DISPLAY_NAME = SickChill
-CHANGELOG = "1. Update to 2026.10.8."
+CHANGELOG = "1. Update to 2026.12.12. <br/>"
+CHANGELOG += "2. Replace Webserver Tornado with Flask."
 
 HOMEPAGE = https://sickchill.github.io/
 LICENSE = GPLv3+
@@ -40,8 +41,12 @@ include ../../mk/spksrc.common.mk
 DEPENDS += python/sickchill
 
 # [cryptography]
-# 48.0.1 needs rustc >= 1.83; older pinned toolchains (e.g. qoriq/rust 1.82)
-# stay on 46.0.7.
+# develop still depends on cryptography>=43. certgen.py and helpers.py use it
+# for the HTTPS certificate (pyOpenSSL is gone). cryptography >= 40 links the
+# OpenSSL at OPENSSL_LIB_DIR / OPENSSL_INCLUDE_DIR, which spksrc sets from the
+# staged prefix, and cryptography >= 47 requires OpenSSL 3. cross/openssl3
+# stays. The lock is 51.0.1; 48.0.1 needs rustc >= 1.83 and older toolchains
+# (e.g. qoriq/rust 1.82) stay on 46.0.7. Both satisfy cryptography>=43.
 DEPENDS += cross/openssl3
 ifeq ($(call version_ge, $(TC_RUSTC), 1.83),1)
 WHEELS += cryptography==48.0.1
@@ -52,14 +57,14 @@ endif
 # [PyYAML]
 DEPENDS += cross/libyaml
 
-# [greenlet]
-# 3.5.x needs C++20 (gcc >= 8); older toolchains build 3.0.x instead.
-# Upstream requires >= 3.0.3 (satisfied by both).
-ifeq ($(call version_ge, $(TC_GCC), 8.0),1)
-WHEELS += greenlet==3.5.6
-else
-WHEELS += greenlet==3.0.3
-WHEELS_CPPFLAGS += [greenlet] -std=c++11 -fpermissive
+# [sqlalchemy]
+# 2026.12.12 requires SQLAlchemy>=2.1.9,<3. 2.1.10 builds its C extensions
+# with Cython >= 3.3 (see requirements-sqlalchemy-2.1.10.txt). Cython 3.1+
+# output does not compile with GCC 4.x, so DSM 6.2.4 ships the supported
+# pure-Python wheel of the same version. greenlet is only the asyncio extra;
+# sickchill uses a synchronous Session.
+ifeq ($(call version_lt, $(TC_GCC), 5.0),1)
+ENV += DISABLE_SQLALCHEMY_CEXT=1
 endif
 
 # [lxml]
@@ -76,7 +81,7 @@ ifeq ($(call version_lt, $(TC_GCC), 5.0),1)
 WHEELS_CFLAGS += [msgpack] -std=c11
 WHEELS += msgpack==1.0.5
 else
-WHEELS += msgpack==1.2.3
+WHEELS += msgpack==1.2.4
 endif
 
 include ../../mk/spksrc.spk-meta.mk
@@ -86,3 +91,12 @@ sickchill_extra_install:
 	install -m 755 -d $(STAGING_DIR)/var
 	@$(MSG) Substituting PYTHON_PACKAGE in service-setup
 	@sed -i 's|@@PYTHON_PACKAGE@@|$(PYTHON_PACKAGE)|g' $(WORK_DIR)/scripts/service-setup
+	@$(MSG) Pinning the sickchill wheel built by python/sickchill
+	@ver=$$(sed -n 's/^PKG_VERS[[:space:]]*=[[:space:]]*//p' ../../python/sickchill/Makefile) ; \
+	wheelhouse=$(STAGING_DIR)/share/wheelhouse ; \
+	for req in $${wheelhouse}/requirements-cross.txt $${wheelhouse}/requirements.txt ; do \
+	   mkdir -p $${wheelhouse} ; \
+	   touch $${req} ; \
+	   grep -qx "sickchill==$${ver}" $${req} || echo "sickchill==$${ver}" >> $${req} ; \
+	   sort -u -o $${req} $${req} ; \
+	done

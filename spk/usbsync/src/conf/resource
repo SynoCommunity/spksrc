@@ -1,0 +1,8 @@
+{
+    "web-config": {
+        "app-portal": {
+            "json-relpath": "etc/usbsync.json",
+            "mustache-relpath": "etc/usbsync.mustache"
+        }
+    }
+}

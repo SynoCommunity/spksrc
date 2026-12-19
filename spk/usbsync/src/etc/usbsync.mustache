@@ -1,0 +1,21 @@
+# DSM's own HTTPS server -> USB Sync's unix socket (nothing listens on the network).
+location = /usbsync {
+    return 301 /usbsync/;
+}
+location ^~ /usbsync/ {
+    # the trailing / strips the prefix: USB Sync serves / and api/... and the UI uses relative paths
+    proxy_pass         http://unix:/var/packages/usbsync/var/run/usbsync.sock:/;
+    proxy_http_version 1.1;
+    proxy_set_header   Host               $http_host;
+    # USB Sync trusts only X-Real-IP for the client address (the "local network" exemption when sign-in is optional,
+    # and the sign-in lockout). nginx overwrites it with the connection's address, so a client cannot choose it;
+    # X-Forwarded-For is passed on for logging only and is not trusted.
+    proxy_set_header   X-Real-IP          $remote_addr;
+    proxy_set_header   X-Forwarded-For    $proxy_add_x_forwarded_for;
+    # Secure session cookie, scoped to /usbsync/
+    proxy_set_header   X-Forwarded-Proto  $scheme;
+    proxy_set_header   X-Forwarded-Prefix /usbsync;
+    proxy_read_timeout 300s;
+    proxy_buffering    off;
+    client_max_body_size 16m;
+}

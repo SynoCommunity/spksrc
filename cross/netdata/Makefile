@@ -1,15 +1,14 @@
 PKG_NAME = netdata
-PKG_VERS = 2.12.3
+PKG_VERS = 2.13.1
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/netdata/netdata/archive/refs/tags
 PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
-DEPENDS = cross/openssl3 cross/curl cross/lz4 cross/zstd cross/libuuid cross/libuv cross/libyaml cross/procps-ng
+DEPENDS = cross/openssl3 cross/curl cross/lz4 cross/zstd cross/libuuid cross/libuv cross/libyaml cross/procps-ng cross/snappy cross/lm-sensors
+# env-go.mk is included after the dependency rules, so list native/go here.
 BUILD_DEPENDS = native/protoc-33 cross/aclk-schemas native/go
-# The go.d plugin's go.mod asks for go 1.27.0; set here as env-go.mk is included after the dependency rules
-NATIVE_GO = native/go
 
 HOMEPAGE = https://www.netdata.cloud
 COMMENT  = Real-time performance monitoring, done right
@@ -21,14 +20,20 @@ MIN_GCC_VERSION = 8
 ACLK_SCHEMAS_DIR = aclk-schemas-$(shell grep "^PKG_VERS " ../aclk-schemas/Makefile | sed 's/.*= //')
 
 CONFIGURE_ARGS  = -DENABLE_PLUGIN_GO=ON
-CONFIGURE_ARGS += -DENABLE_PLUGIN_PYTHON=OFF
+CONFIGURE_ARGS += -DENABLE_PLUGIN_IPMI=ON
+CONFIGURE_ARGS += -DENABLE_PLUGIN_PYTHON=ON
 CONFIGURE_ARGS += -DENABLE_PLUGIN_APPS=ON
-CONFIGURE_ARGS += -DENABLE_ML=OFF
+CONFIGURE_ARGS += -DENABLE_ML=ON
 CONFIGURE_ARGS += -DENABLE_DASHBOARD=ON
 CONFIGURE_ARGS += -DENABLE_DBENGINE=ON
 
+# GCC 8.5 on ARM refuses to inline netdata's always_inline helpers because it
+# treats their definitions as interposable; x64 and i686 build them fine.
+ifneq ($(filter armv7 aarch64,$(ARCH)),)
+ADDITIONAL_CXXFLAGS += -fno-semantic-interposition
+endif
+
 # Features disabled to avoid cross-compilation issues
-CONFIGURE_ARGS += -DENABLE_PLUGIN_SCRIPTS=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_OTEL=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_CUPS=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_FREEIPMI=OFF
@@ -38,10 +43,6 @@ CONFIGURE_ARGS += -DENABLE_PLUGIN_XENSTAT=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_NFACCT=OFF
 CONFIGURE_ARGS += -DENABLE_PLUGIN_LOCAL_LISTENERS=ON
 CONFIGURE_ARGS += -DENABLE_PLUGIN_NETWORK_VIEWER=ON
-CONFIGURE_ARGS += -DENABLE_PLUGIN_DEBUGFS=OFF
-CONFIGURE_ARGS += -DENABLE_PLUGIN_PERF=OFF
-CONFIGURE_ARGS += -DENABLE_PLUGIN_SLABINFO=OFF
-CONFIGURE_ARGS += -DENABLE_EXPORTER_PROMETHEUS_REMOTE_WRITE=OFF
 CONFIGURE_ARGS += -DENABLE_LIBBACKTRACE=OFF
 CONFIGURE_ARGS += -DENABLE_BUNDLED_PROTOBUF=ON
 # systemd journal log browsing, using netdata's own journal file reader
@@ -58,15 +59,13 @@ include ../../mk/spksrc.cross/env-go.mk
 
 .PHONY: netdata_post_patch
 netdata_post_patch:
-	@$(MSG) Patching CMakeLists.txt for writable paths
+	@$(MSG) Patching install layout for writable paths
 	cd $(WORK_DIR)/$(PKG_DIR) && sed \
-		-e 's?set(CACHE_DIR "$${NETDATA_RUNTIME_PREFIX}/var/cache/netdata")?set(CACHE_DIR "$(INSTALL_PREFIX_VAR)/cache/netdata")?' \
-		-e 's?set(CONFIG_DIR "$${NETDATA_RUNTIME_PREFIX}/etc/netdata")?set(CONFIG_DIR "$(INSTALL_PREFIX_VAR)/etc/netdata")?' \
-		-e 's?set(LOG_DIR "$${NETDATA_RUNTIME_PREFIX}/var/log/netdata")?set(LOG_DIR "$(INSTALL_PREFIX_VAR)/log/netdata")?' \
-		-e 's?set(VARLIB_DIR "$${NETDATA_RUNTIME_PREFIX}/var/lib/netdata")?set(VARLIB_DIR "$(INSTALL_PREFIX_VAR)/lib/netdata")?' \
-		-i.bak CMakeLists.txt
-	@$(MSG) Patching SNMP trap profile pack to build for the build host
-	@cd $(WORK_DIR)/$(PKG_DIR) && perl -i -0pe 's/(GOROOT=\$$\{GO_ROOT\})(\s+CGO_ENABLED=0\s+GOPROXY=https:\/\/proxy\.golang\.org,direct\s+"\$$\{GO_EXECUTABLE\}" run [^\n]*snmptrapprofilegen compress-zstd)/$$1 GOOS=linux GOARCH=amd64$$2/' CMakeLists.txt
+		-e 's?set(CACHE_DIR "$${NETDATA_RUNTIME_PREFIX}/$${CACHE_DEST}")?set(CACHE_DIR "$(INSTALL_PREFIX_VAR)/cache/netdata")?' \
+		-e 's?set(CONFIG_DIR "$${NETDATA_RUNTIME_PREFIX}/$${CONFIG_DEST}")?set(CONFIG_DIR "$(INSTALL_PREFIX_VAR)/etc/netdata")?' \
+		-e 's?set(LOG_DIR "$${NETDATA_RUNTIME_PREFIX}/$${LOG_DEST}")?set(LOG_DIR "$(INSTALL_PREFIX_VAR)/log/netdata")?' \
+		-e 's?set(VARLIB_DIR "$${NETDATA_RUNTIME_PREFIX}/$${VARLIB_DEST}")?set(VARLIB_DIR "$(INSTALL_PREFIX_VAR)/lib/netdata")?' \
+		-i.bak packaging/cmake/Modules/NetdataInstallLayout.cmake
 
 .PHONY: netdata_compile
 netdata_compile:

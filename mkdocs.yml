@@ -181,6 +181,7 @@ nav:
       - Borgmatic: packages/borgmatic.md
       - Duplicity: packages/duplicity.md
       - Rclone: packages/rclone.md
+      - USB Sync: packages/usbsync.md
     - CLI:
       - Mosh: packages/mosh.md
       - SynoCli Devel: packages/synocli-devel.md
@@ -192,6 +193,7 @@ nav:
       - SynoCli Net: packages/synocli-net.md
       - SynoCli VideoDriver: packages/synocli-videodriver.md
       - SynoCli WiFi Tools: packages/synocli-wifi.md
+      - WeTTY: packages/wetty.md
     - Desktop:
       - Dark Mode for DSM: packages/dsm-dark-mode.md
     - Development:
@@ -233,6 +235,7 @@ nav:
       - Caddy: packages/caddy.md
       - Cloudflared: packages/cloudflared.md
       - DNSCrypt Proxy: packages/dnscrypt-proxy.md
+      - OpenSSH: packages/openssh.md
     - Runtime:
       - Java OpenJDK: packages/java-openjdk.md
       - Mono: packages/mono.md

@@ -2,7 +2,7 @@
 # and cache directories, which are outside its standard discovery paths.
 --- packaging/installer/netdata-support-bundle.orig
 +++ packaging/installer/netdata-support-bundle
-@@ -1229,20 +1229,20 @@
+@@ -1244,20 +1244,20 @@
    # path candidates per install type: FHS packages, static (/opt/netdata),
    # FreeBSD ports (/usr/local + /var/db), Homebrew (incl. Apple Silicon prefix)
    CONFDIR=""

@@ -167,6 +167,38 @@ If you only read one thing, read this. The details are in the dated log below.
     - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
     - **PR:** [#7899](https://github.com/SynoCommunity/spksrc/pull/7899)
 
+??? note "December 5th 2026 — The overlay rustc outside cargo takes -Zunstable-options; cargo-c as a framework step (#7883)"
+
+    - **What:** an overlay rust toolchain from 1.95 on carries `bin/rustc-unstable`, which
+      runs its rustc with `-Zunstable-options`, created when the toolchain installs. Where
+      it exists, the tc_vars use it for the callers that take one executable and add no
+      rustflags: cargo-c's target probe (`TC_RUSTC_SHIM`) and meson's
+      `find_program('rustc')` (the cross file's `rustc` entry); meson's own rust compiler
+      gets the option as a list, `rust = ['.../rustc', '-Zunstable-options']`. cargo-c
+      becomes a framework step: `USE_CARGO_C = 1` adds the new `native/cargo-c` (0.10.10,
+      the crate published on crates.io, built with the stable toolchain) to
+      `BUILD_DEPENDS` and its `bin/` to `PATH`, and sets `RUSTC` to the shim where there
+      is one; in a rust package `cargo cinstall` is then the install step (libimagequant),
+      its manifest the crate with a `[package.metadata.capi]` table unless
+      `CARGO_C_MANIFEST` names one; a meson build that calls cargo-cbuild gets the tool
+      (librsvg-latest). A rust package's own `src/Cargo.lock` is copied into its source
+      by the install step. setuptools-rust is 1.13.0 in the python311, 312 and 314
+      crossenvs, which passes the option itself for a target in `RUST_TARGET_PATH`.
+    - **Why:** from rust 1.95 ([rust-lang/rust#151534](https://github.com/rust-lang/rust/pull/151534)),
+      rustc loads a JSON target spec, as the synology triples are, only with
+      `-Zunstable-options`. The rust built with the gcc overlay is 1.98 (#7391); the 1.82
+      overlays need no shim, and without the rust overlay `TC_RUSTC_SHIM` is empty.
+    - **PR:** [#7883](https://github.com/SynoCommunity/spksrc/pull/7883)
+
+??? note "December 5th 2026 — Overlay consumers log and answer make help as toolchains do (#7881)"
+
+    - **What:** a build in `overlay/` names its log as one in `toolchain/` does, and
+      `make help` answers there (it stopped on "No rule to make target 'help'").
+      `AVAILABLE_TOOLCHAINS` takes every `toolchain/` directory: the `_` filter that kept
+      the overlay consumers out has had nothing to filter since #7701 moved them to
+      `overlay/`. `PSTAT` is read as a boolean (`is_true`).
+    - **PR:** [#7881](https://github.com/SynoCommunity/spksrc/pull/7881)
+
 ??? note "December 4th 2026 — The toolchain's libraries also come after the objects (#7873)"
 
     - **What:** the libraries a toolchain declares (`-lrt`, and `-latomic` where gcc ships

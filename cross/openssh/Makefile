@@ -32,3 +32,4 @@ include ../../mk/spksrc.cross-cc.mk
 .PHONY: openssh_post_install
 openssh_post_install:
 	cd $(STAGING_INSTALL_PREFIX)/bin && ln -sf ssh slogin
+	install -m 755 $(WORK_DIR)/$(PKG_DIR)/contrib/ssh-copy-id $(STAGING_INSTALL_PREFIX)/bin/ssh-copy-id
