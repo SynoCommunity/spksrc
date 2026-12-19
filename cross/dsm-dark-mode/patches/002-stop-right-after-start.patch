@@ -1,0 +1,41 @@
+# Do not build the theme when the package was stopped before the build in the
+# background took its lock.
+#
+--- src/bin/darkmode-regen.orig
++++ src/bin/darkmode-regen
+@@ -94,6 +94,11 @@
+ # A trap on INT/TERM replaces the default, so end explicitly (package stop).
+ trap 'exit 1' INT TERM
+ 
++# The package was stopped before this run got the lock: --off found no build to
++# end then, so leave its stylesheet alone. The flag is checked after the PID is
++# written, so a stop that comes later finds this run and ends it.
++[ -f "$VAR/enabled" ] || exit 0
++
+ # Build state for the desktop script (ui/status.json, readable by every
+ # signed-in user): "running", "ok" or "failed". Details stay in the log, whose
+ # place the menu names (DSM 6 keeps it in etc, not var).
+--- tests/run.sh.orig
++++ tests/run.sh
+@@ -170,6 +170,7 @@
+   for round in $(seq "${ROUNDS:-5}"); do
+     rm -rf v builds
+     mkdir v
++    touch v/enabled
+     echo webman/a.css >v/page-sheets.txt
+     [ "$start" = none ] || mkdir v/regen.lock
+     [ "$start" = dead ] && echo "$dead" >v/regen.lock/pid
+@@ -181,6 +182,13 @@
+   done
+ done
+ t "build state names the log file" "$(sed 's/"time":[0-9]*/"time":T/' P/ui/status.json)" "{\"state\":\"ok\",\"time\":T,\"log\":\"$W/v/regen.log\"}"
++rm -rf v builds
++mkdir v
++echo webman/a.css >v/page-sheets.txt
++echo off >P/ui/style.css
++echo off >P/ui/status.json
++PATH="$W/nocurl:$PATH" SYNOPKG_PKGDEST="$W/P" SYNOPKG_PKGVAR="$W/v" SYNOPKG_PKGNAME=P sh P/bin/darkmode-regen >/dev/null 2>&1
++t "package stopped before the build: no build, theme stays off" "$(ls builds 2>/dev/null)$(cat P/ui/style.css P/ui/status.json | tr '\n' ' ')$(ls v | grep -c lock)" "off off 0"
+ 
+ echo "== Borders"
+ mkdir -p gen/scripts

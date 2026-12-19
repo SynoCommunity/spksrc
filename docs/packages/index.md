@@ -21,6 +21,7 @@ Packages with detailed documentation are linked below. For packages without dedi
       <option value="Automation">Automation</option>
       <option value="Backup">Backup</option>
       <option value="CLI">CLI</option>
+      <option value="Desktop">Desktop</option>
       <option value="Development">Development</option>
       <option value="Downloads">Downloads</option>
       <option value="Home Automation">Home Automation</option>
@@ -57,6 +58,7 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr data-category="Network"><td><a href="caddy/">Caddy</a></td><td>Network</td><td>Web server with automatic HTTPS</td></tr>
     <tr data-category="Network"><td><a href="cloudflared/">Cloudflare Tunnel</a></td><td>Network</td><td>Cloudflare Tunnel client</td></tr>
     <tr data-category="Media"><td><a href="comskip/">Comskip</a></td><td>Media</td><td>Commercial detector for recorded TV</td></tr>
+    <tr data-category="Desktop"><td><a href="dsm-dark-mode/">Dark Mode for DSM</a></td><td>Desktop</td><td>Dark theme for the DSM 7 desktop</td></tr>
     <tr data-category="Downloads"><td><a href="deluge/">Deluge</a></td><td>Downloads</td><td>Feature-rich BitTorrent client</td></tr>
     <tr data-category="Network"><td><a href="dnscrypt-proxy/">dnscrypt-proxy</a></td><td>Network</td><td>DNS encryption proxy</td></tr>
     <tr data-category="Backup"><td><a href="duplicity/">Duplicity</a></td><td>Backup</td><td>Encrypted bandwidth-efficient backup</td></tr>

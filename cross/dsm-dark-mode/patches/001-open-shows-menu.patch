@@ -1,0 +1,21 @@
+# Package Center offers "Open" for the taskbar app, which did nothing:
+# show the appearance menu.
+#
+--- src/ui/DarkMode.core.js.orig
++++ src/ui/DarkMode.core.js
+@@ -1065,6 +1065,15 @@
+       // never calls it.
+       if (!this.getTrayButton && this.taskButton) this.onButtonReady(this.taskButton);
+     },
++    // DSM calls this when the app starts after login (autoLaunch, with
++    // autoCenter) and when the user opens it, e.g. with "Open" in Package
++    // Center: show the menu then.
++    open: function (config) {
++      if (config && (config.autoCenter || config.fromRestore)) return;
++      Promise.resolve(this.getTrayButton).then(() => {
++        if (this.taskButton && !this.panel.isVisible()) this.onClick();
++      });
++    },
+     onButtonReady: function (button) {
+       button.show();
+       const update = dark => button.setIconClass("sds-tray-item-darkmode " + (dark ? "is-dark" : "is-light"));

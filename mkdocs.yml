@@ -192,6 +192,8 @@ nav:
       - SynoCli Net: packages/synocli-net.md
       - SynoCli VideoDriver: packages/synocli-videodriver.md
       - SynoCli WiFi Tools: packages/synocli-wifi.md
+    - Desktop:
+      - Dark Mode for DSM: packages/dsm-dark-mode.md
     - Development:
       - Git: packages/git.md
       - PostgreSQL: packages/postgresql.md
