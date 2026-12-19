@@ -1,7 +1,8 @@
 SVC_BACKGROUND=y
 
 # The python.d plugin finds Python 3 on PATH; python314 is a package dependency.
-export PATH="/var/packages/python314/target/bin:${PATH}"
+PYTHON_DIR="/var/packages/python314/target/bin"
+export PATH="${PYTHON_DIR}:${PATH}"
 
 SERVICE_COMMAND="env NETDATA_RUN_DIR=${SYNOPKG_PKGVAR}/run/netdata ${SYNOPKG_PKGDEST}/usr/sbin/netdata -D -P ${PID_FILE}"
 
