@@ -47,6 +47,7 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr><th>Package</th><th>Category</th><th>Description</th></tr>
   </thead>
   <tbody>
+    <tr data-category="Web Apps"><td><a href="actual-budget/">Actual Budget</a></td><td>Web Apps</td><td>Local-first budgeting and expense tracking</td></tr>
     <tr data-category="Network"><td><a href="adguardhome/">AdGuard Home</a></td><td>Network</td><td>Network-wide ad blocking</td></tr>
     <tr data-category="Web Apps"><td><a href="adminer/">Adminer</a></td><td>Web Apps</td><td>Database management</td></tr>
     <tr data-category="Downloads"><td><a href="aria2/">Aria2</a></td><td>Downloads</td><td>Multi-protocol download utility</td></tr>
@@ -70,11 +71,11 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr data-category="Monitoring"><td><a href="icinga/">Icinga</a></td><td>Monitoring</td><td>Icinga 2 monitoring platform</td></tr>
     <tr data-category="Media"><td><a href="imagemagick/">ImageMagick</a></td><td>Media</td><td>Image manipulation and conversion toolkit</td></tr>
     <tr data-category="Media Server"><td><a href="immich/">Immich</a></td><td>Media Server</td><td>Self-hosted photo and video backup solution</td></tr>
+    <tr data-category="Runtime"><td><a href="java-openjdk/">Java OpenJDK</a></td><td>Runtime</td><td>OpenJDK 17, 21 and 25</td></tr>
     <tr data-category="Media Server"><td><a href="jellyfin/">Jellyfin</a></td><td>Media Server</td><td>Media streaming server</td></tr>
     <tr data-category="Media Server"><td><a href="kiwix/">Kiwix</a></td><td>Media Server</td><td>Offline Wikipedia and content server</td></tr>
     <tr data-category="Media Server"><td><a href="loom/">Loom</a></td><td>Media Server</td><td>Federated and encrypted live streaming</td></tr>
     <tr data-category="Storage"><td><a href="minio/">MinIO</a></td><td>Storage</td><td>S3-compatible object storage</td></tr>
-    <tr data-category="Runtime"><td><a href="java-openjdk/">Java OpenJDK</a></td><td>Runtime</td><td>OpenJDK 17, 21 and 25</td></tr>
     <tr data-category="Runtime"><td><a href="mono/">Mono</a></td><td>Runtime</td><td>.NET runtime</td></tr>
     <tr data-category="CLI"><td><a href="mosh/">mosh</a></td><td>CLI</td><td>Mobile shell for intermittent connectivity</td></tr>
     <tr data-category="Home Automation"><td><a href="mosquitto/">Mosquitto</a></td><td>Home Automation</td><td>MQTT message broker</td></tr>
@@ -100,13 +101,14 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr data-category="CLI"><td><a href="synocli-monitor/">SynoCli Monitor Tools</a></td><td>CLI</td><td>System monitoring tools</td></tr>
     <tr data-category="CLI"><td><a href="synocli-net/">SynoCli Network Tools</a></td><td>CLI</td><td>Network utilities</td></tr>
     <tr data-category="CLI"><td><a href="synocli-videodriver/">SynoCli Video Driver</a></td><td>CLI</td><td>Intel GPU drivers for hardware transcoding</td></tr>
-    <tr data-category="CLI"><td><a href="wetty/">WeTTY</a></td><td>CLI</td><td>Web terminal in a DSM desktop window</td></tr>
+    <tr data-category="CLI"><td><a href="synocli-wifi/">SynoCli WiFi Tools</a></td><td>CLI</td><td>WiFi connection tools for Synology NAS</td></tr>
     <tr data-category="Kernel"><td><a href="synokernel-linuxtv/">SynoKernel LinuxTV</a></td><td>Kernel</td><td>LinuxTV drivers for USB TV tuners</td></tr>
     <tr data-category="Kernel"><td><a href="synokernel-usbserial/">SynoKernel USB Serial</a></td><td>Kernel</td><td>USB serial adapter drivers</td></tr>
     <tr data-category="Kernel"><td><a href="synokernel-wifi/">SynoKernel WiFi</a></td><td>Kernel</td><td>USB WiFi adapter drivers</td></tr>
     <tr data-category="Downloads"><td><a href="transmission/">Transmission</a></td><td>Downloads</td><td>Lightweight BitTorrent client</td></tr>
     <tr data-category="Backup"><td><a href="usbsync/">USB Sync</a></td><td>Backup</td><td>Sync shared folders to and from USB/eSATA drives</td></tr>
     <tr data-category="Security"><td><a href="vaultwarden/">Vaultwarden</a></td><td>Security</td><td>Bitwarden-compatible password manager</td></tr>
+    <tr data-category="CLI"><td><a href="wetty/">WeTTY</a></td><td>CLI</td><td>Web terminal in a DSM desktop window</td></tr>
   </tbody>
 </table>
 
