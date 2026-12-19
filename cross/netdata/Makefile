@@ -7,9 +7,8 @@ PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS = cross/openssl3 cross/curl cross/lz4 cross/zstd cross/libuuid cross/libuv cross/libyaml cross/procps-ng cross/snappy cross/lm-sensors
+# env-go.mk is included after the dependency rules, so list native/go here.
 BUILD_DEPENDS = native/protoc-33 cross/aclk-schemas native/go
-# The go.d plugin's go.mod asks for go 1.27.0; set here as env-go.mk is included after the dependency rules
-NATIVE_GO = native/go
 
 HOMEPAGE = https://www.netdata.cloud
 COMMENT  = Real-time performance monitoring, done right
