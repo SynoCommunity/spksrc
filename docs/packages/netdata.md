@@ -21,7 +21,7 @@ tags:
 
 ## Prerequisites
 
-- DSM 7.0 or newer
+- DSM 7.1 or newer
 - Python 3.14 (installed automatically as a package dependency when Package Center can find it; used by the `python.d` collector plugin)
 
 ## Installation
@@ -43,7 +43,17 @@ The features then appear automatically:
 - The network connections view
 - Service discovery for databases, web servers, and other services
 - IPMI sensors when OpenIPMI hardware is available
-- Hardware sensors, kernel debugfs metrics, performance counters, and kernel slab metrics when the platform supports them
+- Hardware sensors and kernel debugfs metrics when supported by the platform
+
+The `perf` and `slabinfo` plugins are included but disabled by Netdata's upstream defaults. To enable them, add the relevant settings to `/var/packages/netdata/var/etc/netdata/netdata.conf` and restart the package:
+
+```ini
+[plugin:perf]
+    command options = all
+
+[plugins]
+    slabinfo = yes
+```
 
 If you decline the root setup, or DSM refuses it, apply the fix manually from SSH:
 
