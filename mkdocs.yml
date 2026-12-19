@@ -235,6 +235,7 @@ nav:
       - Java OpenJDK: packages/java-openjdk.md
       - Mono: packages/mono.md
     - Security:
+      - Advanced ACME: packages/advanced-acme.md
       - Google Authenticator: packages/google-authenticator.md
       - Vaultwarden: packages/vaultwarden.md
     - Storage:

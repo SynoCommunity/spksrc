@@ -1,6 +1,6 @@
 SPK_NAME = advanced-acme
 SPK_VERS = 0.1.21
-SPK_REV = 7
+SPK_REV = 1
 SPK_ICON = src/advanced-acme.png
 
 DEPENDS = cross/advanced-acme
@@ -37,7 +37,6 @@ DESCRIPTION_SVE = Automatiska SSL-certifikat för DSM från IONOS SSL \(ACME med
 DESCRIPTION_THA = ใบรับรอง SSL อัตโนมัติสำหรับ DSM จาก IONOS SSL \(ACME พร้อม External Account Binding\), Let\'s Encrypt, ZeroSSL หรือเซิร์ฟเวอร์ ACME ใดก็ได้ ตั้งค่าแบบมีตัวช่วย ยืนยันผ่าน DNS กับผู้ให้บริการ DNS กว่า 200 รายรวมถึง IONOS ต่ออายุอัตโนมัติและติดตั้งลงในตัวจัดการใบรับรองของ DSM พัฒนาบน acme.sh ทำงานโดยไม่ต้องใช้ root และยังคงทำงานหลังอัปเดต DSM
 DESCRIPTION_TRK = IONOS SSL \(External Account Binding ile ACME\), Let\'s Encrypt, ZeroSSL veya herhangi bir ACME sunucusundan DSM için otomatik SSL sertifikaları. Rehberli kurulum, IONOS dahil 200\'den fazla DNS sağlayıcısı için DNS doğrulaması, otomatik yenileme ve DSM sertifika yöneticisine yükleme. acme.sh tabanlıdır, root olmadan çalışır ve DSM güncellemelerinden etkilenmez.
 CHANGELOG = "Initial SynoCommunity release (Advanced ACME 0.1.21): acme.sh 3.1.8 with longer certificate polling for IONOS SSL, updated with the package. ECDSA P-384 is the suggested key type for Let's Encrypt and ZeroSSL; existing P-256 certificates move to P-384 at their next renewal. Several certificates in one run of the assistant, own hints for DNS timeouts and blocked DNS-over-HTTPS, optional fixed DNS wait."
-BETA = 1
 
 HOMEPAGE = https://github.com/SoulInfernoDE/synology-advanced-acme
 LICENSE  = GPL-3.0
