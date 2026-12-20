@@ -126,9 +126,9 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 20th 2026 — $(call tree) names a package's tree; root paths from BASEDIR (#7926)"
+??? note "December 20th 2026 — $(call tree) names the tree a build lives in; root paths from BASEDIR (#7926)"
 
-    - **What:** `$(call tree)` gives the tree of the package being built (`cross`, `spk`,
+    - **What:** `$(call tree)` gives the tree the build lives in (`cross`, `spk`,
       `native`, `toolchain`, `overlay`, `kernel`, ...), `$(call tree,<tree>/<package>)` that
       of a dependency. It replaces `_SPKSRC_TREE` (#7850) in help.mk, logs.mk, stage0.mk,
       plist.mk and dependency-tree.mk, and the trees dependency.mk and status.mk worked out
