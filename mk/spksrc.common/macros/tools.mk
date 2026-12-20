@@ -4,13 +4,15 @@
 # Locating tools, reading what a Makefile declares, and naming a package's tree.
 ###############################################################################
 
-# Macro: the tree a package lives in
+# Macro: the top-level directory a build lives in
 #
-#   $(call tree)                cross, spk, native, toolchain, overlay, kernel, ...
+#   $(call tree)                cross, spk, native, python, diyspk, toolchain, toolkit,
+#                               overlay, kernel, ...
 #   $(call tree,native/cmake)   native
 #
-# The directory that contains the package: this one (CURDIR) by default, or the one named,
-# as a dependency names it (<tree>/<package>) or as a path.
+# The directory that contains it -- a package, a toolchain, a toolkit, an overlay, a kernel:
+# this one (CURDIR) by default, or the one named, as a dependency names it (<tree>/<name>)
+# or as a path.
 tree = $(notdir $(patsubst %/,%,$(dir $(patsubst %/,%,$(or $(1),$(CURDIR))))))
 
 # Macro: read a variable a Makefile declares
