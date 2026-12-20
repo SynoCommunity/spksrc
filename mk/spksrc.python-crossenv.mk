@@ -32,8 +32,8 @@ PYTHON_PKG_DIR              = Python-$(PYTHON_PKG_VERS)
 # Named once: PYTHON_LIB_NATIVE reaches the environment through the exported
 # PYTHONPATH below, so a $(shell) left here would run uname per spawned process.
 HOST_ARCH                  := $(shell uname -m)
-HOSTPYTHON_LIB_NATIVE       = $(abspath $(WORK_DIR)/../../../native/$(PYTHON_PKG_NAME)/work-native/$(PYTHON_PKG_DIR)/build/lib.linux-$(HOST_ARCH)-$(PYTHON_PKG_VERS_MAJOR_MINOR))
-PYTHON_NATIVE_PATH          = $(abspath $(WORK_DIR)/../../../native/$(PYTHON_PKG_NAME)/work-native/install/usr/local/bin)
+HOSTPYTHON_LIB_NATIVE       = $(BASEDIR)/native/$(PYTHON_PKG_NAME)/work-native/$(PYTHON_PKG_DIR)/build/lib.linux-$(HOST_ARCH)-$(PYTHON_PKG_VERS_MAJOR_MINOR)
+PYTHON_NATIVE_PATH          = $(BASEDIR)/native/$(PYTHON_PKG_NAME)/work-native/install/usr/local/bin
 PYTHON_NATIVE               = $(PYTHON_NATIVE_PATH)/python3
 PYTHON_LIB_NATIVE           = $(abspath $(PYTHON_WORK_DIR)/$(PYTHON_PKG_DIR)/build/lib.linux-$(HOST_ARCH)-$(PYTHON_PKG_VERS_MAJOR_MINOR))
 PYTHON_LIB_CROSS            = $(abspath $(PYTHON_WORK_DIR)/$(PYTHON_PKG_DIR)/build/lib.linux-$(shell expr "$(TC_TARGET)" : '\([^-]*\)' )-$(PYTHON_PKG_VERS_MAJOR_MINOR))
@@ -281,7 +281,7 @@ $(CROSSENV_PATH)/build/python-cc.mk:
 	@echo PYTHON_NATIVE_PATH=$(PYTHON_NATIVE_PATH) >> $@
 	@echo PYTHON_LIB_NATIVE=$(PYTHON_LIB_NATIVE) >> $@
 	@echo PYTHON_LIB_CROSS=$(PYTHON_LIB_CROSS) >> $@
-	@echo PYTHON_SITE_PACKAGES_NATIVE=$(abspath $(WORK_DIR)/../../../native/$(PYTHON_PKG_NAME)/work-native/install/usr/local/lib/python$(PYTHON_PKG_VERS_MAJOR_MINOR)/site-packages) >> $@
+	@echo PYTHON_SITE_PACKAGES_NATIVE=$(BASEDIR)/native/$(PYTHON_PKG_NAME)/work-native/install/usr/local/lib/python$(PYTHON_PKG_VERS_MAJOR_MINOR)/site-packages >> $@
 	@echo PYTHON_INTERPRETER=$(PYTHON_INSTALL_PREFIX)/bin/python$(PYTHON_PKG_VERS_MAJOR_MINOR) >> $@
 	@echo PYTHON_VERSION=$(PYTHON_PKG_VERS_MAJOR_MINOR) >> $@
 	@echo PYTHON_LIB_DIR=lib/python$(PYTHON_PKG_VERS_MAJOR_MINOR) >> $@
@@ -291,7 +291,7 @@ $(CROSSENV_PATH)/build/python-cc.mk:
 	@echo CMAKE_TOOLCHAIN_FILE=$(abspath $(WORK_DIR)/tc_vars.cmake) >> $@
 	@echo OPENSSL_LIB_DIR=$(abspath $(PYTHON_STAGING_INSTALL_PREFIX)/lib) >> $@
 	@echo OPENSSL_INCLUDE_DIR=$(abspath $(PYTHON_STAGING_INSTALL_PREFIX)/include) >> $@
-	@echo PIP=$(abspath $(WORK_DIR)/../../../native/$(PYTHON_PKG_NAME)/work-native/install/usr/local/bin/pip) >> $@
+	@echo PIP=$(BASEDIR)/native/$(PYTHON_PKG_NAME)/work-native/install/usr/local/bin/pip >> $@
 	@echo CROSS_COMPILE_WHEELS=1 >> $@
 	@echo ADDITIONAL_WHEEL_BUILD_ARGS=--no-build-isolation >> $@
 	@echo CROSSENV_REQUIREMENTS=$(CROSSENV_REQUIREMENTS) >> $@

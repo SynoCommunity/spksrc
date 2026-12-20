@@ -94,7 +94,7 @@ post_plist_target: $(PLIST_TARGET)
 ### Build-host tools (native/) are not packaged: they contribute nothing.
 ###
 .PHONY: cat_PLIST
-ifeq ($(_SPKSRC_TREE),native)
+ifeq ($(call tree),native)
 cat_PLIST:
 	@true
 else
@@ -108,7 +108,7 @@ cat_PLIST:
 	then \
 	  $(PLIST_TRANSFORM) PLIST ; \
 	# If there is a PLIST.auto file or if parent directory is kernel \
-	elif [ -f PLIST.auto -o "$(_SPKSRC_TREE)" = "kernel" ] ; \
+	elif [ -f PLIST.auto -o "$(call tree)" = "kernel" ] ; \
 	then \
 	  cat $(WORK_DIR)/$(PKG_NAME).plist | sort | while read -r file ; \
 	  do \

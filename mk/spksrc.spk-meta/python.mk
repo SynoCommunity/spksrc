@@ -11,7 +11,7 @@ ifeq ($(strip $(PYTHON_PACKAGE)),)
 endif
 
 # set default spk/python* path to use
-PYTHON_PACKAGE_DIR = $(abspath $(CURDIR)/../../spk/$(PYTHON_PACKAGE))
+PYTHON_PACKAGE_DIR = $(BASEDIR)/spk/$(PYTHON_PACKAGE)
 PYTHON_PACKAGE_WORK_DIR = $(PYTHON_PACKAGE_DIR)/work-$(ARCH)-$(TCVERSION)
 
 PYTHON_DEPENDS += cross/$(PYTHON_PACKAGE)

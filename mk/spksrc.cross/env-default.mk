@@ -55,7 +55,7 @@ endif
 # generation is complete, independently of TC_VARS_ENV.
 TC_VARS_MK = $(WORK_DIR)/tc_vars.mk
 TC_VARS_OVERLAY_MK = $(WORK_DIR)/tc_vars.overlay.mk
-TC_WORK_DIR=$(abspath $(WORK_DIR)/../../../toolchain/$(TC)/work)
+TC_WORK_DIR=$(BASEDIR)/toolchain/$(TC)/work
 ENV += TC_WORK_DIR=$(TC_WORK_DIR)
 
 # Core toolkit variable definitions
@@ -67,7 +67,7 @@ ENV += TC_WORK_DIR=$(TC_WORK_DIR)
 # This file is framework-agnostic and is ONLY loaded once tkvars.
 ifeq ($(strip $(REQUIRE_TOOLKIT)),1)
 TK_VARS_MK = $(WORK_DIR)/tk_vars.mk
-TK_WORK_DIR=$(abspath $(WORK_DIR)/../../../toolkit/$(TK)/work)
+TK_WORK_DIR=$(BASEDIR)/toolkit/$(TK)/work
 ENV += TK_WORK_DIR=$(TK_WORK_DIR)
 endif
 
@@ -209,7 +209,7 @@ ifeq ($(strip $(GCC_DEBUG_INFO)),1)
     endif
 
     # Check compression support and add to flags
-    GCC_SUPPORTS_GZ := $(shell echo | $(WORK_DIR)/../../../toolchain/syno-$(ARCH)-$(TCVERSION)/work/$(TC_TARGET)/bin/$(TC_PREFIX)gcc -gz -E - 2>/dev/null 1>&2 && echo yes)
+    GCC_SUPPORTS_GZ := $(shell echo | $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/work/$(TC_TARGET)/bin/$(TC_PREFIX)gcc -gz -E - 2>/dev/null 1>&2 && echo yes)
     ifeq ($(strip $(GCC_SUPPORTS_GZ)),yes)
       GCC_DEBUG_FLAGS += -gz
     endif
