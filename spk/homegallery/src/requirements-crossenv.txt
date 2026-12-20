@@ -1,0 +1,2 @@
+# cryptography is built for the target architecture by spksrc.
+cryptography==51.0.1

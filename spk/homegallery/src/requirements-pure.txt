@@ -1,0 +1,3 @@
+# Generated for the SynoCommunity Python 3.12 package.
+requests==2.32.4
+PyJWT==2.12.1
