@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 20th 2026 — $(call tree) names a package's tree; root paths from BASEDIR"
+??? note "December 20th 2026 — $(call tree) names a package's tree; root paths from BASEDIR (#7926)"
 
     - **What:** `$(call tree)` gives the tree of the package being built (`cross`, `spk`,
       `native`, `toolchain`, `overlay`, `kernel`, ...), `$(call tree,<tree>/<package>)` that
@@ -141,7 +141,7 @@ If you only read one thing, read this. The details are in the dated log below.
     - **Why:** one macro and one root instead of the same computation repeated by hand.
       Nothing a build produces changes: the variables, `dependency-list-spk`, `make help`
       and the tc_vars files read the same before and after.
-    - **PR:** _pending_
+    - **PR:** [#7926](https://github.com/SynoCommunity/spksrc/pull/7926)
 
 ??? note "December 10th 2026 — Install guard for scheduled-task post-install hooks (#7902)"
 
