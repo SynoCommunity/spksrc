@@ -1,6 +1,6 @@
 SPK_NAME = rdiff-backup
-SPK_VERS = 2.2.7
-SPK_REV = 8
+SPK_VERS = 2.2.8
+SPK_REV = 9
 SPK_ICON = src/rdiff-backup.png
 
 PYTHON_PACKAGE = python314
@@ -19,11 +19,15 @@ DEPENDS = cross/librsync cross/attr cross/acl
 # [PyYAML]
 DEPENDS += cross/libyaml
 
+# [rdiff-backup]
+#   - To be built last
+DEPENDS += python/rdiff-backup
+
 MAINTAINER = SynoCommunity
 DESCRIPTION = Reverse differential backup tool, over a network or locally.
 STARTABLE = no
 DISPLAY_NAME = rdiff-backup
-CHANGELOG = "1. Update to v2.2.7. <br/>2. Migrate to Python 3.14."
+CHANGELOG = "1. Update to v2.2.8."
 
 HOMEPAGE = https://rdiff-backup.net/
 LICENSE  = GPLv2

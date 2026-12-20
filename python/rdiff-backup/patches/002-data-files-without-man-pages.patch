@@ -1,0 +1,17 @@
+The man pages in data_files are built by asciidoctor (pre_build_exec): the PyPI sdist ships
+them, the GitHub tag archive 2.2.8 is taken from does not, and the spk exposes none. spksrc
+only, not for upstream.
+
+--- setup.py.orig
++++ setup.py
+@@ -294,10 +294,6 @@
+         ),
+     ],
+     data_files=[
+-        ("share/man/man1", ["dist/rdiff-backup.1",
+-                            "dist/rdiff-backup-old.1",
+-                            "dist/rdiff-backup-delete.1",
+-                            "dist/rdiff-backup-statistics.1"]),
+         (
+             "share/doc/rdiff-backup", [
+                 "CHANGELOG.adoc",
