@@ -56,17 +56,16 @@ clean-overlay-consumers:
 	@$(MSG) "clean toolchain $(TC)"
 endif
 
-# Run by every build at tcvars time: extracts the overlay if missing (the toolchain's _all is
-# skipped once its cookie exists; MAKEFLAGS cleared), then writes the vendor gcc drivers:
+# Written by the toolchain once its overlays are in (spksrc.toolchain.mk: after depend, and at
+# every request for the toolchain), the vendor gcc drivers:
 #  x  the cpu options the overlay's Makefile names (OVERLAY_BINUTILS_GCC_VENDOR_CPU)
 #  l  -fno-use-linker-plugin where the LTO plugin is 32-bit: od reads byte 4 of its ELF
 #     header, EI_CLASS (1 = 32-bit, 2 = 64-bit)
 # Beside them, links to the vendor gcc-ar, gcc-nm and gcc-ranlib under the same prefixed
 # names: CMake looks for them next to the compiler to archive LTO objects. Links, as -B
 # means nothing to them; a toolchain older than gcc 4.7 has none.
-.PHONY: overlay-binutils-install
-overlay-binutils-install:
-	@$(if $(_OVERLAY_BINUTILS_ON),MAKEFLAGS= $(MAKE) --no-print-directory -C $(firstword $(_OVERLAY_BINUTILS_DIR)),:)
+.PHONY: overlay-binutils-gcc-vendor
+overlay-binutils-gcc-vendor: toolchain-overlays
 ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
 	@mkdir -p $(OVERLAY_BINUTILS_GCC_VENDOR_DIR) ; \
 	x='$(_OVERLAY_BINUTILS_GCC_VENDOR_CPU)' ; \
@@ -84,8 +83,6 @@ ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
 	  [ -x "$$v" ] && ln -sfn "$$v" $(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/$(TC_PREFIX)$$t ; \
 	done ; true
 endif
-# The tc_vars files wait for it: tcvars runs under the caller's jobserver.
-generate_tc_vars_mk generate_tc_vars_other: overlay-binutils-install
 
 # Report a degraded or risky state. Conditions AND wording both come from
 # spksrc.common/overlay.mk; this only picks which one to print. Hung off tcvars (not _all):
