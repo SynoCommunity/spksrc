@@ -212,10 +212,12 @@ endif
 .PHONY: toolchain-overlays
 toolchain-overlays:
 	@exec 9>$(TC_WORK_DIR).overlays.lock ; flock 9 ; \
-	for d in $(TC_OVERLAY_ALL) ; do \
-	  c=$$(basename $$d | cut -d_ -f2 | cut -d- -f1) ; \
-	  [ -f $$d/work/.$$c-install_done ] || env -i PATH=$(PATH) LOG_DIR=$(LOG_DIR) $(MAKE) --no-print-directory -C $$d || exit 1 ; \
+	for d in $(_TC_OVERLAYS_MISSING) ; do \
+	  env -i PATH=$(PATH) LOG_DIR=$(LOG_DIR) $(MAKE) --no-print-directory -C $$d || exit 1 ; \
 	done
+# Those without their install cookie (.<component>-install_done). Read before the lock: one
+# installed meanwhile only finds its own cookie and does nothing.
+_TC_OVERLAYS_MISSING = $(foreach d,$(TC_OVERLAY_ALL),$(if $(wildcard $(d)/work/.$(call overlay_component,$(d))-install_done),,$(d)))
 
 # OVERLAY_<component> family together, base layer first: overlay/binutils.mk sets the
 # shim path / -B flag that overlay/rustc.mk and tc_vars read, and overlay/rustc.mk

@@ -17,6 +17,14 @@
 # never a package build.
 ###############################################################################
 
+# Macro: the component an overlay directory carries
+#
+#   $(call overlay_component,overlay/syno-qoriq-6.2.4_rust-1.98_gcc-8.5)   rust
+#
+# The directory is syno-<arch>-<dsm>_<component>-<version>[_gcc-<version>]: the word after
+# the first '_', up to its '-'. Reads the name only, so any build may expand it.
+overlay_component = $(firstword $(subst -, ,$(word 2,$(subst _, ,$(notdir $(patsubst %/,%,$(1)))))))
+
 # Macro: the arch an overlay archive is named after
 #
 #   OVERLAY_DIST_ARCH := $(call overlay_dist_arch,$(TC_ARCH),$(TC_VERS))
