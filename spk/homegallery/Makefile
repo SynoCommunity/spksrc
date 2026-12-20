@@ -3,7 +3,7 @@ SPK_VERS = 0.1.1
 SPK_REV = 1
 SPK_ICON = src/homegallery.png
 
-PYTHON_PACKAGE = python312
+PYTHON_PACKAGE = python314
 WHEELS = src/requirements-pure.txt src/requirements-crossenv.txt
 WHEELS_OFFLINE = 1
 
