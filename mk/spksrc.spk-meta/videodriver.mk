@@ -25,7 +25,7 @@ ifeq ($(strip $(VIDEODRV_PACKAGE)),)
 endif
 
 # set default spk/synocli-videodriver path to use
-VIDEODRV_PACKAGE_DIR = $(abspath $(CURDIR)/../../spk/$(VIDEODRV_PACKAGE))
+VIDEODRV_PACKAGE_DIR = $(BASEDIR)/spk/$(VIDEODRV_PACKAGE)
 VIDEODRV_PACKAGE_WORK_DIR = $(VIDEODRV_PACKAGE_DIR)/work-$(ARCH)-$(TCVERSION)
 
 # Videodriver library dependency list (single source of truth, also

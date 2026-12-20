@@ -37,6 +37,7 @@
 #
 #  tools.mk
 #   read_makefile_var : the value a Makefile assigns to a variable, unexpanded
+#   tree              : the tree a package lives in (cross, spk, native, ...)
 #   tc                : absolute path of a cross tool, overlay-aware
 #   native            : absolute path of a host tool
 #

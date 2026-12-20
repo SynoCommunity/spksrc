@@ -126,6 +126,23 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 20th 2026 — $(call tree) names a package's tree; root paths from BASEDIR"
+
+    - **What:** `$(call tree)` gives the tree of the package being built (`cross`, `spk`,
+      `native`, `toolchain`, `overlay`, `kernel`, ...), `$(call tree,<tree>/<package>)` that
+      of a dependency. It replaces `_SPKSRC_TREE` (#7850) in help.mk, logs.mk, stage0.mk,
+      plist.mk and dependency-tree.mk, and the trees dependency.mk and status.mk worked out
+      by hand (one with a `$(shell basename ...)`). Paths from the root of the checkout take
+      `$(BASEDIR)` rather than `$(CURDIR)/../..` or `$(WORK_DIR)/../../..`: distrib,
+      packages and kernel sources, toolchain and toolkit work dirs, the native cmake, nasm,
+      go, dotnet and python tools, the spk-meta packages. The few read before
+      spksrc.common.mk sets `BASEDIR` keep their relative form (macros/archs.mk,
+      spksrc.overlay.mk, the native-toolchain component check).
+    - **Why:** one macro and one root instead of the same computation repeated by hand.
+      Nothing a build produces changes: the variables, `dependency-list-spk`, `make help`
+      and the tc_vars files read the same before and after.
+    - **PR:** _pending_
+
 ??? note "December 10th 2026 — Install guard for scheduled-task post-install hooks (#7902)"
 
     - **What:** `SCHEDULED_TASK_POSTINSTALL` adds a post-install hook to the scheduled-task

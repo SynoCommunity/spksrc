@@ -104,7 +104,7 @@ depend_target: $(PRE_DEPEND_TARGET)
 # REQUIRE_KERNEL_MODULE through ENV has no kernels of its own to walk
 ifneq ($(strip $(KERNEL_DEPEND)),)
 # As depend is also ran at toolchain-time, ensure to skip kernel-depend
-ifeq ($(filter toolchain,$(shell basename $(abspath $(CURDIR)/../))),)
+ifneq ($(call tree),toolchain)
 depend_target: kernel-depend
 endif
 endif

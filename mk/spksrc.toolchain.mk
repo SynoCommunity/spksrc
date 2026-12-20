@@ -141,7 +141,7 @@ include ../../mk/spksrc.rules.mk
 TOOLCHAIN_COOKIE = $(TC_WORK_DIR)/.$(COOKIE_PREFIX)toolchain_done
 
 TC = syno$(TC_ARCH_SUFFIX)
-TC_WORK_DIR ?= $(abspath $(WORK_DIR)/../../../toolchain/$(TC)/work)
+TC_WORK_DIR ?= $(BASEDIR)/toolchain/$(TC)/work
 
 # Define $(RUN) for other targets (download, extract, patch, etc)
 RUN = cd $(TC_WORK_DIR)/$(TC_TARGET) && env $(ENV)

@@ -11,7 +11,7 @@ ifeq ($(strip $(FFMPEG_PACKAGE)),)
 endif
 
 # set default spk/ffmpeg* path to use
-FFMPEG_PACKAGE_DIR = $(abspath $(CURDIR)/../../spk/$(FFMPEG_PACKAGE))
+FFMPEG_PACKAGE_DIR = $(BASEDIR)/spk/$(FFMPEG_PACKAGE)
 FFMPEG_PACKAGE_WORK_DIR = $(FFMPEG_PACKAGE_DIR)/work-$(ARCH)-$(TCVERSION)
 
 FFMPEG_DEPENDS += cross/$(FFMPEG_PACKAGE)
