@@ -4,7 +4,7 @@
     "items": [
       {
         "type": "textfield",
-        "desc": "Enter the Home Gallery HTTPS reverse-proxy URL. Configure the reverse proxy from this HTTPS address to HTTP 127.0.0.1:3081 and preserve the incoming Cookie header. Assign a trusted DSM certificate for the same hostname. Home Gallery is independent software, not a security product or backup solution, and is not affiliated with Synology Inc. Maintain current NAS backups.",
+        "desc": "Enter the Home Gallery HTTPS reverse-proxy URL. Configure the reverse proxy from this HTTPS address to HTTP 127.0.0.1:3081 and preserve the incoming Cookie header. Assign a trusted DSM certificate for the same hostname. Home Gallery is a convenience application, not a security product or backup solution, and does not guarantee against data loss or system failure. Maintain current NAS backups.",
         "subitems": [
           {
             "key": "wizard_home_gallery_url",

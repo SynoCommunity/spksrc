@@ -17,7 +17,7 @@ REQUIRED_MIN_DSM = 7.1
 
 MAINTAINER = itdove
 MAINTAINER_URL = https://github.com/itdove
-DESCRIPTION = Home Gallery photo slideshow dashboard for Synology Photos.
+DESCRIPTION = Photo slideshow dashboard. Convenience application, not a security product or backup solution; no guarantee against data loss or system failure. Maintain current NAS backups.
 DISPLAY_NAME = Home Gallery
 CHANGELOG = "Initial SynoCommunity package for Home Gallery 0.1.0."
 HOMEPAGE = https://github.com/itdove/home-gallery
