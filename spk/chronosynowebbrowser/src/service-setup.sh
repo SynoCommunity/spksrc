@@ -22,10 +22,6 @@ SERVICE_COMMAND="${PYTHON} -u ${APP} --config ${CONFIG}"
 SVC_BACKGROUND=y
 SVC_WRITE_PID=y
 
-# Data of the standalone package distributed before SynoCommunity
-LEGACY_VAR="/var/packages/ChronoSynoWebBrowser/var"
-LEGACY_FILES="config.json bookmarks.json vault.json"
-
 validate_preinst ()
 {
     if [ -z "${PYTHON}" ]; then
@@ -44,48 +40,14 @@ validate_preinst ()
     fi
 }
 
-# Import the data of the standalone package (all or nothing).
-# Returns 0 only if every existing legacy file could be copied.
-migrate_legacy ()
-{
-    [ -d "${LEGACY_VAR}" ] || return 1
-    [ -n "${SYNOPKG_PKGVAR}" ] || return 1
-    [ -e "${CONFIG}" ] && return 1
-    if [ ! -r "${LEGACY_VAR}/config.json" ]; then
-        echo "Previous installation found in ${LEGACY_VAR}, but it is not readable by the package: see the README to import it over SSH."
-        return 1
-    fi
-    for f in ${LEGACY_FILES}; do
-        [ -f "${LEGACY_VAR}/${f}" ] || continue
-        if ! cat "${LEGACY_VAR}/${f}" > "${SYNOPKG_PKGVAR}/${f}.import" 2>/dev/null; then
-            for g in ${LEGACY_FILES}; do
-                rm -f "${SYNOPKG_PKGVAR:?}/${g}.import"
-            done
-            echo "Could not read ${LEGACY_VAR}/${f}: nothing imported, see the README to import it over SSH."
-            return 1
-        fi
-    done
-    for f in ${LEGACY_FILES}; do
-        if [ -f "${SYNOPKG_PKGVAR}/${f}.import" ]; then
-            mv -f "${SYNOPKG_PKGVAR}/${f}.import" "${SYNOPKG_PKGVAR}/${f}"
-            chmod 600 "${SYNOPKG_PKGVAR}/${f}"
-        fi
-    done
-    return 0
-}
-
 service_postinst ()
 {
     chmod 755 "${SYNOPKG_PKGDEST}/bin/"*.sh "${APP}" "${SYNOPKG_PKGDEST}/ui/launch.cgi" 2>/dev/null
     mkdir -p "${SYNOPKG_PKGVAR}/tickets"
     chmod 700 "${SYNOPKG_PKGVAR}/tickets"
 
-    if [ "${SYNOPKG_PKG_STATUS}" = "INSTALL" ]; then
-        if migrate_legacy; then
-            echo "Settings, bookmarks and saved passwords imported from ${LEGACY_VAR}: the previous password remains valid."
-        elif [ -n "${wizard_password}" ]; then
-            CSW_PASSWORD="${wizard_password}" "${PYTHON}" "${APP}" --config "${CONFIG}" --set-password
-        fi
+    if [ "${SYNOPKG_PKG_STATUS}" = "INSTALL" ] && [ -n "${wizard_password}" ]; then
+        CSW_PASSWORD="${wizard_password}" "${PYTHON}" "${APP}" --config "${CONFIG}" --set-password
     fi
 
     # Launch configuration used by the DSM "Open" button

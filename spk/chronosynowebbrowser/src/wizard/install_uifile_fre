@@ -4,7 +4,7 @@
         "items": [
             {
                 "type": "password",
-                "desc": "ChronoSynoWebBrowser ouvre l'accès aux interfaces d'administration de vos appareils (box, routeur, caméras...). Choisissez le mot de passe qui protégera cet accès (8 caractères minimum).<br/><br/>Si l'ancien paquet autonome ChronoSynoWebBrowser est détecté et lisible, ses réglages, favoris et mots de passe enregistrés sont repris et son mot de passe reste valable : le mot de passe ci-dessous est alors ignoré. Arrêtez l'ancien paquet avant d'installer celui-ci.",
+                "desc": "ChronoSynoWebBrowser ouvre l'accès aux interfaces d'administration de vos appareils (box, routeur, caméras...). Choisissez le mot de passe qui protégera cet accès (8 caractères minimum).<br/><br/>Si l'ancien paquet autonome ChronoSynoWebBrowser est installé, arrêtez-le avant l'installation (même port 8765).",
                 "subitems": [
                     {
                         "key": "wizard_password",

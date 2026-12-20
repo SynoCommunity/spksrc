@@ -10,10 +10,10 @@ REQUIRED_MIN_DSM = 7.0
 REQUIRED_MIN_SRM = 3.0
 
 MAINTAINER = FrenchStratoBoy
-DESCRIPTION = Basic web browser to open, from your NAS, the web interfaces of the devices on your local network: router, cameras, printers, UPS and more. Only private network addresses are allowed. The application opens from the DSM main menu and is protected by its own password.
-DESCRIPTION_FRE = Navigateur web basique pour ouvrir, depuis le NAS, les interfaces web des appareils du réseau local : box, routeur, caméras, imprimantes, onduleur et autres. Seules les adresses du réseau local sont autorisées. Ouverture depuis le menu principal de DSM, avec un mot de passe propre à cette application.
+DESCRIPTION = Basic web browser to open, from your NAS, the web interfaces of the devices on your local network: router, cameras, printers, switches, Wi-Fi access points and more. Only private network addresses are allowed. The application opens from the DSM main menu and is protected by its own password.
+DESCRIPTION_FRE = Navigateur web basique pour ouvrir, depuis le NAS, les interfaces web des appareils du réseau local : box, routeur, caméras, imprimantes, switch, point d’accès wifi et autres. Seules les adresses du réseau local sont autorisées. Ouverture depuis le menu principal de DSM, avec un mot de passe propre à cette application.
 DISPLAY_NAME = ChronoSynoWebBrowser
-CHANGELOG = "Initial SynoCommunity release v1.2.3. Settings, bookmarks and saved passwords of the standalone ChronoSynoWebBrowser package are imported when possible."
+CHANGELOG = "Initial SynoCommunity release v1.2.3."
 
 HOMEPAGE = https://github.com/FrenchStratoBoy/ChronoSynoWebBrowser
 LICENSE = MIT
