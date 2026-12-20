@@ -409,7 +409,7 @@ dep-flat-mk-%: | $(DEP_FLAT_STAMP_DIR)
 # makes spk/ffmpeg8 depend on itself), printing CYCLECUT, which no reader keeps; an output with
 # a cut of another node is incomplete elsewhere and not kept. The lock spares a sibling the
 # same walk; past 20 s it walks anyway, so a cycle across two branches cannot hang.
-_dep_walk_self  = $(_SPKSRC_TREE)/$(notdir $(CURDIR))
+_dep_walk_self  = $(call tree)/$(notdir $(CURDIR))
 _dep_walk_child = DEPENDENCY_WALK=1 DEP_WALK_PATH="$(strip $(DEP_WALK_PATH) $(_dep_walk_self))" \
 	$(MAKE) -s --output-sync=target \
 		-C ../../$$dep \
