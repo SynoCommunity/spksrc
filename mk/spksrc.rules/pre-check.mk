@@ -27,7 +27,8 @@ SPK_FOLDER = $(notdir $(CURDIR))
 
 # Report a fatal pre-check, then stop. Three destinations, because each has a different
 # reader: the console, this package's own build log, and -- when CI sets it -- the
-# collected list of unsupported packages.
+# collected list of unsupported packages. The parse's walk cache goes too: no recipe of
+# this make will run to remove it.
 #
 # The build log needs saying explicitly. $(error) fires at PARSE time, so no recipe ever
 # runs, and RUNLOG does its teeing from inside one: the log was left holding the
@@ -42,6 +43,7 @@ SPK_FOLDER = $(notdir $(CURDIR))
 define precheck_fatal
 $(if $(LOGGING_ENABLED),,$(shell echo "$(lastword $(MAKEFILE_LIST)): *** $(1).  Stop." >> $(DEFAULT_LOG)))
 $(if $(BUILD_UNSUPPORTED_FILE),$(shell echo "$$(date +'%Y.%m.%d %H:%M:%S') - $(SPK_FOLDER): $(1)" >> $(BUILD_UNSUPPORTED_FILE)))
+$(if $(_DEP_WALK_MEMO_OWN),$(shell rm -rf $(DEP_WALK_MEMO)))
 $(error $(1))
 endef
 
@@ -73,7 +75,7 @@ endif
 # version is known: an ARCH the package forces (noarch) would be walked with none.
 ifneq ($(strip $(TCVERSION)),)
 ifneq ($(PRECHECK_TREE_DONE),$(WORK_DIR))
-_TREE_GATES := $(shell DEPENDENCY_WALK=1 $(MAKE) -s --no-print-directory dependency-unsupported \
+_TREE_GATES := $(shell DEPENDENCY_WALK=1 DEP_WALK_MEMO=$(DEP_WALK_MEMO) $(MAKE) -s --no-print-directory dependency-unsupported \
                    ARCH=$(ARCH) TCVERSION=$(TCVERSION) 2>/dev/null \
                    | grep -E '^(cross|driver|spk|diyspk|native|python|kernel)/' | sed 's/ /~/g')
 endif
