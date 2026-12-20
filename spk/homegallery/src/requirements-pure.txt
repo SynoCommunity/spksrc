@@ -2,3 +2,7 @@
 requests==2.32.4
 PyJWT==2.12.1
 pycparser==2.22
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+urllib3==2.8.1
