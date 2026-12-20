@@ -1,0 +1,5 @@
+rsc:app/chronosyno.py
+rsc:bin/common.sh
+rsc:bin/set-password.sh
+rsc:ui/launch.cgi
+rsc:ui/launch.html
