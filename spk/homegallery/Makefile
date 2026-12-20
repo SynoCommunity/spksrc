@@ -1,5 +1,5 @@
 SPK_NAME = homegallery
-SPK_VERS = 0.1.0
+SPK_VERS = 0.1.1
 SPK_REV = 1
 SPK_ICON = src/homegallery.png
 
@@ -19,7 +19,7 @@ MAINTAINER = itdove
 MAINTAINER_URL = https://github.com/itdove
 DESCRIPTION = Photo slideshow dashboard. Convenience application, not a security product or backup solution; no guarantee against data loss or system failure. Maintain current NAS backups.
 DISPLAY_NAME = Home Gallery
-CHANGELOG = "Initial SynoCommunity package for Home Gallery 0.1.0."
+CHANGELOG = "Home Gallery 0.1.1: update package disclaimer and documentation."
 HOMEPAGE = https://github.com/itdove/home-gallery
 LICENSE = Apache-2.0
 
