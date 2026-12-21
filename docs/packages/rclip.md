@@ -72,7 +72,7 @@ export RCLIP_DATADIR=/volume1/rclip
 |-------------|----------|-------|
 | x64 | ✓ | |
 | aarch64 | ✓ | |
-| armv7, armv5, ppc, i686 | - | No rclip build is published |
+| armv7 | - | No rclip build is published |
 
 ## See Also
 
