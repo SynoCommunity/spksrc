@@ -1,6 +1,6 @@
 SPK_NAME = homegallery
 SPK_VERS = 0.1.1
-SPK_REV = 6
+SPK_REV = 7
 SPK_ICON = src/homegallery.png
 
 PYTHON_PACKAGE = python314
