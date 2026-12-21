@@ -1,30 +1,118 @@
 --- app.py.orig
 +++ app.py
-@@ -984,14 +984,23 @@ class SynologyPhotos:
-         )
-         if not isinstance(entry, dict):
-             return False
+@@ -257,7 +257,7 @@ def package_desktop_configuration(launch_url):
+         ".url": {
+             "com.homegallery.native": {
+                 "type": "url",
+-                "icon": "images/icon_{0}.png",
++                "icon": "images/homegallery-{0}.png",
+                 "title": "Home Gallery",
+                 "desc": "Open Home Gallery",
+                 "url": launch_url,
+@@ -265,7 +265,7 @@ def package_desktop_configuration(launch_url):
+             },
+             "com.homegallery.native.settings": {
+                 "type": "url",
+-                "icon": "images/icon_{0}.png",
++                "icon": "images/homegallery-{0}.png",
+                 "title": "Home Gallery Package Settings",
+                 "desc": "Configure Home Gallery service settings",
+                 "url": admin_url,
+@@ -960,39 +960,67 @@ class SynologyPhotos:
+         if self.auth_mode != "dsm" or not self.dsm_cookie:
+             raise RuntimeError("A DSM session is required")
+         user = self.current_user()
+-        data = self._api(
+-            "SYNO.Core.User",
+-            "list",
+-            {
+-                "type": "local",
+-                "offset": 0,
+-                "limit": 5000,
+-                "sort_by": "name",
+-                "sort_direction": "ASC",
+-                "additional": json.dumps(["groups"]),
+-            },
+-        )
+-        users = data.get("users", []) if isinstance(data, dict) else []
+-        if not isinstance(users, list):
+-            return False
+-        entry = next(
+-            (
+-                candidate for candidate in users
+-                if isinstance(candidate, dict) and candidate.get("name") == user["username"]
+-            ),
+-            None,
+-        )
+-        if not isinstance(entry, dict):
+-            return False
 -        if entry.get("is_admin") is True:
-+        is_admin = entry.get("is_admin")
-+        if isinstance(is_admin, str):
-+            is_admin = is_admin.casefold() in ("1", "true", "yes")
-+        elif isinstance(is_admin, (int, bool)):
-+            is_admin = bool(is_admin)
-+        else:
-+            is_admin = False
-+        if is_admin:
-             return True
-         groups = entry.get("groups", [])
+-            return True
+-        groups = entry.get("groups", [])
 -        if isinstance(groups, str):
-+        if isinstance(groups, (str, dict)):
-             groups = [groups]
+-            groups = [groups]
 -        return any(
 -            isinstance(group, str) and group.casefold() == "administrators"
 -            for group in groups
 -        )
-+        for group in groups:
-+            if isinstance(group, dict):
-+                group = group.get("name") or group.get("group_name") or group.get("group")
-+            if isinstance(group, str) and group.casefold() == "administrators":
++        for user_type in ("local", "all"):
++            try:
++                data = self._api(
++                    "SYNO.Core.User",
++                    "list",
++                    {
++                        "type": user_type,
++                        "offset": 0,
++                        "limit": 5000,
++                        "sort_by": "name",
++                        "sort_direction": "ASC",
++                        "additional": json.dumps(["groups"]),
++                    },
++                )
++            except RuntimeError:
++                continue
++            users = data.get("users", []) if isinstance(data, dict) else []
++            if isinstance(users, dict):
++                users = list(users.values())
++            if not isinstance(users, list):
++                continue
++            entry = next(
++                (
++                    candidate
++                    for candidate in users
++                    if isinstance(candidate, dict)
++                    and (
++                        any(
++                            isinstance(candidate.get(key), str)
++                            and candidate[key].casefold() == user["username"].casefold()
++                            for key in ("name", "user_name", "username", "account")
++                        )
++                        or any(
++                            candidate.get(key) is not None
++                            and str(candidate[key]) == user["uid"]
++                            for key in ("uid", "user_id", "id")
++                        )
++                    )
++                ),
++                None,
++            )
++            if not isinstance(entry, dict):
++                continue
++            is_admin = entry.get("is_admin")
++            if isinstance(is_admin, str):
++                is_admin = is_admin.casefold() in ("1", "true", "yes")
++            elif isinstance(is_admin, (int, bool)):
++                is_admin = bool(is_admin)
++            else:
++                is_admin = False
++            if is_admin:
 +                return True
++            groups = entry.get("groups", entry.get("group", []))
++            if isinstance(groups, (str, dict)):
++                groups = [groups]
++            for group in groups:
++                if isinstance(group, dict):
++                    group = group.get("name") or group.get("group_name") or group.get("group")
++                if isinstance(group, str) and group.casefold() == "administrators":
++                    return True
 +        return False
