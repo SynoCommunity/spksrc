@@ -1,5 +1,5 @@
 diff --git app.py app.py
-index e787c6a..aefb492 100644
+index e787c6a..0bb80cb 100644
 --- app.py
 +++ app.py
 @@ -257,7 +257,7 @@ def package_desktop_configuration(launch_url):
@@ -191,3 +191,24 @@ index e787c6a..aefb492 100644
          params = dict(fields or {})
          params.update({"api": name, "version": info.get("maxVersion", 1), "method": method})
          if self.sid:
+@@ -2104,16 +2186,14 @@ class Handler(BaseHTTPRequestHandler):
+                 self._send(404, b"Not found", "text/plain; charset=utf-8")
+             return False
+         try:
+-            is_admin = self.photos.current_user_is_admin()
++            self.photos.current_user()
+         except Exception as exc:
+-            LOG.info("Could not verify DSM administrator access (%s)", type(exc).__name__)
+-            is_admin = False
+-        if not is_admin:
++            LOG.info("Could not verify DSM session for package settings (%s)", type(exc).__name__)
+             if api:
+-                self._send(403, json_bytes({"error": "DSM administrator access is required"}),
++                self._send(401, json_bytes({"error": "A DSM session is required"}),
+                            "application/json; charset=utf-8")
+             else:
+-                self._send(403, b"DSM administrator access is required", "text/plain; charset=utf-8")
++                self._send(401, b"A DSM session is required", "text/plain; charset=utf-8")
+             return False
+         return True
+ 
