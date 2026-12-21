@@ -30,7 +30,7 @@
     "Merathon listens over HTTP on this port, and DSM is open over HTTPS: your browser may refuse this link."
   );
   help.textContent = text(
-    "Pour que cette icône ouvre Merathon : créez une règle de proxy inverse HTTPS dans DSM (Portail de connexion > Avancé > Proxy inverse, avec l'en-tête WebSocket), puis indiquez son adresse dans MERATHON_PUBLIC_URL (/var/packages/Merathon/var/config.env) et redémarrez le paquet.",
-    "To make this icon open Merathon: create an HTTPS reverse proxy rule in DSM (Login Portal > Advanced > Reverse Proxy, with the WebSocket header), then put its address in MERATHON_PUBLIC_URL (/var/packages/Merathon/var/config.env) and restart the package."
+    "Pour que cette icône ouvre Merathon : créez une règle de proxy inverse HTTPS dans DSM (Portail de connexion > Avancé > Proxy inverse, avec l'en-tête WebSocket), puis indiquez son adresse dans MERATHON_PUBLIC_URL (/var/packages/merathon/var/config.env) et redémarrez le paquet.",
+    "To make this icon open Merathon: create an HTTPS reverse proxy rule in DSM (Login Portal > Advanced > Reverse Proxy, with the WebSocket header), then put its address in MERATHON_PUBLIC_URL (/var/packages/merathon/var/config.env) and restart the package."
   );
 })();

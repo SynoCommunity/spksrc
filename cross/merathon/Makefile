@@ -1,5 +1,5 @@
 PKG_NAME = merathon
-PKG_VERS = 2.19.0
+PKG_VERS = 2.26.0
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/J-Dudek/merathon/archive/refs/tags

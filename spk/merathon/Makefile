@@ -1,5 +1,5 @@
 SPK_NAME = merathon
-SPK_VERS = 2.19.0
+SPK_VERS = 2.26.0
 SPK_REV = 1
 SPK_ICON = src/merathon.png
 
@@ -7,6 +7,10 @@ DEPENDS = cross/merathon cross/merathon_web
 
 # Highest rust-version among the dependencies of the server build
 MIN_RUSTC_VERSION = 1.91
+
+# Only tested on DSM 7; the DSM menu page (app/address.js) is rewritten at each start by the service user, who owns the
+# package folder on DSM 7 only
+REQUIRED_MIN_DSM = 7.0
 
 MAINTAINER = J-Dudek
 DESCRIPTION = Merathon is a Git client with a commit graph, interactive rebase, worktrees and GitHub / GitLab pull requests. This package serves its web interface to your browser, with your repositories staying on the NAS.
