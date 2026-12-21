@@ -1,0 +1,23 @@
+[
+    {
+        "step_title": "Sécurité de l'accès",
+        "items": [
+            {
+                "type": "password",
+                "desc": "ChronoSynoWebBrowser ouvre l'accès aux interfaces d'administration de vos appareils (box, routeur, caméras...). Choisissez le mot de passe qui protégera cet accès (8 caractères minimum).<br/><br/>Si l'ancien paquet autonome ChronoSynoWebBrowser est installé, arrêtez-le avant l'installation (même port 8765).",
+                "subitems": [
+                    {
+                        "key": "wizard_password",
+                        "desc": "Mot de passe",
+                        "validator": { "allowBlank": false, "minLength": 8 }
+                    },
+                    {
+                        "key": "wizard_password_confirm",
+                        "desc": "Confirmation",
+                        "validator": { "allowBlank": false, "minLength": 8 }
+                    }
+                ]
+            }
+        ]
+    }
+]

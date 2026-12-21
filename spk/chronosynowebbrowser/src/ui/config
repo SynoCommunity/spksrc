@@ -1,0 +1,13 @@
+{
+    ".url": {
+        "com.synocommunity.packages.chronosynowebbrowser": {
+            "type": "url",
+            "title": "ChronoSynoWebBrowser",
+            "desc": "Web browser for the web interfaces of your local network devices",
+            "icon": "images/chronosynowebbrowser-{0}.png",
+            "allUsers": true,
+            "grantPrivilege": "all",
+            "url": "/webman/3rdparty/chronosynowebbrowser/launch.html"
+        }
+    }
+}
