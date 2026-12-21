@@ -95,8 +95,6 @@ _gate_req_fmt = awk -v ok='$(_mk_ok)' -v bad='$(_mk_bad)' -v ind='$(_mk_opt)' -v
 	     else printf "      %-11s %s %-26s %s%s%s\n", (NR == 1 ? "required" : ""), m, p, (t == "I" ? dim : ""), r, (t == "I" ? rst : "") ; n++ } \
 	   END { if (!n) printf "      %-11s %s all met\n", "required", ok }'
 
-# The toolchain the floors were compared against.
-_gate_toolchain = gcc $(TC_GCC)$(if $(_OVERLAY_GCC_ON),$(if $(TC_GCC_VENDOR), (overlay; vendor $(TC_GCC_VENDOR)), (overlay))) · glibc $(TC_GLIBC) · kernel $(TC_KERNEL)$(if $(TC_BINUTILS), · binutils $(TC_BINUTILS))$(if $(filter-out stable,$(TC_RUSTC)), · rustc $(TC_RUSTC))
 
 # This package's own optional dependencies its tree refuses, the count check-brief gives:
 # depend.mk's verdict 0, but for what a meta spk adds there (META_OPTIONAL_DEPENDS) and the
@@ -127,7 +125,7 @@ check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arc
 	   v="$(_mk_ok) $(C_GREEN)OK$(C_RESET)" ; \
 	fi ; \
 	printf "===>  %s%s%s · %s · check: %s\n" "$(C_BOLD)" "$(NAME)" "$(C_RESET)" "$(ARCH)-$(TCVERSION)" "$$v" ; \
-	printf "      %-11s %s\n" "toolchain" "$(_gate_toolchain)" ; \
+	printf "      %-11s %s\n" "toolchain" "$(_ovl_toolchain)" ; \
 	echo "$$rl" | $(_gate_req_fmt) ; \
 	$(_gate_optional) ; \
 	$(_gate_from_metas) ; \

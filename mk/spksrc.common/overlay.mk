@@ -20,6 +20,7 @@
 #             _OVERLAY_<c>_ON         requested AND available
 #             OVERLAY_BINUTILS_ASKED  OVERLAY_BINUTILS as the first make was given it,
 #                                     carried to every sub-make: 0 is refused beside gcc
+#             OVERLAY_GCC_ASKED       likewise for OVERLAY_GCC, off for packages for now
 #
 #   degraded  OVERLAY_BINUTILS_MISSING      wanted, arch ships none
 #             OVERLAY_GCC_NO_BINUTILS       wanted, but no binutils overlay to drive
@@ -95,6 +96,15 @@ OVERLAY_BINUTILS ?= 1
 OVERLAY_GCC      ?= 0
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
+# Not yet for package builds: CC, CXX and TC_GCC stay the vendor's, so the rust overlay and
+# $(call tc,gcc) must too. Off outside native/, where native/rustc-1.98 builds with it;
+# make overlay shows the switch as the first make was given it (OVERLAY_GCC_ASKED) as N/A.
+ifeq ($(origin OVERLAY_GCC_ASKED),undefined)
+OVERLAY_GCC_ASKED := $(OVERLAY_GCC)
+endif
+ifneq ($(call tree),native)
+override OVERLAY_GCC := 0
+endif
 
 _OVERLAY_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))overlay
 
@@ -156,7 +166,7 @@ overlay_binutils_version = $(or $(strip $(_OVERLAY_BINUTILS_PKG_VERS)),$(strip $
 # work dir, so an spk built as another's meta decides for itself rather than inheriting its
 # caller's choice. Not RUSTC_LINK_VIA_BINUTILS_OVERLAY: it derives from the overlay dirs, which the
 # child reads itself.
-FWRD_VARS += OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED
+FWRD_VARS += OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED OVERLAY_GCC_ASKED
 
 # The only way the versions travel: objects from gcc 4.3.7 will not mix with gcc 8.5 C++,
 # so a choice must hold tree-wide -- the first make's, newest or set, in every sub-make.
@@ -176,7 +186,7 @@ $(foreach c,BINUTILS GCC RUSTC,$(if $(strip $(OVERLAY_$(c)_VERSION)),$(eval expo
 #   export     the sub-makes started with MAKEFLAGS= and no FWRD_ARGS (wheels, crossenv,
 #              publish): a command-line switch is gone from MAKEFLAGS there, and only the
 #              environment still carries it to the wheels of the same package.
-export OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED
+export OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED OVERLAY_GCC_ASKED
 
 # ---- Degraded states ---------------------------------------------------------------
 # Each component defines its own (<c>_MISSING, <c>_VERSION_MISSING, ...); overlay_warn
