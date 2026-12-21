@@ -1,0 +1,44 @@
+glibc before 2.9 has <endian.h> without htole64() and the other byte-order macros the
+HACL hashes use (md5module and friends): define them from <byteswap.h> where absent.
+DSM 5.2's ppc853x has glibc 2.8.
+
+--- Modules/_hacl/include/krml/lowstar_endianness.h.orig
++++ Modules/_hacl/include/krml/lowstar_endianness.h
+@@ -14,6 +14,37 @@
+ /* ... for Linux */
+ #if defined(__linux__) || defined(__CYGWIN__) || defined (__USE_SYSTEM_ENDIAN_H__) || defined(__GLIBC__)
+ #  include <endian.h>
++/* glibc < 2.9 has <endian.h> without these (DSM 5.2 ppc853x: glibc 2.8) */
++#  if !defined(htole64)
++#    include <byteswap.h>
++#    if __BYTE_ORDER == __LITTLE_ENDIAN
++#      define htobe16(x) bswap_16(x)
++#      define htole16(x) (x)
++#      define be16toh(x) bswap_16(x)
++#      define le16toh(x) (x)
++#      define htobe32(x) bswap_32(x)
++#      define htole32(x) (x)
++#      define be32toh(x) bswap_32(x)
++#      define le32toh(x) (x)
++#      define htobe64(x) bswap_64(x)
++#      define htole64(x) (x)
++#      define be64toh(x) bswap_64(x)
++#      define le64toh(x) (x)
++#    else
++#      define htobe16(x) (x)
++#      define htole16(x) bswap_16(x)
++#      define be16toh(x) (x)
++#      define le16toh(x) bswap_16(x)
++#      define htobe32(x) (x)
++#      define htole32(x) bswap_32(x)
++#      define be32toh(x) (x)
++#      define le32toh(x) bswap_32(x)
++#      define htobe64(x) (x)
++#      define htole64(x) bswap_64(x)
++#      define be64toh(x) (x)
++#      define le64toh(x) bswap_64(x)
++#    endif
++#  endif
+ 
+ /* ... for OSX */
+ #elif defined(__APPLE__)

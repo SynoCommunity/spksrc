@@ -40,13 +40,13 @@ endif
 
 ifeq ($(strip $(DOTNET_ROOT)),)
   # dotnet sdk path
-  DOTNET_ROOT = $(WORK_DIR)/../../../native/dotnet-sdk-$(DOTNET_VERSION)/work-native
+  DOTNET_ROOT = $(BASEDIR)/native/dotnet-sdk-$(DOTNET_VERSION)/work-native
 endif
 
 ifeq ($(strip $(DOTNET_ROOT_X86)),)
   # dotnet sdk-32bit path
   DOTNET_ROOT_X86 = ""
-  # DOTNET_ROOT_X86 = $(WORK_DIR)/../../../native/dotnet-x86-sdk-$(DOTNET_VERSION)/work-native
+  # DOTNET_ROOT_X86 = $(BASEDIR)/native/dotnet-x86-sdk-$(DOTNET_VERSION)/work-native
 endif
 
 

@@ -1,0 +1,28 @@
+# Read stylesheets and images only from the DSM web root and from installed
+# packages, not from every path on a volume.
+#
+--- src/lib/darkgen.py.orig
++++ src/lib/darkgen.py
+@@ -947,15 +947,18 @@
+     return h
+ 
+ 
++# Where DSM installs packages: on a volume or on the system partition.
++PACKAGE_ROOT_RE = re.compile(r"/(?:volume[^/]*|usr/local/packages)/@appstore/[^/]+/")
++
++
+ def resolve(root, path):
+     """Real path of a file below the DSM web root, or None.
+ 
+-    Package UIs are symlinks into /var/packages (and from there to @appstore
+-    on a volume); anything else outside the web root is refused.
++    Package UIs are symlinks into /var/packages (and from there to @appstore);
++    anything else outside the web root is refused, shared folders included.
+     """
+     full = os.path.realpath(os.path.join(root, path))
+-    allowed = (os.path.realpath(root) + os.sep, "/var/packages/", "/volume")
+-    if not full.startswith(allowed) and "/@appstore/" not in full:
++    if not full.startswith(os.path.realpath(root) + os.sep) and not PACKAGE_ROOT_RE.match(full):
+         return None
+     return full if os.path.isfile(full) else None
+ 

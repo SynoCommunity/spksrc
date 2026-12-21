@@ -21,9 +21,21 @@ LICENSE  = Apache-2.0, MIT licenses
 OVERLAY_LATE_INCLUDES += ../../mk/spksrc.cross/env-rust.mk
 RUST_TC_ID = $(PKG_VERS)-$(subst -unknown-,-synology-,$(RUST_TARGET))-$(TC_ARCH)-$(TC_VERS)-gcc$(OVERLAY_RUST_GCC)
 
+# From rustc 1.95, the toolchain's synology JSON target spec loads only with
+# -Zunstable-options. Cargo passes it in the target rustflags; bin/rustc-unstable passes it
+# for callers that take one executable and add no rustflags (cargo-c's target probe,
+# meson's find_program('rustc')). tc_vars uses it wherever it exists.
+RUST_UNSTABLE_SHIM = $(INSTALL_DIR)/$(INSTALL_PREFIX)/bin/rustc-unstable
+
 .PHONY: rust-post_install
 rust-post_install:
 	@$(MSG) "Rust toolchain $(RUST_TC_ID) staged in $(RUSTUP_HOME)/toolchains"
+ifeq ($(call version_ge, $(PKG_VERS), 1.95),1)
+	@printf '%s\n' '#!/bin/sh' \
+	  '# rustc >= 1.95 loads this toolchain'"'"'s JSON target spec only with -Zunstable-options' \
+	  'exec "$${0%/*}/rustc" -Zunstable-options "$$@"' > $(RUST_UNSTABLE_SHIM)
+	@chmod 755 $(RUST_UNSTABLE_SHIM)
+endif
 	@export PATH="$(CARGO_HOME)/bin:$${PATH}" ; \
 	which rustup ; \
 	rustup --version ; \

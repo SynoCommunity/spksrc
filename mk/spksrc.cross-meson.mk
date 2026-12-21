@@ -38,6 +38,9 @@ include ../../mk/spksrc.common.mk
 # meson specific configurations
 include ../../mk/spksrc.cross/env-meson.mk
 
+# cargo-c, for a meson build that calls cargo-cbuild (USE_CARGO_C = 1)
+include ../../mk/spksrc.cross/cargo-c.mk
+
 # meson cross-file usage definition
 include ../../mk/spksrc.cross/meson-crossfile.mk
 

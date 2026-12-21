@@ -323,9 +323,9 @@ Write the script with these rules in mind:
 - Run by root, never run a file under `target/` or `var/` (the package user owns them), and
   never write into a directory the package user controls: a symlink there would send the
   write anywhere. Do such work as the package user (`su -s /bin/sh sc-<package> -c ...`).
-- DSM refuses a `%` in a task command, and the build stops on one: write `$(printf '\045')`.
-- The command starts with the `set -- <arguments>` line, so the script's shebang is not its
-  first line: write it for `/bin/sh`, not Bash.
+- A task's command is `/bin/sh <script> <arguments>`: the shebang is ignored, so write the
+  script for `/bin/sh`, not Bash. DSM refuses a `%` in a task command, so the build stops on
+  one in the arguments; the script itself may use it.
 - The arguments are Make words: no spaces or quotes inside one.
 - At uninstall the wizard starts the shutdown task, then deletes the tasks; it does not
   wait for the script to end, and the package's files go right after: keep what the

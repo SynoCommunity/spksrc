@@ -25,6 +25,10 @@ CONFIGURE_ARGS += -DCMAKE_BUILD_TYPE=$(CMAKE_BUILD_TYPE)
 # Set the default install prefix
 CONFIGURE_ARGS += -DCMAKE_INSTALL_PREFIX=$(INSTALL_PREFIX)
 
+# Generic toolchain-file configuration
+# Used for per-dependency CMAKE_TOOLCHAIN_FILE_PKG
+CMAKE_TOOLCHAIN_FILE_WRK = $(WORK_DIR)/tc_vars.cmake
+
 # DSM7 appdir
 ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
 CONFIGURE_ARGS += -DCMAKE_INSTALL_LOCALSTATEDIR=$(INSTALL_PREFIX_VAR)
@@ -52,7 +56,7 @@ endif
 # Use native cmake (latest stable)
 ifeq ($(strip $(USE_NATIVE_CMAKE)),1)
   BUILD_DEPENDS += native/cmake
-  CMAKE_PATH = $(abspath $(CURDIR)/../../native/cmake/work-native/install/usr/local/bin)
+  CMAKE_PATH = $(BASEDIR)/native/cmake/work-native/install/usr/local/bin
   ENV += PATH=$(CMAKE_PATH):$$PATH
   export PATH := $(CMAKE_PATH):$(PATH)
 endif
@@ -73,7 +77,7 @@ endif
 #    .s is raw assembly passed to as
 #    .S is assembly which expects to be preprocessed by a cpp then fed to assembler
 # Setting the following for ARM may help:
-#    ENV += AS=$(abspath $(CURDIR)/../../toolchain/syno-$(ARCH)-$(TCVERSION)/work/$(TC_TARGET)/bin/$(TC_PREFIX)gcc)
+#    ENV += AS=$(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/work/$(TC_TARGET)/bin/$(TC_PREFIX)gcc
 ifeq ($(strip $(CMAKE_USE_NASM)),1)
   # Define x86asm
   ifeq ($(findstring $(ARCH),$(i686_ARCHS) $(x64_ARCHS)),$(ARCH))
@@ -84,7 +88,7 @@ ifeq ($(strip $(CMAKE_USE_NASM)),1)
       CMAKE_ASM_COMPILER = $(HOST_NASM)
     else
       DEPENDS += native/nasm
-      NASM_PATH = $(abspath $(CURDIR)/../../native/nasm/work-native/install/usr/local/bin)
+      NASM_PATH = $(BASEDIR)/native/nasm/work-native/install/usr/local/bin
       ENV += PATH=$(NASM_PATH):$$PATH
       ENV += AS=$(NASM_PATH)/nasm
       CMAKE_ASM_COMPILER = $(NASM_PATH)/nasm

@@ -37,10 +37,13 @@
 #
 #  tools.mk
 #   read_makefile_var : the value a Makefile assigns to a variable, unexpanded
+#   tree              : the top-level directory a build lives in (cross, spk, native,
+#                       python, diyspk, toolchain, toolkit, overlay, kernel, ...)
 #   tc                : absolute path of a cross tool, overlay-aware
 #   native            : absolute path of a host tool
 #
 #  archs.mk
+#   overlay_component : the component an overlay directory carries (binutils, gcc, rust)
 #   overlay_dist_arch : the arch an overlay archive is named after
 #   toolchain_real    : the toolchain a producer builds an <arch>-<dsm> as
 #   toolchain_archs   : the archs a producer builds for a DSM version

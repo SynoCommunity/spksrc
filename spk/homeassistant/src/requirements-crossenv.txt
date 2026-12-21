@@ -6,7 +6,7 @@ crcmod==1.7                     # downloadable only for win32, installs from ind
 ### DTLSSocket==0.1.19          # no wheels in index, source only, pip wheel fails to cross compile, use python/dtlssocket
 ephem==4.1.6                    # downloadable only for python <= 313
 lru_dict==1.4.1                 # downloadable only for python <= 311
-miniaudio==1.71                 # not downloadable for aarch64
+miniaudio==1.73                 # not downloadable for aarch64
 netifaces==0.11.0               # downloadable only for python <= 39
 pyads==3.4.0                    # no wheels in index, source only
 pycrc16==0.1.2                  # no wheels in index, source only

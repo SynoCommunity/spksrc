@@ -77,7 +77,7 @@ ifeq ($(strip $(GO_NEEDS_LINUX_3_2)),)
 OPTIONAL_DEPENDS += native/go-1.23
 endif
 # The selected go's bin directory, as PYTHON_NATIVE_PATH is python's
-GO_NATIVE_PATH = $(abspath $(WORK_DIR)/../../../$(NATIVE_GO)/work-native/go/bin)
+GO_NATIVE_PATH = $(BASEDIR)/$(NATIVE_GO)/work-native/go/bin
 ENV += PATH=$(GO_NATIVE_PATH):$$PATH
 
 ENV += GOPATH=$(GOPATH)

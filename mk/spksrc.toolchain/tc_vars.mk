@@ -277,6 +277,13 @@ endif
 	echo "set(ENV{CARGO_TARGET_$(RUST_TARGET_UENV)_AR} \$${RUST_AR})" ; \
 	echo "set(ENV{CARGO_TARGET_$(RUST_TARGET_UENV)_RUSTFLAGS} $(if $(_OVERLAY_RUSTC_ON),,$(TC_EXTRA_RUSTFLAGS)))"
 
+
+# The toolchain's own -Zunstable-options shim (spksrc.overlay/rust.mk, rustc >= 1.95):
+# looked up when the tc_vars are written, after the toolchain and its overlays install.
+_TC_RUSTC_SHIM = $(wildcard $(RUSTUP_HOME)/toolchains/$(TC_RUSTUP_TOOLCHAIN)/bin/rustc-unstable)
+# Meson's rust compiler: plain rustc, with the option as a list where the toolchain needs it
+_TC_MESON_RUST_UNSTABLE = ['$(CARGO_HOME)/bin/rustc', '-Zunstable-options']
+
 .PHONY: tc_meson_cross_vars
 tc_meson_cross_vars:
 	@echo "[host_machine]" ; \
@@ -289,7 +296,9 @@ tc_meson_cross_vars:
 	$(foreach t,$(TOOLS),$(call _meson_cross_entry,$(call tool_role,$(t)),$(call tc,$(call tool_bin,$(t))))) \
 	true
 	@echo "cargo = '$(CARGO_HOME)/bin/cargo'" ; \
-	echo "rust = '$(CARGO_HOME)/bin/rustc'"
+	echo "rust = $(if $(_TC_RUSTC_SHIM),$(_TC_MESON_RUST_UNSTABLE),'$(CARGO_HOME)/bin/rustc')" ; \
+	echo "# find_program('rustc') hands its path to scripts that take one executable (librsvg's query-rustc.py)" ; \
+	echo "rustc = '$(or $(_TC_RUSTC_SHIM),$(CARGO_HOME)/bin/rustc)'"
 
 .PHONY: tc_meson_native_vars
 tc_meson_native_vars:
@@ -356,6 +365,8 @@ endif
 	echo RUST_TARGET := $(RUST_TARGET) ; \
 	echo TC_RUSTC := $(TC_RUSTC) ; \
 	echo TC_RUSTUP_TOOLCHAIN := $(TC_RUSTUP_TOOLCHAIN) ; \
+	echo "# The toolchain's rustc-unstable shim (rustc >= 1.95, JSON target), empty where it has none" ; \
+	echo TC_RUSTC_SHIM := $(_TC_RUSTC_SHIM) ; \
 	echo "# The release TC_RUSTUP_TOOLCHAIN resolved to when this file was written (informational)" ; \
 	echo TC_RUSTC_RELEASE := $$($(CARGO_HOME)/bin/rustc +$(TC_RUSTUP_TOOLCHAIN) --version 2>/dev/null | cut -d' ' -f2)
 
@@ -485,7 +496,7 @@ tcvars-sysroot-check:
 	  { echo "TC_SYSROOT = $(TC_SYSROOT) is not the sysroot $(TC_PREFIX)gcc reports: $${gcc_sysroot:-none}" >&2 ; exit 1 ; }
 
 ifeq ($(wildcard $(TCVARS_COOKIE)),)
-tcvars: overlay-binutils-warn overlay-rustc-warn overlay-binutils-install generate_tc_vars_mk generate_tc_vars_other $(TCVARS_COOKIE)
+tcvars: overlay-binutils-warn overlay-rustc-warn generate_tc_vars_mk generate_tc_vars_other $(TCVARS_COOKIE)
 
 # The check before the cookie: a failed one is not skipped next time.
 $(TCVARS_COOKIE): tcvars-sysroot-check $(POST_TCVARS_TARGET)

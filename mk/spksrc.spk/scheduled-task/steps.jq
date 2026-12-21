@@ -1,7 +1,7 @@
 # The wizard steps of a package's scheduled tasks, in one language, as {create, delete},
 # each a list: scheduled-task.mk appends create (the step that creates the tasks, then the
 # manual setup page) to the install and upgrade wizards, delete to the uninstall one.
-# Inputs: $tasks (one {event, name, script, file, sha, args} per task), $guard
+# Inputs: $tasks (one {event, name, file, sha, args} per task), $guard
 # (the one-time install guard {event, name, file, owner, script, args}), $t
 # (the texts of the language, texts/<lang>.json), $create_js, $current_js, $manual_js,
 # $delete_js, $user, $display, $desc.
@@ -11,18 +11,12 @@ def fill($k; $v): gsub("@" + $k + "@"; $v);
 def fmt($o): reduce ($o | to_entries[]) as $e (.; gsub("\\{" + $e.key + "\\}"; $e.value));
 def squote: "'" + gsub("'"; "'\\''") + "'";
 def When: if .event == "shutdown" then $t.event_shutdown else $t.event_bootup end;
-# The arguments reach the script as "set -- <arguments>" ahead of its text.
-def setline: if (.args | length) == 0 then "" else "set -- " + (.args | map(squote) | join(" ")) + "\n" end;
 def manual: "echo \"" + .sha + "  " + .file + "\" | sha256sum -c --status && /bin/sh " + .file
             + (if (.args | length) == 0 then "" else " " + (.args | map(squote) | join(" ")) end);
 
 ($user == "root") as $root
 | $create_js as $create
-| [ $tasks[] | { name, event, operation: (setline + .script) } ] as $defs
-| [ $defs[] | { task_name: .name, owner: {"0": $user}, event: .event, enable: true,
-                depend_on_task: "", notify_enable: false, notify_mail: "", notify_if_error: false,
-                description: ($display + " scheduled task"), operation_type: "script",
-                operation: .operation } ] as $taskobjs
+| [ $tasks[] | { name, event } ] as $defs
 | ([ $tasks[] as $k | (if $k.event == "shutdown" then $t.at_shutdown else $t.at_bootup end)
                 | fmt({name: ("\"" + ($k.name | html) + "\"")}) ]
    | join($t.and)) as $list
@@ -44,7 +38,7 @@ def manual: "echo \"" + .sha + "  " + .file + "\" | sha256sum -c --status && /bi
                         validator: { allowBlank: true } } ] }
       ] else [] end)),
       activate_v2: $current_js,
-      deactivate_v2: ($create | fill("TASKS"; $taskobjs | tojson) | fill("AS_ROOT"; $root | tojson)
+      deactivate_v2: ($create | fill("AS_ROOT"; $root | tojson)
                       | fill("MANUAL_TITLE"; $t.manual_title) | fill("TEXTS"; $t.js | tojson)
                       | fill("TITLE"; $t.title) | fill("GUARD"; ($guard // null | tojson)))
     }, {

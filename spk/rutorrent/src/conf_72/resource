@@ -12,6 +12,7 @@
 				"profile_desc": "PHP profile for ruTorrent",
 				"backend": 13,
 				"extensions": [
+					"curl",
 					"openssl",
 					"phar",
 					"sqlite3",

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USB Sync</title>
+<style>
+body{font:15px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1f2937;background:#f5f7fa;margin:0}
+main{max-width:620px;margin:60px auto;padding:28px 32px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+h1{font-size:20px;margin:0 0 12px}
+a.btn{display:inline-block;margin:6px 0;padding:8px 14px;border-radius:6px;background:#2878e6;color:#fff;text-decoration:none}
+.small{color:#6b7280;font-size:13px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <p id="wait">Opening USB Sync…</p>
+  <section id="help" hidden>
+    <h1>USB Sync can't open</h1>
+    <p>USB Sync is served by DSM at <code>/usbsync/</code>. Make sure the package is running in Package Center; right after an install or start DSM needs a few seconds to update its web server.</p>
+    <p>If you use an Access Control Profile, open Control Panel › Login Portal › Applications, edit <b>USB Sync</b> and choose your profile.</p>
+    <p><a class="btn" href="/usbsync/">Try again</a></p>
+    <p class="small" id="code"></p>
+  </section>
+</main>
+<script>
+// Only in DSM 7.2+ packages: DSM serves USB Sync at /usbsync/ through its own nginx (web-config). Check it answers
+// (only USB Sync answers api/me with JSON) and say why not otherwise, instead of DSM's bare 404/502 page.
+(function () {
+    function help(msg) {
+        document.getElementById("wait").hidden = true;
+        document.getElementById("help").hidden = false;
+        document.getElementById("code").textContent = msg;
+    }
+    fetch("/usbsync/api/me", {credentials: "same-origin", cache: "no-store"}).then(function (r) {
+        if ((r.headers.get("content-type") || "").indexOf("json") >= 0) { location.replace("/usbsync/"); }
+        else { help("/usbsync/ answered HTTP " + r.status + "."); }
+    }).catch(function () { help("/usbsync/ did not answer."); });
+})();
+</script>
+</body>
+</html>

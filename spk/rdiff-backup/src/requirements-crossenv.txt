@@ -5,4 +5,4 @@ psutil==7.2.2
 pylibacl==0.7.3
 pyxattr==0.8.1
 PyYAML==6.0.3
-rdiff-backup==2.2.7
+#rdiff-backup                   ==> python/rdiff-backup

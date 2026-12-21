@@ -1,6 +1,6 @@
 SPK_NAME = rutorrent
-SPK_VERS = 5.3.14
-SPK_REV = 24
+SPK_VERS = 5.3.29
+SPK_REV = 26
 SPK_ICON = src/rutorrent.png
 
 # libtorrent-rakshasa and rtorrent mandate C++20: std::ranges (GCC 10+)
@@ -16,7 +16,7 @@ REQUIRED_MIN_SRM = 3.0
 MAINTAINER = SynoCommunity
 DESCRIPTION = ruTorrent is a front-end for the popular Bittorrent client rTorrent. rTorrent is a BitTorrent client for ncurses, using the libtorrent library. The client and library is written in C++ with emphasis on speed and efficiency, while delivering equivalent features to those found in GUI based clients in an ncurses client.
 DISPLAY_NAME = ruTorrent
-CHANGELOG = "1. Upgrade ruTorrent to v5.3.14 (XMLRPC proxy policy security fix). <br/>2. Upgrade rtorrent/libtorrent to v0.16.23."
+CHANGELOG = "Update rtorrent/libtorrent to v0.16.30."
 
 HOMEPAGE = https://github.com/Novik/ruTorrent
 LICENSE = GPLv3
