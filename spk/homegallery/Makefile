@@ -1,6 +1,6 @@
 SPK_NAME = homegallery
 SPK_VERS = 0.1.1
-SPK_REV = 20
+SPK_REV = 25
 SPK_ICON = src/homegallery.png
 
 PYTHON_PACKAGE = python314
@@ -15,8 +15,9 @@ UNSUPPORTED_ARCHS = $(ARM_ARCHS) $(PPC_ARCHS) $(i686_ARCHS)
 
 REQUIRED_MIN_DSM = 7.1
 
-MAINTAINER = itdove
+MAINTAINER = ITDoVe
 MAINTAINER_URL = https://github.com/itdove
+override DISABLE_GITHUB_MAINTAINER = 1
 DESCRIPTION = Photo slideshow dashboard. Convenience application, not a security product or backup solution; no guarantee against data loss or system failure. Maintain current NAS backups.
 DISPLAY_NAME = Home Gallery
 CHANGELOG = "Home Gallery 0.1.1: update package disclaimer and documentation."

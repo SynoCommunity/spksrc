@@ -1,5 +1,5 @@
 diff --git app.py app.py
-index e787c6a..0bb80cb 100644
+index e787c6a..979a3b3 100644
 --- app.py
 +++ app.py
 @@ -257,7 +257,7 @@ def package_desktop_configuration(launch_url):
@@ -191,7 +191,26 @@ index e787c6a..0bb80cb 100644
          params = dict(fields or {})
          params.update({"api": name, "version": info.get("maxVersion", 1), "method": method})
          if self.sid:
-@@ -2104,16 +2186,14 @@ class Handler(BaseHTTPRequestHandler):
+@@ -1132,7 +1214,17 @@ class SynologyPhotos:
+             item_limit_reached = False
+             while offset < 20000:
+                 page_fields = dict(fields, offset=offset, limit=page_size)
+-                data = self._api("SYNO.Foto.Browse.Item", "list", page_fields)
++                try:
++                    data = self._api("SYNO.Foto.Browse.Item", "list", page_fields)
++                except RuntimeError as exc:
++                    if re.search(
++                        r"SYNO\.Foto\.Browse\.Item\.list returned error code (602|642)",
++                        str(exc),
++                    ):
++                        raise RuntimeError(
++                            "No album or directory selected. Go to Settings to choose one."
++                        ) from exc
++                    raise
+                 page = data.get("list", [])
+                 all_items.extend(page)
+                 if len(page) < page_size:
+@@ -2104,16 +2196,14 @@ class Handler(BaseHTTPRequestHandler):
                  self._send(404, b"Not found", "text/plain; charset=utf-8")
              return False
          try:
@@ -212,3 +231,17 @@ index e787c6a..0bb80cb 100644
              return False
          return True
  
+diff --git static/index.html static/index.html
+index 95109fb..bd2b0d4 100644
+--- static/index.html
++++ static/index.html
+@@ -280,6 +280,9 @@
+           if (err) {
+             if (String(err).indexOf('No album or directory selected') === 0) {
+               sayPhoto('No album or directory selected. Go to Settings to choose one.');
++            } else if (String(err).indexOf('The selected source has no photos') === 0 ||
++                       String(err).indexOf('No browser-supported images') === 0) {
++              sayPhoto('No displayable photos were found in the selected source. Go to Settings to choose another source.');
+             } else {
+               sayPhoto('Photos unavailable: ' + String(err));
+             }
