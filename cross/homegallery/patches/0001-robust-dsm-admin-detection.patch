@@ -1,5 +1,5 @@
 diff --git app.py app.py
-index e787c6a..8d94b65 100644
+index e787c6a..aefb492 100644
 --- app.py
 +++ app.py
 @@ -257,7 +257,7 @@ def package_desktop_configuration(launch_url):
@@ -172,3 +172,22 @@ index e787c6a..8d94b65 100644
  
      def logout_dsm_session(self):
          """Invalidate the browser's DSM web session and release local state."""
+@@ -1035,7 +1116,8 @@ class SynologyPhotos:
+                 "SYNO.Foto.Browse.Album,SYNO.Foto.Browse.Item,"
+                 "SYNO.Foto.Browse.Folder,SYNO.Foto.Sharing.Misc,"
+                 "SYNO.Foto.Thumbnail,SYNO.Foto.UserInfo,"
+-                "SYNO.FileStation.List,SYNO.FileStation.Download,SYNO.Core.User"
++                "SYNO.FileStation.List,SYNO.FileStation.Download,"
++                "SYNO.Core.User,SYNO.Core.Group.Member"
+             ),
+         }, api_context=("SYNO.API.Info", "query"))
+         self.api_info = result
+@@ -1055,7 +1137,7 @@ class SynologyPhotos:
+         self._ensure_api_info()
+         info = self.api_info.get(name)
+         if not info:
+-            raise RuntimeError("Synology Photos API is unavailable: " + name)
++            raise RuntimeError("DSM API is unavailable: " + name)
+         params = dict(fields or {})
+         params.update({"api": name, "version": info.get("maxVersion", 1), "method": method})
+         if self.sid:
