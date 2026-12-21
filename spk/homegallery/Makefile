@@ -1,6 +1,6 @@
 SPK_NAME = homegallery
 SPK_VERS = 0.1.1
-SPK_REV = 7
+SPK_REV = 8
 SPK_ICON = src/homegallery.png
 
 PYTHON_PACKAGE = python314
@@ -27,16 +27,13 @@ STARTABLE = yes
 SERVICE_USER = auto
 SERVICE_SETUP = src/service-setup.sh
 
-SERVICE_PORT = 3081
-SERVICE_PORT_TITLE = Home Gallery (HTTP)
-ADMIN_PORT = $(SERVICE_PORT)
+ADMIN_PORT = 3081
 ADMIN_PROTOCOL = http
 ADMIN_URL = /
 
 DSM_UI_DIR = app
 DSM_UI_CONFIG = src/app/config
 CONF_DIR = src/conf
-FWPORTS = src/homegallery.sc
 WIZARDS_DIR = src/wizard
 
 USE_ALTERNATE_TMPDIR = 1
