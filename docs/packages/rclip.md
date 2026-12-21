@@ -63,7 +63,7 @@ export RCLIP_DATADIR=/volume1/rclip
 
 ### Getting Help
 
-- [rclip issues](https://github.com/yurijmikhalevich/rclip/issues)
+- [rclip discussions](https://github.com/yurijmikhalevich/rclip/discussions/new/choose)
 - [SynoCommunity issues](https://github.com/SynoCommunity/spksrc/issues) for packaging problems
 
 ## Architecture Support
