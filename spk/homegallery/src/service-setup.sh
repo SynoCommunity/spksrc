@@ -13,6 +13,8 @@ export HOME_GALLERY_DSM_UI_CONFIG="${SYNOPKG_PKGDEST}/app/config"
 export HOME_GALLERY_BIND_ADDRESS=127.0.0.1
 export AUTH_MODE=dsm
 export PORT="${SERVICE_PORT:-3081}"
+SVC_CWD="${APP_DIR}"
+SERVICE_COMMAND="${PYTHON} app.py"
 
 get_dsm_https_port ()
 {
