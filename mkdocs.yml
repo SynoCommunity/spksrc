@@ -217,6 +217,7 @@ nav:
       - FFmpeg: packages/ffmpeg.md
       - GStreamer: packages/gstreamer.md
       - ImageMagick: packages/imagemagick.md
+      - rclip: packages/rclip.md
     - Media Management:
       - Flexget: packages/flexget.md
       - Radarr/Sonarr: packages/radarr-sonarr.md
