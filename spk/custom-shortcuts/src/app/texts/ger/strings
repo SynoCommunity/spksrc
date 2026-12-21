@@ -1,0 +1,8 @@
+[app]
+displayname="Custom Shortcuts"
+
+[cs]
+restart_failed="Das Paket konnte nicht automatisch neu gestartet werden. Starten Sie Custom Shortcuts im Paket-Zentrum und laden Sie diese Seite neu."
+close_one="{n} Änderung ist noch nicht im DSM-Menü. Trotzdem schließen?"
+close_other="{n} Änderungen sind noch nicht im DSM-Menü. Trotzdem schließen?"
+close_hint="Die Änderungen bleiben gespeichert. Übernehmen Sie sie mit Menü aktualisieren in der Statusleiste."
