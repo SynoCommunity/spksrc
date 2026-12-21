@@ -1,0 +1,8 @@
+[app]
+displayname="Custom Shortcuts"
+
+[cs]
+restart_failed="无法自动重新启动该套件。请在套件中心启动 Custom Shortcuts,然后重新加载此页面。"
+close_one="有 {n} 项更改尚未进入 DSM 菜单。仍要关闭吗?"
+close_other="有 {n} 项更改尚未进入 DSM 菜单。仍要关闭吗?"
+close_hint="更改仍会保留。请使用状态栏中的“更新菜单”来应用它们。"
