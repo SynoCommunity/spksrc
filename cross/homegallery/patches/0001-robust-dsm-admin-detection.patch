@@ -1,5 +1,5 @@
 diff --git app.py app.py
-index e787c6a..69e30ad 100644
+index e787c6a..12b7eb4 100644
 --- app.py
 +++ app.py
 @@ -257,7 +257,7 @@ def package_desktop_configuration(launch_url):
@@ -20,7 +20,7 @@ index e787c6a..69e30ad 100644
                  "title": "Home Gallery Package Settings",
                  "desc": "Configure Home Gallery service settings",
                  "url": admin_url,
-@@ -960,39 +960,84 @@ class SynologyPhotos:
+@@ -960,39 +960,108 @@ class SynologyPhotos:
          if self.auth_mode != "dsm" or not self.dsm_cookie:
              raise RuntimeError("A DSM session is required")
          user = self.current_user()
@@ -47,16 +47,6 @@ index e787c6a..69e30ad 100644
 -            None,
 -        )
 -        if not isinstance(entry, dict):
--            return False
--        if entry.get("is_admin") is True:
--            return True
--        groups = entry.get("groups", [])
--        if isinstance(groups, str):
--            groups = [groups]
--        return any(
--            isinstance(group, str) and group.casefold() == "administrators"
--            for group in groups
--        )
 +        for user_type in ("local", "all"):
 +            try:
 +                data = self._api(
@@ -134,6 +124,39 @@ index e787c6a..69e30ad 100644
 +                    group = group.get("name") or group.get("group_name") or group.get("group")
 +                if isinstance(group, str) and group.casefold() == "administrators":
 +                    return True
++        try:
++            group_data = self._api(
++                "SYNO.Core.Group.Member",
++                "list",
++                {"group": "administrators", "ingroup": True},
++            )
++        except RuntimeError as exc:
++            LOG.warning("DSM administrators group lookup failed: %s", exc)
+             return False
+-        if entry.get("is_admin") is True:
+-            return True
+-        groups = entry.get("groups", [])
+-        if isinstance(groups, str):
+-            groups = [groups]
+-        return any(
+-            isinstance(group, str) and group.casefold() == "administrators"
+-            for group in groups
+-        )
++        members = group_data.get("users", []) if isinstance(group_data, dict) else []
++        if isinstance(members, dict):
++            members = list(members.values())
++        for member in members if isinstance(members, list) else []:
++            if not isinstance(member, dict):
++                continue
++            if any(
++                isinstance(member.get(key), str)
++                and member[key].casefold() == user["username"].casefold()
++                for key in ("name", "user_name", "username", "account")
++            ) or any(
++                member.get(key) is not None and str(member[key]) == user["uid"]
++                for key in ("uid", "user_id", "id")
++            ):
++                return True
 +        return False
  
      def logout_dsm_session(self):
