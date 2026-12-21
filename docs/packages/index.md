@@ -57,6 +57,7 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr data-category="Backup"><td><a href="borgbackup/">Borg</a></td><td>Backup</td><td>Deduplicating backup</td></tr>
     <tr data-category="Backup"><td><a href="borgmatic/">Borgmatic</a></td><td>Backup</td><td>BorgBackup automation</td></tr>
     <tr data-category="Network"><td><a href="caddy/">Caddy</a></td><td>Network</td><td>Web server with automatic HTTPS</td></tr>
+    <tr data-category="Desktop"><td><a href="cattport/">Cattport</a></td><td>Desktop</td><td>Docker services and links as tiles in the DSM main menu</td></tr>
     <tr data-category="Network"><td><a href="cloudflared/">Cloudflare Tunnel</a></td><td>Network</td><td>Cloudflare Tunnel client</td></tr>
     <tr data-category="Media"><td><a href="comskip/">Comskip</a></td><td>Media</td><td>Commercial detector for recorded TV</td></tr>
     <tr data-category="Desktop"><td><a href="dsm-dark-mode/">Dark Mode for DSM</a></td><td>Desktop</td><td>Dark theme for the DSM 7 desktop</td></tr>
