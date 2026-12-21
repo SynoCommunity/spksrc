@@ -1,7 +1,7 @@
 [{
     "step_title": "Mettre à jour Radarr",
     "items": [{
-        "desc": "Cette mise à jour concerne les bibliothèques supplémentaires et l'intégration DSM. Il ne modifie pas votre version actuelle de Radarr."
+        "desc": "Cette mise à jour du paquet actualise l'intégration DSM et les scripts du paquet. Elle ne modifie pas votre version actuelle de Radarr."
     },{
         "desc": "Garder Radarr à jour en utilisant <b>System>Updates</b> dans l'interface Radarr."
     }]

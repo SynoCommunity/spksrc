@@ -6,6 +6,8 @@ These .NET-based packages provide media management capabilities.
 
 The newer .NET packages provide many benefits, but unfortunately not all architectures are supported. If you are unsure what architecture your NAS is running, check the [Architecture per Synology model](../reference/architectures.md) page.
 
+Radarr 7 uses the .NET 10 runtime and requires DSM 7.2 or later (glibc 2.27 or newer). DSM 7.0 and 7.1 are not supported.
+
 ## Known Issues
 
 ### Unable to Update Radarr
