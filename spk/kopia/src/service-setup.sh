@@ -20,10 +20,18 @@ service_prestart () {
     export KOPIA_SERVER_PASSWORD="${wizard_password}"
 }
 
+restrict_credentials () {
+    chmod 600 "${SYNOPKG_PKGVAR}/pwd" "${SYNOPKG_PKGVAR}/usr"
+}
+
 service_postinst () {
     if [ ! -f "${SYNOPKG_PKGVAR}/pwd" ]; then
         echo "${wizard_password}" > "${SYNOPKG_PKGVAR}/pwd"
         echo "${wizard_username}" > "${SYNOPKG_PKGVAR}/usr"
-        chmod 600 "${SYNOPKG_PKGVAR}/pwd" "${SYNOPKG_PKGVAR}/usr"
     fi
+    restrict_credentials
+}
+
+service_postupgrade () {
+    restrict_credentials
 }
