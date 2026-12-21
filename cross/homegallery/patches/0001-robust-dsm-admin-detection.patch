@@ -1,5 +1,5 @@
 diff --git app.py app.py
-index e787c6a..12b7eb4 100644
+index e787c6a..8d94b65 100644
 --- app.py
 +++ app.py
 @@ -257,7 +257,7 @@ def package_desktop_configuration(launch_url):
@@ -20,7 +20,7 @@ index e787c6a..12b7eb4 100644
                  "title": "Home Gallery Package Settings",
                  "desc": "Configure Home Gallery service settings",
                  "url": admin_url,
-@@ -960,39 +960,108 @@ class SynologyPhotos:
+@@ -960,39 +960,120 @@ class SynologyPhotos:
          if self.auth_mode != "dsm" or not self.dsm_cookie:
              raise RuntimeError("A DSM session is required")
          user = self.current_user()
@@ -141,10 +141,21 @@ index e787c6a..12b7eb4 100644
 -        return any(
 -            isinstance(group, str) and group.casefold() == "administrators"
 -            for group in groups
--        )
 +        members = group_data.get("users", []) if isinstance(group_data, dict) else []
 +        if isinstance(members, dict):
 +            members = list(members.values())
++        LOG.warning(
++            "DSM administrators group lookup result_keys=%s members_type=%s member_count=%s member_item_keys=%s",
++            sorted(str(key) for key in group_data.keys()) if isinstance(group_data, dict) else [],
++            type(members).__name__,
++            len(members) if isinstance(members, list) else "unknown",
++            sorted({
++                str(key)
++                for member in members
++                if isinstance(member, dict)
++                for key in member.keys()
++            }) if isinstance(members, list) else "unknown",
+         )
 +        for member in members if isinstance(members, list) else []:
 +            if not isinstance(member, dict):
 +                continue
