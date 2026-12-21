@@ -1,4 +1,6 @@
---- app.py.orig
+diff --git app.py app.py
+index e787c6a..3108b88 100644
+--- app.py
 +++ app.py
 @@ -257,7 +257,7 @@ def package_desktop_configuration(launch_url):
          ".url": {
@@ -18,7 +20,7 @@
                  "title": "Home Gallery Package Settings",
                  "desc": "Configure Home Gallery service settings",
                  "url": admin_url,
-@@ -960,39 +960,67 @@ class SynologyPhotos:
+@@ -960,39 +960,75 @@ class SynologyPhotos:
          if self.auth_mode != "dsm" or not self.dsm_cookie:
              raise RuntimeError("A DSM session is required")
          user = self.current_user()
@@ -69,12 +71,14 @@
 +                        "additional": json.dumps(["groups", "is_admin"]),
 +                    },
 +                )
-+            except RuntimeError:
++            except RuntimeError as exc:
++                LOG.warning("DSM administrator lookup type=%s failed: %s", user_type, exc)
 +                continue
 +            users = data.get("users", []) if isinstance(data, dict) else []
 +            if isinstance(users, dict):
 +                users = list(users.values())
 +            if not isinstance(users, list):
++                LOG.warning("DSM administrator lookup type=%s returned a non-list user collection", user_type)
 +                continue
 +            entry = next(
 +                (
@@ -97,6 +101,7 @@
 +                None,
 +            )
 +            if not isinstance(entry, dict):
++                LOG.warning("DSM administrator lookup type=%s found no matching account among %d users", user_type, len(users))
 +                continue
 +            is_admin = entry.get("is_admin")
 +            if isinstance(is_admin, str):
@@ -108,6 +113,11 @@
 +            if is_admin:
 +                return True
 +            groups = entry.get("groups", entry.get("group", []))
++            LOG.warning(
++                "DSM administrator lookup matched account but admin flag was false; is_admin_type=%s groups_type=%s",
++                type(entry.get("is_admin")).__name__,
++                type(groups).__name__,
++            )
 +            if isinstance(groups, (str, dict)):
 +                groups = [groups]
 +            for group in groups:
@@ -116,3 +126,6 @@
 +                if isinstance(group, str) and group.casefold() == "administrators":
 +                    return True
 +        return False
+ 
+     def logout_dsm_session(self):
+         """Invalidate the browser's DSM web session and release local state."""
