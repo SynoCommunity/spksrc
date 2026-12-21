@@ -43,6 +43,7 @@
 #   native            : absolute path of a host tool
 #
 #  archs.mk
+#   overlay_component : the component an overlay directory carries (binutils, gcc, rust)
 #   overlay_dist_arch : the arch an overlay archive is named after
 #   toolchain_real    : the toolchain a producer builds an <arch>-<dsm> as
 #   toolchain_archs   : the archs a producer builds for a DSM version

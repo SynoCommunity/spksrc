@@ -8,8 +8,6 @@ PKG_DIR = Python-$(PKG_VERS)
 
 # Needs C11 <stdatomic.h> (and C++11); gcc ships stdatomic.h >= 4.8
 MIN_GCC_VERSION = 4.8
-# timerfd_create() with TFD_CLOEXEC, which glibc defines from 2.9 on.
-MIN_GLIBC_VERSION = 2.9
 
 BUILD_DEPENDS = native/python314
 
@@ -50,6 +48,14 @@ INSTALL_TARGET       = $(PKG_NAME)_install
 POST_INSTALL_TARGET  = $(PKG_NAME)_post_install
 
 include ../../mk/spksrc.common.mk
+
+# glibc before 2.9: <endian.h> without htole64() and the other byte-order macros the HACL
+# hashes use, which patches/glibc-lt-2.9 defines; and timerfd_create() without
+# TFD_CLOEXEC, which os.timerfd_create() always passes, so that optional API is left out.
+ifeq ($(call version_lt,$(TC_GLIBC),2.9),1)
+PATCHES += $(sort $(wildcard patches/glibc-lt-2.9/*.patch))
+CONFIGURE_ARGS += ac_cv_func_timerfd_create=no
+endif
 
 # optionally generate optimized code
 ifeq ($(strip $(PYTHON_OPTIMIZE)),1)
