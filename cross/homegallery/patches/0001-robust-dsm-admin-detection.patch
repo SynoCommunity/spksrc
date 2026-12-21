@@ -1,0 +1,30 @@
+--- app.py.orig
++++ app.py
+@@ -984,14 +984,23 @@ class SynologyPhotos:
+         )
+         if not isinstance(entry, dict):
+             return False
+-        if entry.get("is_admin") is True:
++        is_admin = entry.get("is_admin")
++        if isinstance(is_admin, str):
++            is_admin = is_admin.casefold() in ("1", "true", "yes")
++        elif isinstance(is_admin, (int, bool)):
++            is_admin = bool(is_admin)
++        else:
++            is_admin = False
++        if is_admin:
+             return True
+         groups = entry.get("groups", [])
+-        if isinstance(groups, str):
++        if isinstance(groups, (str, dict)):
+             groups = [groups]
+-        return any(
+-            isinstance(group, str) and group.casefold() == "administrators"
+-            for group in groups
+-        )
++        for group in groups:
++            if isinstance(group, dict):
++                group = group.get("name") or group.get("group_name") or group.get("group")
++            if isinstance(group, str) and group.casefold() == "administrators":
++                return True
++        return False

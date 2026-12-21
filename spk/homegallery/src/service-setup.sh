@@ -58,6 +58,17 @@ write_package_config ()
     fi
 }
 
+sync_package_ui ()
+{
+    HOME_GALLERY_CONFIG_FILE="${HOME_GALLERY_CONFIG_FILE}" \
+    HOME_GALLERY_DSM_UI_CONFIG="${HOME_GALLERY_DSM_UI_CONFIG}" \
+    "${PYTHON}" "${APP_DIR}/app.py" --sync-package-ui
+
+    if [ -f "${HOME_GALLERY_DSM_UI_CONFIG}" ]; then
+        sed -i 's#images/icon_{0}\.png#images/homegallery-{0}.png#g' "${HOME_GALLERY_DSM_UI_CONFIG}"
+    fi
+}
+
 service_postinst ()
 {
     install_python_virtualenv
@@ -66,6 +77,8 @@ service_postinst ()
 
     if [ "${SYNOPKG_PKG_STATUS}" = "INSTALL" ]; then
         write_package_config
+    else
+        sync_package_ui
     fi
 }
 
