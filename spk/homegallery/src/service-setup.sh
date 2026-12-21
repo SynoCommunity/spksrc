@@ -52,6 +52,10 @@ write_package_config ()
     HOME_GALLERY_LAUNCH_URL="${launch_url}" \
     SYNOLOGY_URL="https://${host}:$(get_dsm_https_port)" \
     "${PYTHON}" "${APP_DIR}/app.py" --write-package-config
+
+    if [ -f "${HOME_GALLERY_DSM_UI_CONFIG}" ]; then
+        sed -i 's#images/icon_{0}\.png#images/homegallery-{0}.png#g' "${HOME_GALLERY_DSM_UI_CONFIG}"
+    fi
 }
 
 service_postinst ()
