@@ -1,0 +1,8 @@
+[
+    {
+        "step_title": "Remove NetBox",
+        "items": [{
+            "desc": "The PostgreSQL database and login will remain in place. Keep your package data, including instance.json, media, scripts and reports, to reuse this installation. Back up these files and the database before uninstalling."
+        }]
+    }
+]

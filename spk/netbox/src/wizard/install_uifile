@@ -1,0 +1,47 @@
+[
+    {
+        "step_title": "NetBox database",
+        "invalid_next_disabled_v2": true,
+        "items": [
+            {
+                "desc": "Use SynoCommunity PostgreSQL with ltree on port 5433, or a separate PostgreSQL 15–17 instance with ltree on this NAS. The system port 5432 is reserved. NetBox creates a dedicated database and login. Administrator credentials are used only during setup. An existing NetBox instance with saved settings will be reused."
+            },
+            {
+                "type": "textfield",
+                "desc": "Local PostgreSQL port",
+                "subitems": [{"key": "wizard_pg_port", "desc": "Port", "defaultValue": "5433", "validator": {"allowBlank": false, "regex": {"expr": "/^(?!5432$)[1-9][0-9]{3,4}$/", "errorText": "Use a non-system PostgreSQL port."}}}]
+            },
+            {
+                "type": "textfield",
+                "desc": "PostgreSQL administrator",
+                "subitems": [{"key": "wizard_pg_user", "desc": "Username", "defaultValue": "pgadmin", "validator": {"allowBlank": false}}]
+            },
+            {
+                "type": "password",
+                "desc": "PostgreSQL administrator password",
+                "subitems": [{"key": "wizard_pg_password", "desc": "Password", "validator": {"allowBlank": false}}]
+            },
+            {
+                "type": "textfield",
+                "desc": "New database and role",
+                "subitems": [{"key": "wizard_db", "desc": "Name", "defaultValue": "netbox", "validator": {"allowBlank": false, "regex": {"expr": "/^(?!pg_)[a-z][a-z0-9_]{0,62}$/", "errorText": "Use lowercase letters, digits and underscores. Start with a letter and avoid the pg_ prefix."}}}]
+            }
+        ]
+    },
+    {
+        "step_title": "NetBox access",
+        "invalid_next_disabled_v2": true,
+        "items": [
+            {
+                "type": "textfield",
+                "desc": "NAS hostname or IPv4 address and optional reverse proxy hostname, separated by commas. Omit protocols and ports.",
+                "subitems": [{"key": "wizard_hosts", "desc": "Allowed hosts", "validator": {"allowBlank": false, "regex": {"expr": "/^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}(, *[a-zA-Z0-9][a-zA-Z0-9.-]{0,252})*$/", "errorText": "Enter comma-separated hostnames or IPv4 addresses."}}}]
+            },
+            {
+                "type": "password",
+                "desc": "Choose a password for the initial NetBox account named admin.",
+                "subitems": [{"key": "wizard_admin_password", "desc": "Password", "validator": {"allowBlank": false, "regex": {"expr": "/^.{12,}$/", "errorText": "Enter at least 12 characters."}}}]
+            }
+        ]
+    }
+]
