@@ -1,6 +1,6 @@
 ---
 title: rclip
-description: Photo search by text or image
+description: grep for images – local, offline image search for the terminal
 tags:
   - packages
   - media
