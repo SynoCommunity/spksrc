@@ -116,6 +116,7 @@ The following extensions are built into the package and can be enabled on any da
 - **unaccent** — text search dictionary that removes accents
 - **cube** — multi-dimensional cube data type
 - **earthdistance** — calculates great-circle distances
+- **ltree** — stores and queries hierarchical paths (required by [NetBox 4.7 and later](https://netboxlabs.com/docs/netbox/release-notes/version-4.7))
 - **pg_trgm** — trigram matching for fuzzy text search
 - **uuid-ossp** — UUID generation functions
 

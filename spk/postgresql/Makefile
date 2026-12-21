@@ -1,13 +1,13 @@
 SPK_NAME = postgresql
 SPK_VERS = 17.12
-SPK_REV = 7
+SPK_REV = 8
 SPK_ICON = src/postgresql.png
 
 DEPENDS = cross/postgresql
 
 MAINTAINER = DigitalBox98
 DESCRIPTION = PostgreSQL is a powerful, open source object-relational database system with over 30 years of active development. This package includes PostGIS and pgvector extensions for DSM 7+.
-CHANGELOG = "1. Update PostgreSQL to 17.12 (security fixes). <br/>2. Includes PostGIS 3.7.0 and pgvector 0.8.7"
+CHANGELOG = "1. Include the ltree extension for hierarchical data, required by NetBox 4.7 and later."
 DISPLAY_NAME = PostgreSQL
 STARTABLE = yes
 
