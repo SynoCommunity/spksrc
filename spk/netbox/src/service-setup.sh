@@ -1,7 +1,7 @@
 umask 077
 export SYNOPKG_PKGVAR SYNOPKG_PKGDEST SERVICE_PORT
 export HOME="${SYNOPKG_PKGVAR}"
-export PYTHONNOUSERSITE=1
+export PYTHONNOUSERSITE=1 MALLOC_ARENA_MAX=2
 export PATH="${SYNOPKG_PKGDEST}/env/bin:/var/packages/python312/target/bin:${PATH}"
 
 NETBOX_DIR="${SYNOPKG_PKGDEST}/share/netbox"

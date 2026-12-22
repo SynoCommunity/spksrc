@@ -1,4 +1,5 @@
 """Keep NetBox's private Redis, web server and queue worker together."""
+import json
 import os
 import signal
 import subprocess
@@ -35,7 +36,7 @@ def private_redis():
         "/var/packages/redis/target/bin/redis-server",
         "--port", "0", "--unixsocket", sock, "--unixsocketperm", "700",
         "--dir", str(data), "--appendonly", "yes", "--save", "",
-        "--maxmemory", "128mb", "--maxmemory-policy", "noeviction",
+        "--maxmemory", "64mb", "--maxmemory-policy", "noeviction",
     ])
     try:
         client = Redis(unix_socket_path=sock, socket_connect_timeout=1, socket_timeout=1)
@@ -61,13 +62,21 @@ def serve():
 
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
+    # All three child services inherit this CPU set. Leave the installer unrestricted.
+    try:
+        os.sched_setaffinity(0, {max(os.sched_getaffinity(0))})
+    except (AttributeError, OSError) as exc:
+        print(f"Cannot restrict NetBox to one CPU: {exc}", file=sys.stderr)
+
+    config = json.loads((ROOT / "instance.json").read_text())
+    bind = "127.0.0.1" if config.get("proxy") else "0.0.0.0"
     children = []
     with private_redis() as server:
         try:
             children.append(subprocess.Popen([
-                PYTHON, "-m", "gunicorn", "--workers", "1", "--threads", "3",
+                PYTHON, "-m", "gunicorn", "--workers", "1", "--threads", "2",
                 "--timeout", "120", "--graceful-timeout", "10",
-                "--bind", "0.0.0.0:" + os.environ["SERVICE_PORT"], "synology_wsgi:application",
+                "--bind", bind + ":" + os.environ["SERVICE_PORT"], "synology_wsgi:application",
             ], cwd=APP))
             children.append(subprocess.Popen([PYTHON, "manage.py", "rqworker"], cwd=APP))
             while all(p.poll() is None for p in [server, *children]):

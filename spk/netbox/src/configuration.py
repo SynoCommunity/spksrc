@@ -7,6 +7,7 @@ _root = Path(os.environ["SYNOPKG_PKGVAR"])
 _config = json.loads((_root / "instance.json").read_text())
 
 ALLOWED_HOSTS = _config["hosts"]
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = _config.get("proxy", False)
 SECRET_KEY = _config["secret_key"]
 API_TOKEN_PEPPERS = {int(k): v for k, v in _config["peppers"].items()}
 DATABASES = {

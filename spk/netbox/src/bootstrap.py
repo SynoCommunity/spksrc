@@ -1,4 +1,5 @@
 """Provision a new instance or upgrade the database belonging to this package."""
+import html
 import json
 import os
 import re
@@ -17,16 +18,40 @@ INSTANCE = ROOT / "instance.json"
 PG_HOST = "127.0.0.1"
 
 
+def access(value):
+    value = value.strip().lower()
+    proxy = value.startswith("https://")
+    if proxy:
+        value = value.removeprefix("https://").removesuffix("/")
+    hosts = [h.strip() for h in value.split(",")]
+    label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+    if (proxy and len(hosts) != 1) or not all(
+        len(h) <= 253 and all(re.fullmatch(label, part) for part in h.split(".")) for h in hosts
+    ):
+        sys.exit("Enter hostnames or IPv4 addresses, or a single HTTPS proxy URL without a port or path.")
+    return {"hosts": hosts, "proxy": proxy}
+
+
+def write_launcher(config):
+    host = config["hosts"][0]
+    target = f"https://{host}/" if config.get("proxy") else f"http://{host}:{os.environ['SERVICE_PORT']}/"
+    url = html.escape(target, quote=True)
+    page = Path(os.environ["SYNOPKG_PKGDEST"]) / "app" / "open.html"
+    page.write_text(
+        '<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer">'
+        f'<meta http-equiv="refresh" content="0;url={url}"><title>NetBox</title>'
+        f'<a href="{url}" rel="noreferrer">Open NetBox</a>\n'
+    )
+    page.chmod(0o644)
+
+
 def provision(wizard):
     name = wizard["wizard_db"]
     port = int(wizard.get("wizard_pg_port", "5433"))
     if not 1024 <= port <= 65535 or port == 5432:
         sys.exit("Invalid or reserved PostgreSQL port.")
-    hosts = [h.strip().lower() for h in wizard["wizard_hosts"].split(",")]
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", name) or name.startswith("pg_"):
         sys.exit("Use a lowercase database name starting with a letter, without the pg_ prefix.")
-    if not all(re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,252}", h) for h in hosts):
-        sys.exit("Enter DNS names or IPv4 addresses without ports or URL schemes.")
     if len(wizard["wizard_admin_password"]) < 12:
         sys.exit("The NetBox administrator password must have at least 12 characters.")
 
@@ -34,7 +59,7 @@ def provision(wizard):
         "database": name,
         "port": port,
         "password": secrets.token_urlsafe(36),
-        "hosts": hosts,
+        **access(wizard["wizard_hosts"]),
         "secret_key": secrets.token_urlsafe(64),
         "peppers": {"1": secrets.token_urlsafe(64)},
         "create_admin": True,
@@ -79,10 +104,18 @@ def backup(config):
 def main():
     os.umask(0o077)
     wizard = {k: os.environ.pop(k) for k in list(os.environ) if k.startswith("wizard_")}
+    assets_only = False
     if INSTANCE.exists():
         config = json.loads(INSTANCE.read_text())
+        if wizard.get("wizard_hosts", "").strip():
+            config.update(access(wizard["wizard_hosts"]))
+        # Replacing the SPK within a NetBox release needs new assets only.
+        old = os.environ.get("SYNOPKG_OLD_PKGVER", "").rpartition("-")[0]
+        new = os.environ.get("SYNOPKG_PKGVER", "").rpartition("-")[0]
         if not config.get("create_admin"):
-            backup(config)
+            assets_only = bool(old) and old == new and os.environ["SYNOPKG_PKG_STATUS"] == "UPGRADE"
+            if not assets_only:
+                backup(config)
     elif os.environ["SYNOPKG_PKG_STATUS"] == "INSTALL":
         config = provision(wizard)
     else:
@@ -91,14 +124,20 @@ def main():
     for folder in ("media", "reports", "scripts"):
         (ROOT / folder).mkdir(exist_ok=True)
     with private_redis():
-        subprocess.run([PYTHON, "manage.py", "upgrade", "--no-input", "--build-docs"],
-                       cwd=APP, check=True, stdout=sys.stderr)
+        if assets_only:
+            subprocess.run([Path(PYTHON).with_name("zensical"), "build", "-c"],
+                           cwd=APP.parent, check=True, stdout=sys.stderr)
+            command = ["collectstatic", "--no-input"]
+        else:
+            command = ["upgrade", "--no-input", "--build-docs"]
+        subprocess.run([PYTHON, "manage.py", *command], cwd=APP, check=True, stdout=sys.stderr)
         if config.get("create_admin"):
             subprocess.run([PYTHON, "manage.py", "createsuperuser", "--noinput",
                             "--username", "admin", "--email", ""], cwd=APP, check=True,
                            env={**os.environ, "DJANGO_SUPERUSER_PASSWORD": wizard["wizard_admin_password"]})
             del config["create_admin"]
-            save(config)
+    write_launcher(config)
+    save(config)
 
 
 if __name__ == "__main__":

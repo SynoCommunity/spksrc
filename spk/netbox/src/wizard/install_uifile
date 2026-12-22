@@ -34,8 +34,8 @@
         "items": [
             {
                 "type": "textfield",
-                "desc": "NAS hostname or IPv4 address and optional reverse proxy hostname, separated by commas. Omit protocols and ports.",
-                "subitems": [{"key": "wizard_hosts", "desc": "Allowed hosts", "validator": {"allowBlank": false, "regex": {"expr": "/^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}(, *[a-zA-Z0-9][a-zA-Z0-9.-]{0,252})*$/", "errorText": "Enter comma-separated hostnames or IPv4 addresses."}}}]
+                "desc": "Enter NAS hostnames or IPv4 addresses separated by commas. DSM opens the first one over HTTP. For a local reverse proxy enter only https://netbox.example.com with your hostname. Configure DSM separately to forward HTTPS to HTTP on 127.0.0.1:8017. This disables direct access.",
+                "subitems": [{"key": "wizard_hosts", "desc": "Web access", "validator": {"allowBlank": false, "regex": {"expr": "/^(https:\\/\\/[a-zA-Z0-9.-]+\\/?|[a-zA-Z0-9.-]+(, *[a-zA-Z0-9.-]+)*)$/", "errorText": "Enter hostnames or one HTTPS URL without a port or path."}}}]
             },
             {
                 "type": "password",
