@@ -24,6 +24,7 @@ _gate_excl      = $(strip $(EXCLUDE_DEPENDS) $(_gate_meta_spks) $(foreach n,$(_g
 _gate_meta_opt  = $(filter-out $(foreach n,$(filter-out $(_gate_meta_all),$(META_NAMESPACES)),$($(n)_DEPENDS)),$(META_OPTIONAL_DEPENDS))
 # The dependencies its Makefile names, without the metas and the optional ones.
 _gate_direct    = $(filter-out $(_gate_excl) $(filter-out $(_ODEP_REQ_CANDS),$(OPTIONAL_DEPENDS)),$(DEPENDS))
+_gate_root      = $(call tree)/$(notdir $(CURDIR))
 
 # Required is the walk an arch context already defines, the whole tree: a meta that refuses
 # the arch refuses the build. The tree without the metas is then read again, raw with
@@ -54,8 +55,6 @@ _gate_subs = if [ $$nreq -gt 0 ] ; then \
 	  for d in $(_gate_meta_spks) ; do $(call _gate_sub,-u PRECHECK_TREE_DONE $(foreach m,$(META_NAMESPACES),-u $(m)_PACKAGE)) ; done ; \
 	fi
 
-_gate_report = python3 $(BASEDIR)/mk/spksrc.rules/check-report.py --target $(ARCH)-$(TCVERSION)
-
 # This package's own optional dependencies its tree refuses, the count check-brief gives:
 # depend.mk's verdict 0, but for what a meta spk adds there (META_OPTIONAL_DEPENDS) and the
 # versions of a required alternative (_ODEP_REQ_CANDS): glib-latest passed over for
@@ -69,9 +68,8 @@ _gate_refused = $(patsubst cross/%,%,$(foreach p,$(sort $(filter-out $(DEPENDS) 
 check: SHELL:=/bin/bash
 check:  ## Report the capability gates ARCH/TCVERSION fails (see also check-<arch>-<vers>)
 	@$(_gate_walks) ; \
-	{ echo "$$optl" ; echo "$$opt" | sed 's/^/GATE /' ; echo "$$req" | sed 's/^/REQ /' ; $(_gate_subs) ; } \
-	| CHECK_INFO=$(CHECK_INFO) $(_gate_report) check --name '$(NAME)' --root '$(call tree)/$(notdir $(CURDIR))' \
-	    --toolchain '$(_ovl_toolchain)' --direct '$(_gate_direct)' --metas '$(_gate_meta_spks)'
+	{ echo "$$optl" ; echo "$$opt" | sed 's/^/GATE /' ; echo "$$req" | sed 's/^/REQ /' ; $(_gate_subs) ; \
+	  $(call report_vars,$(_ovl_vars) _gate_root _gate_direct _gate_meta_spks CHECK_INFO) } | $(REPORT) check
 
 # The goal-shaped form, for symmetry with arch-<arch>-<vers>. Carries the pair in the goal
 # rather than in variables, so the parse it runs under has no ARCH to be refused for.
@@ -85,4 +83,4 @@ check-%:
 .PHONY: check-brief
 check-brief: SHELL:=/bin/bash
 check-brief:
-	@$(_gate_walk) | sed 's/^/REQ /' | $(_gate_report) brief --refused '$(_gate_refused)'
+	@{ $(_gate_walk) | sed 's/^/REQ /' ; $(call report_vars,REPORT_TARGET _gate_refused) } | $(REPORT) check-brief

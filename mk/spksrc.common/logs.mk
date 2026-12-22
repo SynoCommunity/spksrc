@@ -15,6 +15,7 @@
 #  C_BOLD C_DIM C_RED C_GREEN C_YELLOW C_CYAN C_RESET
 #                 : report colours for printf "%s" arguments, empty when
 #                   SPKSRC_COLOR is 0 (no terminal, NO_COLOR)
+#  REPORT         : the reports' printer, fed $(call report_vars,<names>)
 #
 #  DEFAULT_LOG    : default build log file
 #  CROSSENV_LOG   : cross-environment build log file
@@ -52,6 +53,12 @@ C_GREEN  = $(call _c,32)
 C_YELLOW = $(call _c,33)
 C_CYAN   = $(call _c,36)
 C_RESET  = $(call _c,0)
+
+# make overlay and check, and the lines an arch build starts with: make decides,
+# report.py prints. $(call report_vars,<names>) pipes those variables to it, one VAR line each.
+REPORT        = python3 $(BASEDIR)/mk/spksrc.common/report.py
+REPORT_TARGET = $(ARCH)-$(TCVERSION)
+report_vars   = $(foreach v,$(1),printf '%s\n' 'VAR $(v)=$(strip $($(v)))' ;)
 
 ifneq ($(filter toolchain overlay,$(call tree)),)
   DEFAULT_LOG = $(LOG_DIR)/build-$(or $(lastword $(subst -, ,$(TC_NAME))),$(TC_ARCH))-$(TC_VERS).log
