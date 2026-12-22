@@ -195,10 +195,10 @@ If you only read one thing, read this. The details are in the dated log below.
       what it explains, the required alternatives picked (`versions`) and, under
       `from metas`, the meta spks it builds first, each marked: ✓ obtained, ✗ blocking (red), ✗ optional not obtained (grey). Both run for a
       refused arch too; `check` then exits 2, as the build would, except under `make help`
-      (`CHECK_INFO=1`). `mk/spksrc.common/report.py` prints `overlay` and `check`, from
-      the make variables and the walks in `check.mk` piped to it. Colours from one palette in `logs.mk` (`C_BOLD`, `C_RED`, ...),
-      which `make help` uses as well: on in a terminal or CI, off with `NO_COLOR` or
-      `SPKSRC_COLOR=0`.
+      (`CHECK_INFO=1`). `mk/spksrc.common/report.py` prints `make help`, `overlay` and
+      `check` and the build-start lines, from the make variables and the walks of the tree
+      piped to it (`$(call report_vars,...)`, `logs.mk`): make decides, it only prints.
+      Colours on in a terminal or CI, off with `NO_COLOR` or `SPKSRC_COLOR=0`.
     - **Why:** fifteen lines at every build start to say the overlays are on, and a
       `default` that never said what it defaulted to.
     - **PR:** [#7888](https://github.com/SynoCommunity/spksrc/pull/7888)
