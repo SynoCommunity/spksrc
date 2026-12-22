@@ -473,11 +473,10 @@ branch on would demand, never a reason to refuse the build; one no line explains
 below an entry for other archs and is not shown. **versions** are the required
 alternatives (a virtual package, `a|b` with no switch): the version picked, ✗ when it
 refuses the build itself, and those passed over with their gate. The meta spks the
-package depends on come last, under `from metas`, each under `spk/<name>` with its whole
-tree -- its packages, gates, versions and own metas, as `make check` in its directory
-would show them -- and left out of the sections above with what they provide
-(`cross/ffmpeg8` for the ffmpeg meta). A meta already shown is not repeated: tvheadend
-lists python314 once, not again under ffmpeg8. A **runtime floor**
+package depends on come last, under `from metas`, one line each, marked as a required
+dependency is (✗ in grey: `depends on` the gates in its tree), and left out of the sections
+above with what they provide (`cross/ffmpeg8` for the ffmpeg meta); `make check` in the
+meta's directory gives its tree in detail. A **runtime floor**
 (glibc, kernel) is one no
 toolchain can lift. A package under both a required and an optional parent counts as
 required.
