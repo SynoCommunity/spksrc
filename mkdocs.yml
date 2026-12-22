@@ -246,6 +246,7 @@ nav:
       - MinIO: packages/minio.md
     - Sync:
       - Syncthing: packages/syncthing.md
+      - WebDAV Turbo: packages/webdavturbo.md
     - Web Apps:
       - Actual Budget: packages/actual-budget.md
       - Adminer: packages/adminer.md
