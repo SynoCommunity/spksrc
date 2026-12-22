@@ -23,8 +23,7 @@ NAS. It searches folders where the photos already are, with no import and no ser
 - DSM 7.2 or later
 - An x64 or aarch64 NAS
 - SSH access
-- The **User Home** service (Control Panel › User & Group › Advanced › User Home), or `RCLIP_DATADIR` set to a folder
-  you can write to
+- The **User Home** service (Control Panel › User & Group › Advanced › User Home)
 
 ### Via Package Center
 
@@ -48,18 +47,14 @@ libraries; later runs index only new and changed images. See the
 
 ### Data Location
 
-rclip keeps its model and indexes in `~/.local/share/rclip`. To keep them elsewhere, set `RCLIP_DATADIR`:
-
-```bash
-export RCLIP_DATADIR=/volume1/rclip
-```
+rclip keeps its model and indexes in `~/.local/share/rclip`.
 
 ## Troubleshooting
 
-**Error: "cannot create /var/services/homes/USER/.local/share/rclip: File exists"**
+**Error: "the home directory /var/services/homes/USER, where rclip keeps the model and index, doesn't exist"**
 
 - Cause: the User Home service is off, so the home folder doesn't exist.
-- Solution: turn on the User Home service, or set `RCLIP_DATADIR`.
+- Solution: turn on the User Home service.
 
 ### Getting Help
 
@@ -72,7 +67,7 @@ export RCLIP_DATADIR=/volume1/rclip
 |-------------|----------|-------|
 | x64 | ✓ | |
 | aarch64 | ✓ | |
-| armv7 | - | No rclip build is published |
+| armv7 | - | rclip supports only 64-bit x86 and ARM |
 
 ## See Also
 
