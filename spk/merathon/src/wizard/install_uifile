@@ -1,6 +1,6 @@
 [
     {
-        "step_title": "Merathon setup",
+        "step_title": "Merathon setup: repositories and access",
         "items": [
             {
                 "type": "textfield",
@@ -36,7 +36,12 @@
                         }
                     }
                 ]
-            },
+            }
+        ]
+    },
+    {
+        "step_title": "Merathon setup: DSM menu and terminal",
+        "items": [
             {
                 "type": "textfield",
                 "desc": "Address of Merathon, opened by its icon in the DSM menu (optional). Fill it in when you reach Merathon through the DSM reverse proxy, for example https://merathon.mynas.myds.me. Leave it empty to open http://<NAS>:8765/ directly, which does not work when DSM is used over HTTPS with a myds.me or synology.me name. You can change it later (MERATHON_PUBLIC_URL in config.env).",

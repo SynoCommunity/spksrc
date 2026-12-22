@@ -27,15 +27,18 @@ valid_public_url ()
     return 1
 }
 
-# Address opened by the DSM menu icon (see src/app/open.js): rewritten at each start, since an upgrade replaces the
-# package folder and the address can be changed in config.env (MERATHON_PUBLIC_URL)
+# Address opened by the DSM menu icon (see src/app/open.js), and the config.env path the page quotes (the package folder
+# is named after the package): rewritten at each start, since an upgrade replaces the package folder and the address
+# can be changed in config.env (MERATHON_PUBLIC_URL)
 service_prestart ()
 {
     url="${MERATHON_PUBLIC_URL}"
     valid_public_url "${url}" || url=""
     port="${MERATHON_BIND##*:}"
     case "${port}" in "" | *[!0-9]*) port=8765 ;; esac
-    printf 'window.MERATHON_URL = "%s";\nwindow.MERATHON_PORT = "%s";\n' "${url}" "${port}" > "${SYNOPKG_PKGDEST}/app/address.js" \
+    config="${CONFIG_FILE}"
+    case "${config}" in *[!A-Za-z0-9._/-]*) config="" ;; esac
+    printf 'window.MERATHON_URL = "%s";\nwindow.MERATHON_PORT = "%s";\nwindow.MERATHON_CONFIG = "%s";\n' "${url}" "${port}" "${config}" > "${SYNOPKG_PKGDEST}/app/address.js" \
         || echo "Could not write ${SYNOPKG_PKGDEST}/app/address.js"
 }
 

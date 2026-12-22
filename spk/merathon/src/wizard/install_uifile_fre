@@ -1,6 +1,6 @@
 [
     {
-        "step_title": "Configuration de Merathon",
+        "step_title": "Configuration de Merathon : dépôts et accès",
         "items": [
             {
                 "type": "textfield",
@@ -36,7 +36,12 @@
                         }
                     }
                 ]
-            },
+            }
+        ]
+    },
+    {
+        "step_title": "Configuration de Merathon : menu DSM et terminal",
+        "items": [
             {
                 "type": "textfield",
                 "desc": "Adresse de Merathon, ouverte par son icône du menu DSM (facultatif). Renseignez-la si vous joignez Merathon par le proxy inverse de DSM, par exemple https://merathon.monnas.myds.me. Laissez vide pour ouvrir directement http://<NAS>:8765/, ce qui ne fonctionne pas quand DSM est utilisé en HTTPS avec un nom myds.me ou synology.me. Modifiable ensuite (MERATHON_PUBLIC_URL dans config.env).",
