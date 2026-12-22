@@ -1,6 +1,6 @@
 SPK_NAME = homegallery
 SPK_VERS = 0.1.2
-SPK_REV = 1
+SPK_REV = 2
 SPK_ICON = src/homegallery.png
 
 PYTHON_PACKAGE = python314
@@ -18,9 +18,9 @@ REQUIRED_MIN_DSM = 7.1
 MAINTAINER = ITDoVe
 MAINTAINER_URL = https://github.com/itdove
 override DISABLE_GITHUB_MAINTAINER = 1
-DESCRIPTION = Photo slideshow dashboard. Convenience application, not a security product or backup solution; no guarantee against data loss or system failure. Maintain current NAS backups.
+DESCRIPTION = Tablet-friendly photo gallery dashboard for Synology Photos albums and File Station directories, with slideshow, weather, and news links. Convenience application, not a security product or backup solution; maintain current NAS backups.
 DISPLAY_NAME = Home Gallery
-CHANGELOG = "Home Gallery 0.1.2: improve DSM package settings, source selection errors, and UI shortcuts."
+CHANGELOG = "Home Gallery 0.1.2-2: clarify package description and supported features."
 HOMEPAGE = https://github.com/itdove/home-gallery
 LICENSE = Apache-2.0
 
