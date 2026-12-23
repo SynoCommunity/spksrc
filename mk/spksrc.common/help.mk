@@ -6,7 +6,7 @@
 # target inside a package directory (cross/, spk/, native/, toolchain/,
 # toolkit/, kernel/, diyspk/, python/) - detected from the parent directory
 # name - so it never collides with the orchestration help in the root Makefile.
-# report.py prints it.
+# help.py prints it.
 ###############################################################################
 
 # spksrc.common.mk may be included more than once by a package; guard so the
@@ -29,7 +29,7 @@ HELP_PYTHON = $(strip $(PYTHON_PACKAGE))$(filter python3%,$(SPK_NAME) $(PKG_NAME
 
 .PHONY: help
 help:
-	@{ $(call report_vars,HELP_NAME HELP_TREE HELP_PYTHON ARCH TCVERSION OVERLAY_RUSTC OVERLAY_BINUTILS) } | $(REPORT) help
+	@{ $(call report_vars,HELP_NAME HELP_TREE HELP_PYTHON ARCH TCVERSION OVERLAY_RUSTC OVERLAY_BINUTILS) } | $(call report,help,package)
 ifneq ($(filter $(call tree),cross spk diyspk),)
 	@# With an arch: its overlays and check, the same whether asked as help-<arch>-<tcvers>.
 	@# The versions this make defaulted are exported: unset for overlay, which reports them so.
@@ -39,7 +39,7 @@ ifneq ($(filter $(call tree),cross spk diyspk),)
 	  $(MAKE) --no-print-directory check ; \
 	fi
 endif
-	@$(REPORT) help-end </dev/null
+	@$(call report,help,end) </dev/null
 
 # The goal-shaped form of 'make help ARCH=<arch> TCVERSION=<tcvers>', which it runs as is.
 help-%:

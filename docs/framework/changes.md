@@ -128,9 +128,10 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ??? note "December 23rd 2026 — make help printed by Python; NO_COLOR and FORCE_COLOR (#7935)"
 
-    - **What:** `mk/spksrc.common/report.py` prints `make help`, at the root and in a
-      package, and holds its colours: make pipes it the variables it needs
-      (`$(call report_vars,<names>) | $(REPORT) <view>`). The text is unchanged.
+    - **What:** `mk/spksrc.common/help.py` prints `make help`, at the root and in a package.
+      make pipes it the variables it needs
+      (`{ $(call report_vars,<names>) } | $(call report,help,<view>)`); the colours and the
+      reading of those are in `report.py`, for other scripts to share. The text is unchanged.
     - **Colours** are on in a terminal and in CI, off when piped or redirected. `NO_COLOR=1`
       turns them off, `FORCE_COLOR=1` keeps them in a pipe; `NO_COLOR` wins. The first make of
       a run decides and passes `_COLOR` on. `make setup` writes `#export NO_COLOR ?= 1` in

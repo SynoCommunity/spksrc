@@ -18,7 +18,7 @@ SUPPORTED_SPKS = $(sort $(patsubst spk/%/Makefile,%,$(wildcard spk/*/Makefile)))
 # Only targets carrying a "## description" are listed, so internal hook targets
 # (pre_*, post_*, *_msg) never appear.
 HELP_MAKEFILES = $(MAKEFILE_LIST)
-HELP_ROOT = { $(call report_vars,HELP_TOPIC HELP_MAKEFILES) } | $(REPORT) help-root
+HELP_ROOT = { $(call report_vars,HELP_TOPIC HELP_MAKEFILES) } | $(call report,help,root)
 
 .PHONY: help
 help: HELP_TOPIC :=

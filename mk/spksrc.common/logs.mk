@@ -13,7 +13,7 @@
 #  GREEN          : terminal escape sequence for green text
 #  NC             : terminal escape sequence to reset formatting
 #  _COLOR         : 1 when make help is coloured, else 0
-#  REPORT         : its printer, fed $(call report_vars,<names>)
+#  report         : $(call report,<script>,<view>), what prints it, fed $(call report_vars,<names>)
 #
 #  DEFAULT_LOG    : default build log file
 #  CROSSENV_LOG   : cross-environment build log file
@@ -43,9 +43,10 @@ _COLOR := $(if $(NO_COLOR),0,$(if $(or $(FORCE_COLOR),$(filter true,$(CI)),$(MAK
 endif
 export _COLOR
 
-# make decides, report.py prints. $(call report_vars,<names>) pipes those variables to it,
-# one VAR line each.
-REPORT      = python3 $(BASEDIR)/mk/spksrc.common/report.py
+# make decides, a script prints: spksrc.common/<script>.py, over what report.py shares.
+# $(call report_vars,<names>) pipes those variables to it, one VAR line each. -B: no
+# __pycache__ under mk/.
+report      = python3 -B $(BASEDIR)/mk/spksrc.common/$(1).py $(2)
 report_vars = $(foreach v,$(1),printf '%s\n' 'VAR $(v)=$(strip $($(v)))' ;)
 
 ifneq ($(filter toolchain overlay,$(call tree)),)
