@@ -101,7 +101,7 @@ build_meson_python_wheel:
 	   -Cbuilddir=\"$(BUILD_DIR)\" \
 	   --outdir $(WHEELHOUSE) \
 	   --verbose ; \
-	cd $(MESON_BASE_DIR) && env $(ENV_MESON) \
+	cd $(MESON_BASE_DIR) && env $(ENV_MESON) $(WHEEL_COLOR) \
 	   _PYTHON_HOST_PLATFORM="$(TC_TARGET)" \
 	   PATH=$${PATH} \
 	   $$(which cross-python) -m build -w -n -x . \

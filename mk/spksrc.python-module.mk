@@ -47,7 +47,7 @@ compile_python_module: prepare_crossenv
 	$(MSG) PYTHONPATH=$(PYTHONPATH) $$(which cross-python) setup.py build_ext \
 	       -I $(STAGING_INSTALL_PREFIX)/include \
 	       -L $(STAGING_INSTALL_PREFIX)/lib $(BUILD_ARGS) ; \
-	$(RUN) PYTHONPATH=$(PYTHONPATH) $$(which cross-python) setup.py build_ext \
+	$(RUN) $(WHEEL_COLOR) PYTHONPATH=$(PYTHONPATH) $$(which cross-python) setup.py build_ext \
 	       -I $(STAGING_INSTALL_PREFIX)/include \
 	       -L $(STAGING_INSTALL_PREFIX)/lib $(BUILD_ARGS) ; \
 	$(call RUNLOG_BLOCK_END,$(WHEEL_LOG))
@@ -60,7 +60,7 @@ install_python_module:
 	$(MSG) PYTHONPATH=$(PYTHONPATH) $$(which cross-python) setup.py install \
 	       --root $(INSTALL_DIR) \
 	       --prefix $(INSTALL_PREFIX) $(INSTALL_ARGS) ; \
-	$(RUN) PYTHONPATH=$(PYTHONPATH) $$(which cross-python) setup.py install \
+	$(RUN) $(WHEEL_COLOR) PYTHONPATH=$(PYTHONPATH) $$(which cross-python) setup.py install \
 	       --root $(INSTALL_DIR) \
 	       --prefix $(INSTALL_PREFIX) $(INSTALL_ARGS) ; \
 	$(call RUNLOG_BLOCK_END,$(WHEEL_LOG))

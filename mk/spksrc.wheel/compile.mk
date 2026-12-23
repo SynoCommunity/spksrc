@@ -137,7 +137,7 @@ cross-compile-wheel-%:
 	   --no-build-isolation \
 	   $(ABI3) \
 	   $(REQUIREMENT) ; \
-	$(RUN) \
+	$(RUN) $(WHEEL_COLOR) \
 	   _PYTHON_HOST_PLATFORM="$(TC_TARGET)" \
 	   PATH=$${PATH} \
 	   CMAKE_TOOLCHAIN_FILE=$(CMAKE_TOOLCHAIN_FILE) \
@@ -164,7 +164,7 @@ pure-build-wheel-%:
 	   exit 2 ; \
 	fi ; \
 	$(MSG) $$(which build-python) -m pip $(PIP_WHEEL_ARGS) --no-build-isolation $(or $(WHEEL_URL),$(WHEEL_NAME)==$(WHEEL_VERSION)) ; \
-	$(RUN) $$(which build-python) -m pip $(PIP_WHEEL_ARGS) --no-build-isolation $(or $(WHEEL_URL),$(WHEEL_NAME)==$(WHEEL_VERSION))
+	$(RUN) $(WHEEL_COLOR) $$(which build-python) -m pip $(PIP_WHEEL_ARGS) --no-build-isolation $(or $(WHEEL_URL),$(WHEEL_NAME)==$(WHEEL_VERSION))
 
 post_wheel_compile_target: $(WHEEL_COMPILE_TARGET)
 

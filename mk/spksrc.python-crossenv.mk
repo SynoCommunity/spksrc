@@ -213,11 +213,11 @@ endif
 	$(RUN) chmod 755 $(CROSSENV_PATH)/build/get-pip.py ; \
 	. $(CROSSENV_PATH)/bin/activate ; \
 	$(MSG) crossenv-$(CROSSENV_WHEEL)/build default packages: $(CROSSENV_BUILD_PIP), $(CROSSENV_BUILD_SETUPTOOLS), $(CROSSENV_BUILD_WHEEL) ; \
-	$(RUN) $$(which build-python) $(CROSSENV_PATH)/build/get-pip.py $(CROSSENV_BUILD_PIP) --no-setuptools --no-wheel --disable-pip-version-check || exit 1 ; \
-	$(RUN) $$(which build-pip) $(PIP_BASIC_OPT) --cache-dir $(PIP_CACHE_DIR) install $(CROSSENV_BUILD_SETUPTOOLS) $(CROSSENV_BUILD_WHEEL) || exit 1 ; \
+	$(RUN) $(WHEEL_COLOR) $$(which build-python) $(CROSSENV_PATH)/build/get-pip.py $(CROSSENV_BUILD_PIP) --no-setuptools --no-wheel --disable-pip-version-check || exit 1 ; \
+	$(RUN) $(WHEEL_COLOR) $$(which build-pip) $(PIP_BASIC_OPT) --cache-dir $(PIP_CACHE_DIR) install $(CROSSENV_BUILD_SETUPTOOLS) $(CROSSENV_BUILD_WHEEL) || exit 1 ; \
 	$(MSG) crossenv-$(CROSSENV_WHEEL)/cross default packages: $(CROSSENV_CROSS_PIP), $(CROSSENV_CROSS_SETUPTOOLS), $(CROSSENV_CROSS_WHEEL) ; \
-	$(RUN) $$(which cross-python) $(CROSSENV_PATH)/build/get-pip.py $(CROSSENV_CROSS_PIP) --no-setuptools --no-wheel --disable-pip-version-check || exit 1 ; \
-	$(RUN) $$(which cross-pip) $(PIP_BASIC_OPT) --cache-dir $(PIP_CACHE_DIR) install $(CROSSENV_CROSS_SETUPTOOLS) $(CROSSENV_CROSS_WHEEL) ; \
+	$(RUN) $(WHEEL_COLOR) $$(which cross-python) $(CROSSENV_PATH)/build/get-pip.py $(CROSSENV_CROSS_PIP) --no-setuptools --no-wheel --disable-pip-version-check || exit 1 ; \
+	$(RUN) $(WHEEL_COLOR) $$(which cross-pip) $(PIP_BASIC_OPT) --cache-dir $(PIP_CACHE_DIR) install $(CROSSENV_CROSS_SETUPTOOLS) $(CROSSENV_CROSS_WHEEL) ; \
 	$(call RUNLOG_BLOCK_END,$(CROSSENV_LOG))
 	@$(MSG) $(MAKE) \
 		ARCH=$(ARCH) \
@@ -253,15 +253,15 @@ crossenv-install-%:
 	   --cache-dir $(PIP_CACHE_DIR) \
 	   $(EXTRA_PIP_ARGS) \
 	   --no-build-isolation \
-	   --disable-pip-version-check \
+	   $(PIP_BASIC_OPT) \
 	   $(WHEEL_NAME)==$(WHEEL_VERSION) ; \
-	$(RUN) \
+	$(RUN) $(WHEEL_COLOR) \
 	   PATH=$${PATH} \
 	   $$(which $(if $(filter wheelhouse,$(WHEEL_TYPE)),cross,$(WHEEL_TYPE))-python) -m pip install \
 	   --cache-dir $(PIP_CACHE_DIR) \
 	   $(EXTRA_PIP_ARGS) \
 	   --no-build-isolation \
-	   --disable-pip-version-check \
+	   $(PIP_BASIC_OPT) \
 	   $(WHEEL_NAME)==$(WHEEL_VERSION) ; \
 	$(call RUNLOG_BLOCK_END,$(CROSSENV_LOG))
 
