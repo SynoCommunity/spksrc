@@ -4,12 +4,16 @@
 # Running a recipe's command under logging.
 ###############################################################################
 
+# Colours asked for: FORCE_COLOR, unless NO_COLOR (no-color.org) is set too. For what does not
+# read them itself, cargo (CARGO_TERM_COLOR) and pip (--no-color): without colours otherwise.
+_FORCE_COLOR = $(if $(NO_COLOR),,$(FORCE_COLOR))
+_CARGO_COLOR = $(if $(_FORCE_COLOR),always,never)
+
 # What a log's copy goes through: no carriage returns nor cursor moves (pip's progress), and
-# no colours unless FORCE_COLOR asks for them (NO_COLOR wins, no-color.org). The screen's
-# copy is left as it is. _LOG_COLOURS has its own variable: its unpaired parenthesis would
-# end the $(if ...) early.
+# no colours unless asked for. The screen's copy is left as it is. _LOG_COLOURS has its own
+# variable: its unpaired parenthesis would end the $(if ...) early.
 _LOG_COLOURS = s/\x1B(\[[0-9;]*m|[(]B)//g;
-_log_filter  = sed -r "$(if $(and $(FORCE_COLOR),$(if $(NO_COLOR),,1)),,$(_LOG_COLOURS)) s/\x1B\[[?]?[0-9;]*[A-Za-ln-z]//g; s/\r//g"
+_log_filter  = sed -r "$(if $(_FORCE_COLOR),,$(_LOG_COLOURS)) s/\x1B\[[?]?[0-9;]*[A-Za-ln-z]//g; s/\r//g"
 
 # Copy stdin to the screen and append it, filtered, to log $(1). Needs bash.
 _log_tee = tee >($(_log_filter) >> "$(1)")

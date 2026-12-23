@@ -132,7 +132,7 @@ If you only read one thing, read this. The details are in the dated log below.
       (`$(RUNLOG_BLOCK)` ... `$(call RUNLOG_BLOCK_END,<log>)`) instead of a `tee` of their
       own, and the kernel module logs go through the same filter as `build-<arch>.log`: no
       colours, cursor codes or carriage returns. `FORCE_COLOR=1` keeps the colours in all of
-      them; `NO_COLOR` wins.
+      them, and turns those of cargo and pip on, off otherwise; `NO_COLOR` wins.
     - **Why:** only `build-<arch>.log` was filtered, and pip's cursor codes went through.
 
 ??? note "December 23rd 2026 — make help printed by Python; NO_COLOR and FORCE_COLOR (#7935)"
