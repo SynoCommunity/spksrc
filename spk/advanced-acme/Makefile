@@ -34,7 +34,6 @@ DESCRIPTION_PTG = Certificados SSL automáticos para o DSM da IONOS SSL \(ACME c
 DESCRIPTION_RUS = Автоматические SSL-сертификаты для DSM от IONOS SSL \(ACME с External Account Binding\), Let\'s Encrypt, ZeroSSL или любого ACME-сервера. Пошаговая настройка, подтверждение через DNS для более чем 200 поставщиков DNS, включая IONOS, автоматическое продление и установка в менеджер сертификатов DSM. Основан на acme.sh, работает без root и сохраняется при обновлениях DSM.
 DESCRIPTION_SPN = Certificados SSL automáticos para DSM de IONOS SSL \(ACME con External Account Binding\), Let\'s Encrypt, ZeroSSL o cualquier servidor ACME. Configuración guiada, validación DNS para más de 200 proveedores de DNS, incluido IONOS, renovación automática e instalación en el gestor de certificados de DSM. Basado en acme.sh, funciona sin root y sobrevive a las actualizaciones de DSM.
 DESCRIPTION_SVE = Automatiska SSL-certifikat för DSM från IONOS SSL \(ACME med External Account Binding\), Let\'s Encrypt, ZeroSSL eller valfri ACME-server. Guidad installation, DNS-validering för över 200 DNS-leverantörer inklusive IONOS, automatisk förnyelse och installation i DSM:s certifikathantering. Bygger på acme.sh, körs utan root och klarar DSM-uppdateringar.
-DESCRIPTION_THA = ใบรับรอง SSL อัตโนมัติสำหรับ DSM จาก IONOS SSL \(ACME พร้อม External Account Binding\), Let\'s Encrypt, ZeroSSL หรือเซิร์ฟเวอร์ ACME ใดก็ได้ ตั้งค่าแบบมีตัวช่วย ยืนยันผ่าน DNS กับผู้ให้บริการ DNS กว่า 200 รายรวมถึง IONOS ต่ออายุอัตโนมัติและติดตั้งลงในตัวจัดการใบรับรองของ DSM พัฒนาบน acme.sh ทำงานโดยไม่ต้องใช้ root และยังคงทำงานหลังอัปเดต DSM
 DESCRIPTION_TRK = IONOS SSL \(External Account Binding ile ACME\), Let\'s Encrypt, ZeroSSL veya herhangi bir ACME sunucusundan DSM için otomatik SSL sertifikaları. Rehberli kurulum, IONOS dahil 200\'den fazla DNS sağlayıcısı için DNS doğrulaması, otomatik yenileme ve DSM sertifika yöneticisine yükleme. acme.sh tabanlıdır, root olmadan çalışır ve DSM güncellemelerinden etkilenmez.
 CHANGELOG = "Initial SynoCommunity release (Advanced ACME 0.1.21): acme.sh 3.1.8 with longer certificate polling for IONOS SSL, updated with the package. ECDSA P-384 is the suggested key type for Let's Encrypt and ZeroSSL; existing P-256 certificates move to P-384 at their next renewal. Several certificates in one run of the assistant, own hints for DNS timeouts and blocked DNS-over-HTTPS, optional fixed DNS wait."
 
@@ -45,6 +44,12 @@ LICENSE_FILE = $(WORK_DIR)/synology-advanced-acme-$(SPK_VERS)/LICENSE
 STARTABLE = yes
 SERVICE_USER = auto
 SERVICE_SETUP = src/service-setup.sh
+
+# DSM allows only root to install certificates: a boot-up task takes them from the
+# package's queue. Arguments: data folder of the package, folder for the results.
+SCHEDULED_TASK_BOOTUP = src/scheduled-task/advanced-acme-task.sh start /var/packages/$(SPK_NAME)/var/dsm-task /run/$(SPK_NAME)
+SCHEDULED_TASK_DESC = It installs the certificates of Advanced ACME in DSM, without a stored DSM account
+SCHEDULED_TASK_DESC_FRE = Elle installe les certificats d'Advanced ACME dans DSM, sans compte DSM enregistré
 
 # DSM desktop application: ui/config and ui/AdvancedACME.js come with the
 # program files, the id is the class name used there.
@@ -57,8 +62,8 @@ SPK_COMMANDS = bin/advanced-acme
 # Uninstall wizard in all DSM languages (option "delete data")
 WIZARDS_DIR = src/wizard/
 
-# The package from the GitHub releases (package name AdvancedACME) uses the
-# same DSM task; only one of them may be installed.
+# The package from the GitHub releases (package name AdvancedACME) has the same
+# DSM application and certificates; only one of them may be installed.
 SPK_CONFLICT = AdvancedACME
 
 include ../../mk/spksrc.spk.mk

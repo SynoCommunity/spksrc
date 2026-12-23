@@ -16,10 +16,23 @@ INSTALL_TARGET = advanced-acme_install
 
 include ../../mk/spksrc.cross-install.mk
 
-# build.sh --stage installs the program files next to the acme.sh from
-# cross/acme.sh (it adds the DSM deploy hook and generates the DNS plugin
-# list). ACME_UPDATES=0: acme.sh is updated only with this package, the
-# optional acme.sh downloads from the interface are left out.
+# Files the program sources at run time. Not installed: the updater for acme.sh
+# (acmeupdate.sh, acmeverify.py, acmepatch.sh, share/acme.sh.signers), as acme.sh comes
+# from cross/acme.sh, and share/dsm-task.sh, as spk/advanced-acme has the scheduled task.
+ADVANCED_ACME_LIBS = all certs common dns dsm dsmtask expert jobs status
+
 .PHONY: advanced-acme_install
 advanced-acme_install:
-	cd $(WORK_DIR)/$(PKG_DIR) && ACME_UPDATES=0 ./build.sh --stage $(STAGING_INSTALL_PREFIX)
+	install -m 755 -d $(addprefix $(STAGING_INSTALL_PREFIX)/,bin lib share)
+	install -m 755 $(WORK_DIR)/$(PKG_DIR)/src/bin/advanced-acme $(STAGING_INSTALL_PREFIX)/bin/
+	install -m 644 $(foreach f,$(ADVANCED_ACME_LIBS),$(WORK_DIR)/$(PKG_DIR)/src/lib/$(f).sh) $(STAGING_INSTALL_PREFIX)/lib/
+	cp -R $(WORK_DIR)/$(PKG_DIR)/src/ui $(STAGING_INSTALL_PREFIX)/
+	chmod 755 $(STAGING_INSTALL_PREFIX)/ui/api.cgi
+	install -m 644 $(WORK_DIR)/$(PKG_DIR)/LICENSE $(WORK_DIR)/$(PKG_DIR)/VERSION $(STAGING_INSTALL_PREFIX)/
+	# acme.sh deploy hook that hands certificates over to DSM
+	install -m 644 $(WORK_DIR)/$(PKG_DIR)/src/acme-hooks/deploy/advanced_acme_dsm.sh $(STAGING_INSTALL_PREFIX)/acme.sh/deploy/
+	# The options of all acme.sh DNS plugins, for the forms and for the variables allowed
+	python3 -I $(WORK_DIR)/$(PKG_DIR)/tools/gen-dnsapi.py $(STAGING_INSTALL_PREFIX)/acme.sh/dnsapi \
+		$(STAGING_INSTALL_PREFIX)/ui/dnsapi.json $(STAGING_INSTALL_PREFIX)/share/dnsapi.keys
+	# DSM serves the files without cache headers: the version makes browsers load new ones
+	sed -i -e 's/"\(app\.js\|app\.css\|theme\.js\)"/"\1?v=$(PKG_VERS)"/' $(STAGING_INSTALL_PREFIX)/ui/index.html

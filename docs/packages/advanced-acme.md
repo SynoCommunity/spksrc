@@ -33,10 +33,14 @@ The NAS does not need to be reachable from the internet: domains are validated t
 ## Installation
 
 1. Add the SynoCommunity repository to Package Center, see the [Installation Guide](../user-guide/installation.md)
-2. Install **Advanced ACME**
+2. Install **Advanced ACME**. The wizard asks for your DSM password once, to create the scheduled task described below
 3. Open **Advanced ACME** from the main menu and follow the assistant
 
-Installing certificates in DSM needs one administrator sign-in. By default it creates the task **Advanced ACME** in Task Scheduler, and no account is stored. This also works when DSM enforces 2-step verification for all administrators. DSM starts the task at boot; it runs as root and installs the certificates that Advanced ACME hands over. A dedicated or an existing DSM account can be used instead.
+### Scheduled Task
+
+DSM allows only root and administrators to install certificates. The installation wizard therefore creates the task **advanced-acme-bootup** in Task Scheduler. DSM starts it at boot; it waits in the background as root and installs the certificates that Advanced ACME hands over. No DSM account is stored, and it also works when DSM enforces 2-step verification for all administrators. The uninstall wizard deletes the task.
+
+If you untick the box in the wizard, the next page shows how to create the task by hand. Without the task, Advanced ACME can use a DSM account instead: one of its own or an existing one, under **Settings**.
 
 ## Usage
 
@@ -72,11 +76,11 @@ If the network blocks DNS-over-HTTPS, the check for the DNS record cannot finish
 
 ### Certificate Is Not Installed in DSM
 
-Check under **Settings** that the DSM task or account is set up. The task **Advanced ACME** must be enabled in **Control Panel** > **Task Scheduler**.
+**Settings** shows how certificates get into DSM. With the scheduled task, **advanced-acme-bootup** must exist and be enabled in **Control Panel** > **Task Scheduler**; select it and click **Run** to start it without a reboot. If it is missing, reinstall the package and keep its data.
 
 ## Uninstallation
 
-The uninstall wizard asks whether to delete the stored access data and certificates of Advanced ACME. Certificates installed in DSM remain, but are no longer renewed. The DSM task removes itself after about two minutes.
+The uninstall wizard asks whether to delete the stored access data and certificates of Advanced ACME. Certificates installed in DSM remain, but are no longer renewed.
 
 ## Related Packages
 
