@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 23rd 2026 — One filter for every build log; FORCE_COLOR keeps the colours"
+??? note "December 23rd 2026 — One filter for every build log; FORCE_COLOR keeps the colours (#7936)"
 
     - **What:** the crossenv and wheel recipes write their logs through `runlog.mk`
       (`$(RUNLOG_BLOCK)` ... `$(call RUNLOG_BLOCK_END,<log>)`) instead of a `tee` of their
