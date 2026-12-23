@@ -51,6 +51,9 @@ The framework auto-discovers patches from the package's `patches/` directory
   architecture
 - Group directories such as `patches/arm/`, `patches/x64/`,
   `patches/armv7-<TCVERSION>/`, … — for an architecture group
+- `patches/<arch>-gcc<major>/*.patch` and `patches/<group>-gcc<major>/*.patch`
+  (e.g. `patches/armv8-gcc8/`) — for a compiler bug, on every DSM version whose
+  build uses that gcc, the gcc overlay included
 
 Use these subdirectories to keep generic fixes in `patches/` and
 architecture- or version-specific fixes in their matching subdirectory.

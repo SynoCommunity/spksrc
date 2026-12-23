@@ -8,6 +8,9 @@ PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 DEPENDS = cross/ncursesw cross/readline
 
 MIN_GCC_VERSION = 5.0
+# nnn.c defines _FILE_OFFSET_BITS 64 on every arch, which fts.h refuses below glibc 2.23
+# (no fts64): an older glibc takes nnn 4.8 or 4.0.
+MIN_GLIBC_VERSION = 2.23
 
 HOMEPAGE = https://github.com/jarun/nnn
 COMMENT  = n³ The unorthodox terminal file manager.

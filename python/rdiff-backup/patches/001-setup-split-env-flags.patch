@@ -1,0 +1,18 @@
+setup.py reads LFLAGS and LIBS from the environment as strings, with a list as their
+default, and adds them: with only one set, list + str raises TypeError; with both set, two
+strings run together into extra_link_args. Split them into lists, as --lflags= and --libs=
+already are. spksrc sets LIBS where a toolchain declares libraries (-latomic on qoriq).
+
+--- setup.py.orig
++++ setup.py
+@@ -24,8 +24,8 @@
+ 
+ if os.name == "posix" or os.name == "nt":
+     LIBRSYNC_DIR = os.environ.get("LIBRSYNC_DIR", "")
+-    LFLAGS = os.environ.get("LFLAGS", [])
+-    LIBS = os.environ.get("LIBS", [])
++    LFLAGS = os.environ.get("LFLAGS", "").split()
++    LIBS = os.environ.get("LIBS", "").split()
+ 
+     # Handle --librsync-dir=[PATH] and --lflags=[FLAGS]
+     args = sys.argv[:]

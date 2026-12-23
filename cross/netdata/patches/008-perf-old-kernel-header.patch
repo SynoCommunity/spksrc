@@ -1,0 +1,16 @@
+# Linux 3.2 kernel headers do not define PERF_COUNT_HW_REF_CPU_CYCLES
+# (added in Linux 3.3 as hardware event 9). Older kernels reject the event at
+# runtime and perf.plugin disables the unsupported event.
+--- src/collectors/perf.plugin/perf_plugin.c.orig
++++ src/collectors/perf.plugin/perf_plugin.c
+@@ -4,6 +4,10 @@
+ 
+ #include <linux/perf_event.h>
+ 
++#ifndef PERF_COUNT_HW_REF_CPU_CYCLES
++#define PERF_COUNT_HW_REF_CPU_CYCLES 9
++#endif
++
+ #define PLUGIN_PERF_NAME "perf.plugin"
+ 
+ // Hardware counters

@@ -1,0 +1,12 @@
+{
+   "application": "app:displayname",
+   "id": "com.synocommunity.packages.usbsync",
+   "alias": "usbsync",
+   "fqdn": "usbsync.example.com",
+   "https": {"hsts": false, "http2": false},
+   "alternatePort": {"http": 14652, "https": 14653},
+   "injectable": false,
+   "index": "index.cgi",
+   "root": "/usr/syno/synoman",
+   "version": 2
+}

@@ -1,8 +1,19 @@
 ###############################################################################
 # spksrc.common/macros/tools.mk
 #
-# Locating tools, and reading what a Makefile declares.
+# Locating tools, reading what a Makefile declares, and naming a package's tree.
 ###############################################################################
+
+# Macro: the top-level directory a build lives in
+#
+#   $(call tree)                cross, spk, native, python, diyspk, toolchain, toolkit,
+#                               overlay, kernel, ...
+#   $(call tree,native/cmake)   native
+#
+# The directory that contains it -- a package, a toolchain, a toolkit, an overlay, a kernel:
+# this one (CURDIR) by default, or the one named, as a dependency names it (<tree>/<name>)
+# or as a path.
+tree = $(notdir $(patsubst %/,%,$(dir $(patsubst %/,%,$(or $(1),$(CURDIR))))))
 
 # Macro: read a variable a Makefile declares
 #
@@ -10,7 +21,9 @@
 #
 # The value of VAR as the file assigns it (VAR = value, VAR := value, VAR ?= value), as
 # raw text: a reference inside it is not expanded. Empty when the file or the line is absent.
-read_makefile_var = $(shell sed -n 's/^$(2)[[:space:]]*[:?]*=[[:space:]]*//p' $(1) 2>/dev/null)
+# A comment after the value is left out, and so are the blanks before it, as make itself
+# leaves the comment out of the value: SPK_REV = 9 # unreleased reads 9.
+read_makefile_var = $(shell sed -n '/^$(2)[[:space:]]*[:?]*=/{s/^[^=]*=[[:space:]]*//;s/#.*//;s/[[:space:]]*$$//;p;}' $(1) 2>/dev/null)
 
 # Macro: locate a toolchain tool
 #
@@ -34,7 +47,7 @@ _tc_binutils_tools = ld as ar nm ranlib strip objdump objcopy readelf
 define tc
 $(strip \
   $(if $(filter $(1),$(_tc_gcc_tools)),\
-    $(or $(if $(_OVERLAY_GCC_ON),$(TC_OVERLAY_GCC_PATH)),$(TC_PATH))$(TC_PREFIX)$(1)$(TC_GCC_SUFFIX),\
+    $(or $(if $(_OVERLAY_GCC_ON),$(TC_OVERLAY_GCC_PATH)),$(if $(_OVERLAY_BINUTILS_ON),$(TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH)),$(TC_PATH))$(TC_PREFIX)$(1)$(TC_GCC_SUFFIX),\
   $(if $(filter $(1),$(_tc_binutils_tools)),\
     $(or $(if $(_OVERLAY_BINUTILS_ON),$(TC_OVERLAY_BINUTILS_PATH)),$(TC_PATH))$(TC_PREFIX)$(1),\
     $(TC_PATH)$(TC_PREFIX)$(1))))

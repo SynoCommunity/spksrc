@@ -31,11 +31,13 @@
 #   OVERLAY_DIST_ARCH   the arch the archive is named after (overlay_dist_arch)
 ###############################################################################
 
+include ../../mk/spksrc.common/macros.mk
+
 _OVERLAY_DIR_WORDS := $(subst _, ,$(notdir $(CURDIR)))
 OVERLAY_TC         := $(word 1,$(_OVERLAY_DIR_WORDS))
 TC_VERS            := $(lastword $(subst -, ,$(OVERLAY_TC)))
 TC_ARCH            := $(patsubst syno-%-$(TC_VERS),%,$(OVERLAY_TC))
-OVERLAY_COMPONENT  := $(firstword $(subst -, ,$(word 2,$(_OVERLAY_DIR_WORDS))))
+OVERLAY_COMPONENT  := $(call overlay_component,$(CURDIR))
 OVERLAY_RUST_GCC   := $(patsubst gcc-%,%,$(word 3,$(_OVERLAY_DIR_WORDS)))
 
 _OVERLAY_TC_MK := $(CURDIR)/../../toolchain/$(OVERLAY_TC)/Makefile
@@ -46,7 +48,6 @@ ifeq ($(wildcard $(CURDIR)/../../mk/spksrc.overlay/$(OVERLAY_COMPONENT).mk),)
 $(error $(notdir $(CURDIR)): no overlay component '$(OVERLAY_COMPONENT)' (mk/spksrc.overlay/))
 endif
 
-include ../../mk/spksrc.common/macros.mk
 TC_TARGET := $(call read_makefile_var,$(_OVERLAY_TC_MK),TC_TARGET)
 OVERLAY_DIST_ARCH := $(call overlay_dist_arch,$(TC_ARCH),$(TC_VERS))
 
@@ -56,6 +57,8 @@ OVERLAY_DIST_ARCH := $(call overlay_dist_arch,$(TC_ARCH),$(TC_VERS))
 override WORK_DIR = $(CURDIR)/work
 # Its archive beside the toolchains', per DSM version: distrib/overlay/<dsm>/.
 override DISTRIB_DIR = $(OVERLAY_DIR)/$(TC_VERS)
+# A compiler, not package payload: nothing ever reads its plist.
+PLIST_TARGET = nop
 # Not a cross build: no stage0 bootstrap, no toolchain identity, nothing keyed on ARCH.
 override ARCH =
 override TCVERSION =

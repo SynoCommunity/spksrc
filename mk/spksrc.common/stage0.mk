@@ -74,7 +74,7 @@
 
 ifneq ($(strip $(filter-out noarch,$(ARCH))),)
 ifneq ($(strip $(TCVERSION)),)
-ifeq ($(filter toolchain,$(subst /, ,$(CURDIR))),)
+ifneq ($(call tree),toolchain)
 
 # Inside the "not in toolchain dir" guard so a toolchain build keeps its own
 # definitions: TC_WORK_DIR is `?=` there and would hold our bogus syno--/work.
@@ -100,7 +100,9 @@ endif
 # The overlays the work dir records (TC_OVERLAY_<c>_ON) against what this run resolves.
 _TC_VARS_OVERLAY_CHANGED := $(strip $(foreach c,BINUTILS GCC RUSTC,$(if $(filter TRUE FALSE,$(TC_OVERLAY_$(c)_ON)),\
                               $(if $(filter $(TC_OVERLAY_$(c)_ON),$(if $(_OVERLAY_$(c)_ON),TRUE,FALSE)),,$(c)))))
-_TC_VARS_GOALS_INSPECT := clean clean% %clean dependency-% check check-% overlay overlay-% help help-%
+# Goals that only read: cat_PLIST too, which an spk's copy step runs in each dependency with
+# the spk's WORK_DIR -- a driver/ there builds with no overlay, its kernel spk with them.
+_TC_VARS_GOALS_INSPECT := clean clean% %clean dependency-% check check-% overlay overlay-% help help-% cat_PLIST
 
 # A work dir is made with its overlays: its flags (-B<shim>, the overlay gcc), and the
 # optional-dependency verdicts cached beside them, which the rust version a floor sees

@@ -12,7 +12,7 @@
 # Variables:
 #
 #   TC_WORK_DIR     Absolute path to toolchain work directory
-#                   ($(WORK_DIR)/../../../toolchain/$(TC)/work)
+#                   ($(BASEDIR)/toolchain/$(TC)/work)
 #   KERNEL_NAME     Default: syno-$(KERNEL_VERS)
 #   KERNEL_TYPE     Kernel type (DSM/SRM)
 #   KERNEL_BUILD    Synology DSM/SRM build number
@@ -27,7 +27,7 @@
 #
 ###############################################################################
 
-TC_WORK_DIR=$(abspath $(WORK_DIR)/../../../toolchain/$(TC)/work)
+TC_WORK_DIR=$(BASEDIR)/toolchain/$(TC)/work
 
 ifeq ($(strip $(KERNEL_NAME)),)
 KERNEL_NAME = syno-$(KERNEL_ARCH)

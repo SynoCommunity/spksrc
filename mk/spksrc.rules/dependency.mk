@@ -104,12 +104,14 @@ depend_target: $(PRE_DEPEND_TARGET)
 # REQUIRE_KERNEL_MODULE through ENV has no kernels of its own to walk
 ifneq ($(strip $(KERNEL_DEPEND)),)
 # As depend is also ran at toolchain-time, ensure to skip kernel-depend
-ifeq ($(filter toolchain,$(shell basename $(abspath $(CURDIR)/../))),)
+ifneq ($(call tree),toolchain)
 depend_target: kernel-depend
 endif
 endif
+# Host-side installs -- the natives, and the overlays a toolchain carries -- in a clean
+# environment: a package's exports (INSTALL_PREFIX, env-default.mk) must not reach them.
 	@set -e; \
-	for native in $(filter native/%,$(BUILD_DEPENDS) $(DEPENDS)); \
+	for native in $(filter native/% overlay/%,$(BUILD_DEPENDS) $(DEPENDS)); \
 	do \
 	  env -i PATH=$(PATH) LOG_DIR=$(LOG_DIR) $(MAKE) -C ../../$$native ; \
 	done
@@ -121,7 +123,7 @@ endif
 	  env $(ENV) WORK_DIR=$(WORK_DIR) INSTALL_PREFIX=$(INSTALL_PREFIX) $(MAKE) DEPEND_WALK=$(WORK_DIR) $(FWRD_ARGS) -C ../../$$depend ; \
 	done
 	@set -e; \
-	for depend in $(filter-out native/% spk/% driver/%,$(BUILD_DEPENDS) $(DEPENDS)); \
+	for depend in $(filter-out native/% overlay/% spk/% driver/%,$(BUILD_DEPENDS) $(DEPENDS)); \
 	do \
 	  $(call dep_seen,$(DEPEND_SEEN),$$depend) && continue ; \
 	  env $(ENV) $(MAKE) DEPEND_WALK=$(WORK_DIR) $(FWRD_ARGS) -C ../../$$depend ; \

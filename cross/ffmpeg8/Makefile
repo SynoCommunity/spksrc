@@ -26,6 +26,12 @@ CONFIGURE_ARGS += --ar=$(call tc,ar)
 CONFIGURE_ARGS += --nm=$(call tc,nm)
 CONFIGURE_ARGS += --ranlib=$(call tc,ranlib)
 CONFIGURE_ARGS += --strip=$(call tc,strip)
+
+# ffmpeg >= 7 needs C11 static assertions, and glibc < 2.16 has no static_assert macro:
+# map it to gcc's _Static_assert, through --extra-cflags as ffmpeg takes its flags there.
+ifeq ($(call version_lt,$(TC_GLIBC),2.16),1)
+CONFIGURE_ARGS += --extra-cflags=-Dstatic_assert=_Static_assert
+endif
 CONFIGURE_ARGS += --pkg-config=$(call native,pkg-config)
 CONFIGURE_ARGS += --enable-rpath
 CONFIGURE_ARGS += --enable-pic
@@ -48,14 +54,14 @@ else
   endif
 endif
 
-# The v4l2 input device needs the multiplanar API, which Linux grew in 3.2; the 2.6.32
-# toolchains ship no such header. Was disabled for qoriq by name.
+# ffmpeg >= 7's v4l2 indev needs the multiplanar API of Linux 3.2, which configure does
+# not test: the 2.6.32 toolchains' videodev2.h lacks it.
 ifeq ($(call version_lt,$(TC_KERNEL),3.2),1)
 CONFIGURE_ARGS += --disable-indev=v4l2
 endif
 
 # Must match $(SPK_REV) from spk/ffmpeg$(PKG_MINOR_VERS)/Makefile
-CONFIGURE_ARGS += --extra-version=$(shell sed -n 's/^SPK_REV = \(.*\)/\1/p' $(WORK_DIR)/../../../spk/ffmpeg$(PKG_MINOR_VERS)/Makefile)
+CONFIGURE_ARGS += --extra-version=$(call read_makefile_var,$(WORK_DIR)/../../../spk/ffmpeg$(PKG_MINOR_VERS)/Makefile,SPK_REV)
 
 # Enable the Synology VideoStation compatibility code added by the
 # SYNO-* patch series (hls_seek_time, smooth streaming, srt tags, ...)
@@ -147,10 +153,19 @@ $(call depend,cross/fdk-aac,--enable-libfdk-aac --enable-nonfree)
 ## ARCH SPECIFIC
 ##
 
+# ARMv5 (88f6281, Marvell Feroceon, soft float), reached through the gcc overlay:
+# --cpu=armv5te turns off the armv6/v6t2/neon/vfp paths this core does not have.
+ifeq ($(findstring $(ARCH),$(ARMv5_ARCHS)),$(ARCH))
+CONFIGURE_ARGS += --arch=arm
+CONFIGURE_ARGS += --cpu=armv5te
+endif
+
 ifeq ($(findstring $(ARCH),$(ARMv7_ARCHS)),$(ARCH))
 CONFIGURE_ARGS += --arch=arm
 CONFIGURE_ARGS += --enable-neon
-CONFIGURE_ARGS += --enable-thumb
+# ARM, not Thumb-2: a Thumb-2 build segfaults in the native AAC encoder on an Armada 370
+# (DS115j, DSM 7.1), psy_3gpp_analyze_channel(); the same source built -marm runs.
+CONFIGURE_ARGS += --disable-thumb
 CONFIGURE_ARGS += --disable-armv5te
 CONFIGURE_ARGS += --disable-armv6
 CONFIGURE_ARGS += --disable-armv6t2

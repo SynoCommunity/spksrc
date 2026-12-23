@@ -7,11 +7,11 @@
 #
 # Two scopes draw on the same download:
 #   OVERLAY_BINUTILS        GLOBAL -- as/ld (and ar, nm, strip, ...) for every compilation,
-#                           baked into tc_vars. Only safe under a MATCHED modern gcc: a modern
-#                           binutils rejects vendor flags a stock gcc emits (arm-marvell's
-#                           -mcpu=marvell-f). Off by default.
-#   RUST_LINK_VIA_BINUTILS  NARROW -- only the Rust link, C keeps the vendor as/ld. For archs
-#                           whose stock ld breaks Rust but whose gcc emits standard flags.
+#                           baked into tc_vars. On by default; beside the vendor gcc, through
+#                           the drivers below (marvell-f rewritten to armv5te).
+#   RUSTC_LINK_VIA_BINUTILS_OVERLAY
+#                           NARROW -- only the Rust link, C keeps the vendor as/ld. On by
+#                           default where this overlay is newer; a link takes no -mcpu.
 #                           ppc853x REQUIRES it: its 2008 ld 2.18 mishandles Rust's TLS/PIE.
 #
 # PRODUCED by native/binutils-<ver>, CONSUMED here by downloading the published .txz through
@@ -26,6 +26,16 @@ OVERLAY_BINUTILS_BIN  = $(_OVERLAY_BINUTILS_DIR)/work/install/usr/local/bin
 # carries unprefixed symlinks (built by the consumer's POST_INSTALL at $(WORK_DIR)/shim).
 # Absolute, so the -B path baked into tc_vars is stable across checkouts.
 OVERLAY_BINUTILS_SHIM = $(_OVERLAY_BINUTILS_DIR)/work/shim
+# Beside the vendor gcc, -B in the flags is not enough: a link that drops LDFLAGS lets gcc
+# fall back to the vendor ld, which cannot read what the overlay as emitted (x86_64
+# R_X86_64_REX_GOTPCRELX). These drivers carry -B themselves, as the gcc overlay's
+# libexec as/ld links do; the tc macro returns them while binutils is ON and gcc OFF.
+# An overlay's Makefile may name, in OVERLAY_BINUTILS_GCC_VENDOR_CPU, the cpu options its
+# drivers pass when the caller picks no cpu or arch itself (88f6281: marvell-f).
+# A 32-bit vendor gcc (88f6281, hi3535) ships a 32-bit LTO plugin, which the 64-bit ld 2.30
+# cannot load: its drivers end with -fno-use-linker-plugin, and LTO links through collect2.
+OVERLAY_BINUTILS_GCC_VENDOR_DIR = $(_OVERLAY_BINUTILS_DIR)/work/vendor-gcc
+_OVERLAY_BINUTILS_GCC_VENDOR_CPU = $(call read_makefile_var,$(firstword $(_OVERLAY_BINUTILS_DIR))/Makefile,OVERLAY_BINUTILS_GCC_VENDOR_CPU)
 # GLOBAL redirect, folded into CFLAGS/CXXFLAGS/LDFLAGS/FFLAGS by tc_vars. Empty unless the
 # global overlay is active -- a -B into a shim that never gets built would silently leave
 # every compile on the vendor as/ld.
@@ -46,10 +56,37 @@ clean-overlay-consumers:
 	@$(MSG) "clean toolchain $(TC)"
 endif
 
+# Written by the toolchain once its overlays are in (spksrc.toolchain.mk: after depend, and at
+# every request for the toolchain), the vendor gcc drivers:
+#  x  the cpu options the overlay's Makefile names (OVERLAY_BINUTILS_GCC_VENDOR_CPU)
+#  l  -fno-use-linker-plugin where the LTO plugin is 32-bit: od reads byte 4 of its ELF
+#     header, EI_CLASS (1 = 32-bit, 2 = 64-bit)
+# Beside them, links to the vendor gcc-ar, gcc-nm and gcc-ranlib under the same prefixed
+# names: CMake looks for them next to the compiler to archive LTO objects. Links, as -B
+# means nothing to them; a toolchain older than gcc 4.7 has none.
+.PHONY: overlay-binutils-gcc-vendor
+overlay-binutils-gcc-vendor: toolchain-overlays
+ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
+	@mkdir -p $(OVERLAY_BINUTILS_GCC_VENDOR_DIR) ; \
+	x='$(_OVERLAY_BINUTILS_GCC_VENDOR_CPU)' ; \
+	l= ; p=$$($(TC_PATH)$(TC_PREFIX)gcc -print-prog-name=liblto_plugin.so 2>/dev/null) ; \
+	[ -f "$$p" ] && [ "$$(od -An -t u1 -j4 -N1 "$$p" | tr -d ' ')" = 1 ] && l=' -fno-use-linker-plugin' ; \
+	for t in $(_tc_gcc_tools) ; do \
+	  v=$(TC_PATH)$(TC_PREFIX)$$t ; w=$(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/$(TC_PREFIX)$$t ; \
+	  [ -x "$$v" ] || continue ; \
+	  { printf '#!/bin/sh\n' ; \
+	    [ -n "$$x" ] && printf 'case " $$* " in *" -mcpu="*|*" -march="*) x= ;; *) x="%s" ;; esac\n' "$$x" ; \
+	    printf 'exec "%s" -B"%s" $${x} "$$@"%s\n' "$$v" "$(OVERLAY_BINUTILS_SHIM)" "$$l" ; } > $$w.tmp && chmod 755 $$w.tmp && mv -f $$w.tmp $$w ; \
+	done ; \
+	for t in gcc-ar gcc-nm gcc-ranlib ; do \
+	  v=$(TC_PATH)$(TC_PREFIX)$$t ; \
+	  [ -x "$$v" ] && ln -sfn "$$v" $(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/$(TC_PREFIX)$$t ; \
+	done ; true
+endif
 
 # Report a degraded or risky state. Conditions AND wording both come from
 # spksrc.common/overlay.mk; this only picks which one to print. Hung off tcvars (not _all):
 # the switches are a PER-PACKAGE choice, and _all is skipped once the toolchain cookie exists.
 .PHONY: overlay-binutils-warn
 overlay-binutils-warn:
-	@$(call overlay_warn,BINUTILS,VERSION_MISSING MISSING UNMATCHED)
+	@$(call overlay_warn,BINUTILS,VERSION_MISSING MISSING)

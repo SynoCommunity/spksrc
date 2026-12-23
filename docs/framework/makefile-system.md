@@ -30,7 +30,7 @@ The `mk/` directory contains all makefile includes, organized by function:
 
 | File | Purpose |
 |------|--------|
-| `spksrc.build.mk` | Standard build pipeline aggregator (download → install); included by `spksrc.cross-cc.mk` and `spksrc.native-cc.mk` |
+| `spksrc.build.mk` | Standard build pipeline aggregator (download → install → plist); included by `spksrc.cross-cc.mk` and `spksrc.native-cc.mk` |
 | `spksrc.build/download.mk` | Source download from URLs/Git |
 | `spksrc.build/checksum.mk` | Archive integrity verification |
 | `spksrc.build/extract.mk` | Archive extraction |
@@ -38,7 +38,7 @@ The `mk/` directory contains all makefile includes, organized by function:
 | `spksrc.build/configure.mk` | Configure stage orchestration |
 | `spksrc.build/compile.mk` | Compilation orchestration |
 | `spksrc.build/install.mk` | Installation to staging |
-| `spksrc.build/plist.mk` | Package list generation |
+| `spksrc.build/plist.mk` | Package list generation: `PRE_PLIST_TARGET` / `PLIST_TARGET` / `POST_PLIST_TARGET` (`PLIST_TARGET = nop` skips it), hooked around the install, and `cat_PLIST` |
 | `spksrc.build/archive.mk` | Optional post-install archive of the build output, for hosting/reuse (opt-in via `ARCHIVE_NAME`) |
 
 ### Cross-Compilation
@@ -166,7 +166,7 @@ spksrc.common/
 └── tc-capability.mk          # capability floors: MIN_GCC_VERSION, MIN_KERNEL_VERSION, ...
 
 # Build pipeline — the per-package steps
-spksrc.build.mk               # standard pipeline aggregator (download -> install),
+spksrc.build.mk               # standard pipeline aggregator (download -> install -> plist),
                               # included by spksrc.cross-cc.mk and spksrc.native-cc.mk
 spksrc.build/
 ├── download.mk               # source download
@@ -176,7 +176,7 @@ spksrc.build/
 ├── configure.mk              # configure
 ├── compile.mk                # compile
 ├── install.mk                # install to staging
-├── plist.mk                  # package list generation (cross/kernel/cross-virtual; not in build.mk)
+├── plist.mk                  # package list generation, after install.mk (build.mk; kernel and cross-virtual include it themselves)
 ├── ninja.mk                  # ninja helper (cmake/meson)
 └── archive.mk                # optional post-install archive (ARCHIVE_NAME)
 

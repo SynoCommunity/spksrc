@@ -1,0 +1,13 @@
+# The SNMP trap profile generator runs during the build, so build it for the
+# build host instead of the target. Otherwise a cross build tries to execute a
+# target binary and fails with "exec format error".
+--- packaging/cmake/Modules/NetdataSystemFiles.cmake.orig
++++ packaging/cmake/Modules/NetdataSystemFiles.cmake
+@@ -714,5 +714,7 @@
+             COMMAND "${CMAKE_COMMAND}" -E env
+                 GOROOT=${GO_ROOT}
++                GOOS=linux
++                GOARCH=amd64
+                 CGO_ENABLED=0
+                 GOPROXY=https://proxy.golang.org,direct
+                 "${GO_EXECUTABLE}" run -buildvcs=false -ldflags "${GO_LDFLAGS}" ./cmd/snmptrapprofilegen compress-zstd --rm

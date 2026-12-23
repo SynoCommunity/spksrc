@@ -9,6 +9,11 @@ PKG_DIR = icu/source
 # libicu 74 is the latest version that builds for DSM 6
 # libicu >= 75 requires compiler with c++17
 MIN_GCC_VERSION = 7
+# <uchar.h> (glibc 2.16): an older glibc takes libicu 74.
+MIN_GLIBC_VERSION = 2.16
+# Big-endian data is swapped by native/libicu, which is 74: it cannot read 78's format.
+UNSUPPORTED_ARCHS = $(PPC_ARCHS)
+UNSUPPORTED_ARCHS_REASON = big-endian data is swapped by native/libicu 74, which cannot read libicu 78's
 
 BUILD_DEPENDS = native/libicu
 

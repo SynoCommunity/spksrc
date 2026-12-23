@@ -15,6 +15,8 @@ LICENSE  = GPLv2/LGPLv2
 MIN_GCC_VERSION = 7
 
 GNU_CONFIGURE = 1
+# gdb builds out of tree; configure, make and install run there under the framework's ENV
+BUILD_DIR = $(WORK_DIR)/$(PKG_DIR)/build
 CONFIGURE_ARGS  = --enable-host-shared
 CONFIGURE_ARGS += --with-system-zlib
 

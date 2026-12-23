@@ -31,12 +31,12 @@ include ../../mk/spksrc.cross-cc.mk
 
 .PHONY: libpq_compile
 libpq_compile:
-	@$(RUN) ; cd src/backend && $(MAKE) generated-headers
-	@$(RUN) ; cd src/interfaces && $(MAKE) -C libpq all
+	@$(RUN) $(MAKE) -C src/backend generated-headers
+	@$(RUN) $(MAKE) -C src/interfaces/libpq all
 
 .PHONY: libpq_install
 libpq_install:
-	@$(RUN) ; cd src/interfaces && $(MAKE) -C libpq DESTDIR=$(INSTALL_DIR) install prefix=$(INSTALL_PREFIX)
+	@$(RUN) $(MAKE) -C src/interfaces/libpq DESTDIR=$(INSTALL_DIR) install prefix=$(INSTALL_PREFIX)
 	@# Install required include files that libpq-fe.h depends on
 	@install -m 644 $(WORK_DIR)/$(PKG_DIR)/src/include/postgres_ext.h $(STAGING_INSTALL_PREFIX)/include/
 	@install -m 644 $(WORK_DIR)/$(PKG_DIR)/src/include/pg_config_ext.h $(STAGING_INSTALL_PREFIX)/include/

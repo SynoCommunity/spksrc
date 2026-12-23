@@ -264,7 +264,7 @@ name and encode the version in `PKG_NAME` — the directory name then
 disambiguates the variants:
 
 ```makefile
-PKG_NAME = numpy_$(PKG_VERS)   # directory python/numpy_1.26
+PKG_NAME = numpy-$(PKG_VERS)   # directory python/numpy-1.26
 PKG_REAL_NAME = numpy          # the actual wheel/module name
 ```
 
@@ -280,9 +280,11 @@ DEPENDS += python/mywheel
 - **`python/pillow`** — a setuptools wheel with several cross dependencies
   (`cross/freetype`, `cross/libjpeg`, ...) whose optional features are toggled
   through `WHEELS_BUILD_ARGS` (`-C jpeg=enable`, ...).
-- **`python/numpy`** — a meson wheel (`spksrc.python-wheel-meson.mk`) that
-  generates a `--cross-file`, depends on `cross/openblas`, and uses
-  `PKG_REAL_NAME` so `numpy`, `numpy_1.26` and `numpy-latest` can coexist.
+- **`python/numpy`** — a virtual selector for the real wheel variants
+  `python/numpy-2.2`, `python/numpy-1.26`, and `python/numpy-latest`. The real
+  wheels are meson builds (`spksrc.python-wheel-meson.mk`) that generate a
+  `--cross-file`, depend on `cross/openblas`, and use `PKG_REAL_NAME` so the
+  variants can coexist.
 
 ## Best practices
 
@@ -307,6 +309,7 @@ resolve the complete set and split it into pure-python and cross-compiled files:
 tools/generate_requirements.sh "rdiff-backup[meta]==2.2.7" 314
 tools/generate_requirements.sh "flexget[deluge,qbittorrent,transmission,telegram]" 314
 tools/generate_requirements.sh "-r requirements.txt" 314
+tools/generate_requirements.sh --poetry-lock https://example.invalid/project/poetry.lock 314
 ```
 
 The helper uses `native/python<version>`, builds it if necessary, and writes:
@@ -314,6 +317,10 @@ The helper uses `native/python<version>`, builds it if necessary, and writes:
 - `generated_requirements_all.txt`
 - `generated_requirements_crossenv.txt`
 - `generated_requirements_pure.txt`
+
+For Poetry projects, `--poetry-lock FILE|URL` resolves the exact versions from
+the lock file instead of asking pip for a fresh resolution. The `main` group is
+used by default; pass `--poetry-group GROUP` to select another group.
 
 Packages already provided by the Python meta are written as comments. Use
 `--repo PATH` to point at another spksrc checkout and `--output-dir DIR` to

@@ -36,11 +36,17 @@ CONFIGURE_ARGS = --target=x86_64-linux
 endif
 CONFIGURE_ARGS += --prefix=$(INSTALL_PREFIX) --enable-symlinks --disable-static
 
+# rhash calls aligned_alloc from glibc 2.15 on, which glibc only added in 2.16: under a C11
+# compiler (gcc 8.5 on 88f6281, glibc 2.15) take its posix_memalign path instead.
+ifeq ($(call version_lt, $(TC_GLIBC), 2.16),1)
+RHASH_CFLAGS = -DNO_STDC_ALIGNED_ALLOC
+endif
+
 # ENV is ignored, CFLAGS must be passed with --extra-cflags
 ifeq ($(call version_lt, $(TC_GCC), 5.0),1)
-CONFIGURE_ARGS += --extra-cflags="-std=c99 $(CFLAGS)"
+CONFIGURE_ARGS += --extra-cflags="-std=c99 $(CFLAGS) $(RHASH_CFLAGS)"
 else
-CONFIGURE_ARGS += --extra-cflags="$(CFLAGS)"
+CONFIGURE_ARGS += --extra-cflags="$(CFLAGS) $(RHASH_CFLAGS)"
 endif
 
 # ENV is ignored, LDFLAGS must be passed with --extra-ldflags

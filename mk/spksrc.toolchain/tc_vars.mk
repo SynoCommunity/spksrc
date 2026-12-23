@@ -58,6 +58,8 @@ COOKIE_PREFIX =
 # that overlay is ON.
 TC_PATH                   = $(TC_WORK_DIR)/$(TC_TARGET)/bin/
 TC_OVERLAY_BINUTILS_PATH  = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_BIN)/)
+# The vendor gcc drivers carrying -B to the binutils shim (spksrc.toolchain/overlay/binutils.mk)
+TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/)
 TC_OVERLAY_GCC_PATH       = $(if $(strip $(_OVERLAY_GCC_DIR)),$(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/bin/)
 
 # The cmake variable a tool fills, given its TOOLS name; the build-host twin is the
@@ -275,6 +277,13 @@ endif
 	echo "set(ENV{CARGO_TARGET_$(RUST_TARGET_UENV)_AR} \$${RUST_AR})" ; \
 	echo "set(ENV{CARGO_TARGET_$(RUST_TARGET_UENV)_RUSTFLAGS} $(if $(_OVERLAY_RUSTC_ON),,$(TC_EXTRA_RUSTFLAGS)))"
 
+
+# The toolchain's own -Zunstable-options shim (spksrc.overlay/rust.mk, rustc >= 1.95):
+# looked up when the tc_vars are written, after the toolchain and its overlays install.
+_TC_RUSTC_SHIM = $(wildcard $(RUSTUP_HOME)/toolchains/$(TC_RUSTUP_TOOLCHAIN)/bin/rustc-unstable)
+# Meson's rust compiler: plain rustc, with the option as a list where the toolchain needs it
+_TC_MESON_RUST_UNSTABLE = ['$(CARGO_HOME)/bin/rustc', '-Zunstable-options']
+
 .PHONY: tc_meson_cross_vars
 tc_meson_cross_vars:
 	@echo "[host_machine]" ; \
@@ -287,7 +296,9 @@ tc_meson_cross_vars:
 	$(foreach t,$(TOOLS),$(call _meson_cross_entry,$(call tool_role,$(t)),$(call tc,$(call tool_bin,$(t))))) \
 	true
 	@echo "cargo = '$(CARGO_HOME)/bin/cargo'" ; \
-	echo "rust = '$(CARGO_HOME)/bin/rustc'"
+	echo "rust = $(if $(_TC_RUSTC_SHIM),$(_TC_MESON_RUST_UNSTABLE),'$(CARGO_HOME)/bin/rustc')" ; \
+	echo "# find_program('rustc') hands its path to scripts that take one executable (librsvg's query-rustc.py)" ; \
+	echo "rustc = '$(or $(_TC_RUSTC_SHIM),$(CARGO_HOME)/bin/rustc)'"
 
 .PHONY: tc_meson_native_vars
 tc_meson_native_vars:
@@ -353,7 +364,11 @@ endif
 	echo TC_ENV += CARGO_TERM_PROGRESS_WHEN=\"never\" ; \
 	echo RUST_TARGET := $(RUST_TARGET) ; \
 	echo TC_RUSTC := $(TC_RUSTC) ; \
-	echo TC_RUSTUP_TOOLCHAIN := $(TC_RUSTUP_TOOLCHAIN)
+	echo TC_RUSTUP_TOOLCHAIN := $(TC_RUSTUP_TOOLCHAIN) ; \
+	echo "# The toolchain's rustc-unstable shim (rustc >= 1.95, JSON target), empty where it has none" ; \
+	echo TC_RUSTC_SHIM := $(_TC_RUSTC_SHIM) ; \
+	echo "# The release TC_RUSTUP_TOOLCHAIN resolved to when this file was written (informational)" ; \
+	echo TC_RUSTC_RELEASE := $$($(CARGO_HOME)/bin/rustc +$(TC_RUSTUP_TOOLCHAIN) --version 2>/dev/null | cut -d' ' -f2)
 
 # The build/host split autoconf actually uses. With --host=<triple> the *bare* CC, CFLAGS
 # and LDFLAGS below are the host's -- autoconf's host being the machine the output runs on,
@@ -371,6 +386,9 @@ endif
 #
 # No TARGET_*: --target and CC_FOR_TARGET mean something only for a package that is itself
 # a compiler, and autoconf warns when they reach anything else.
+#
+# The libraries a toolchain declares (-lrt, -latomic) go to LIBS as well as LDFLAGS: autoconf
+# puts LIBS after the objects, where a package's own -Wl,--as-needed (coreutils) keeps them.
 .PHONY: tc_autotools_vars
 tc_autotools_vars:
 	@echo TC_CONFIGURE_ARGS := --host=$(TC_TARGET) --build=i686-pc-linux ; \
@@ -381,10 +399,9 @@ tc_autotools_vars:
 	echo TC_ENV += CFLAGS=\"$(CFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_CFLAGS\)\" ; \
 	echo TC_ENV += CPPFLAGS=\"$(CPPFLAGS) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_CPPFLAGS\)\" ; \
 	echo TC_ENV += CXXFLAGS=\"$(CXXFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_CXXFLAGS\)\" ; \
-	if [ -n "$(TC_HAS_FORTRAN)" ]; then \
-	   echo TC_ENV += FFLAGS=\"$(FFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_FFLAGS\)\" ; \
-	fi ; \
+	$(if $(TC_HAS_FORTRAN),echo TC_ENV += FFLAGS=\"$(FFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_FFLAGS\)\" ; ) \
 	echo TC_ENV += LDFLAGS=\"$(LDFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(ADDITIONAL_LDFLAGS\)\" ; \
+	$(if $(TC_EXTRA_LIBS),echo TC_ENV += LIBS=\"$(TC_EXTRA_LIBS)\" ; ) \
 	echo TC_ENV += CC_FOR_BUILD=\"$(call native,gcc)\" ; \
 	echo TC_ENV += CXX_FOR_BUILD=\"$(call native,g++)\" ; \
 	echo TC_ENV += CPP_FOR_BUILD=\"$(call native,cpp)\" ; \
@@ -403,13 +420,12 @@ tc_flags:
 	echo TC_EXTRA_CXXFLAGS := $(TC_EXTRA_CXXFLAGS) ; \
 	echo TC_EXTRA_FFLAGS := $(TC_EXTRA_FFLAGS) ; \
 	echo TC_EXTRA_LDFLAGS := $(TC_EXTRA_LDFLAGS) ; \
+	echo TC_EXTRA_LIBS := $(TC_EXTRA_LIBS) ; \
 	echo TC_EXTRA_RUSTFLAGS := $(if $(_OVERLAY_RUSTC_ON),,$(TC_EXTRA_RUSTFLAGS)) ; \
 	echo CFLAGS := $(CFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_CFLAGS\) ; \
 	echo CPPFLAGS := $(CPPFLAGS) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_CPPFLAGS\) ; \
 	echo CXXFLAGS := $(CXXFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_CXXFLAGS\) ; \
-	if [ -n "$(TC_HAS_FORTRAN)" ]; then \
-	   echo FFLAGS := $(FFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_FFLAGS\) ; \
-	fi ; \
+	$(if $(TC_HAS_FORTRAN),echo FFLAGS := $(FFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_FFLAGS\) ; ) \
 	echo LDFLAGS := $(LDFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(ADDITIONAL_LDFLAGS\)
 
 .PHONY: tc_vars
@@ -448,23 +464,24 @@ tc_vars:
 # _PATH only when ON. The tree computes none of these names -- its own are _OVERLAY_<c>_DIR
 # and _OVERLAY_<c>_ON -- so the file, included at parse, records without changing a
 # decision; stage0.mk compares TC_OVERLAY_<c>_ON with what a run resolves, and stops a run
-# that differs. Binutils is ON only as the GLOBAL overlay; the narrow rust-link use, on
-# wherever a rust overlay exists, is TC_RUST_LINK_VIA_BINUTILS, its shim
-# TC_OVERLAY_RUSTC_LINKER (the -Clink-arg=-B of the Rust link flags).
+# that differs. Binutils is ON only as the GLOBAL overlay; its narrow rust-link use, on where
+# the binutils overlay is newer, is TC_OVERLAY_BINUTILS_RUSTC_ON. TC_OVERLAY_BINUTILS_SHIM is
+# the shim dir both uses pass to gcc's -B.
 tc_overlay_vars:
 	@echo TC_OVERLAY_BINUTILS_ON := $(if $(_OVERLAY_BINUTILS_ON),TRUE,FALSE) ; \
 	echo TC_OVERLAY_BINUTILS := $(call read_makefile_var,$(firstword $(_OVERLAY_BINUTILS_DIR))/Makefile,PKG_VERS) ; \
 	echo TC_OVERLAY_BINUTILS_DIR := $(firstword $(_OVERLAY_BINUTILS_DIR)) ; \
 	echo TC_OVERLAY_BINUTILS_PATH := $(TC_OVERLAY_BINUTILS_PATH) ; \
+	echo TC_OVERLAY_BINUTILS_SHIM := $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_SHIM)) ; \
+	echo TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH := $(TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH) ; \
+	echo TC_OVERLAY_BINUTILS_RUSTC_ON := $(if $(and $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(strip $(_OVERLAY_BINUTILS_DIR))),TRUE,FALSE) ; \
 	echo TC_OVERLAY_GCC_ON := $(if $(_OVERLAY_GCC_ON),TRUE,FALSE) ; \
 	echo TC_OVERLAY_GCC := $(call read_makefile_var,$(firstword $(_OVERLAY_GCC_DIR))/Makefile,PKG_VERS) ; \
 	echo TC_OVERLAY_GCC_DIR := $(firstword $(_OVERLAY_GCC_DIR)) ; \
 	echo TC_OVERLAY_GCC_PATH := $(TC_OVERLAY_GCC_PATH) ; \
 	echo TC_OVERLAY_RUSTC_ON := $(if $(_OVERLAY_RUSTC_ON),TRUE,FALSE) ; \
 	echo TC_OVERLAY_RUSTC := $(call read_makefile_var,$(firstword $(_OVERLAY_RUSTC_DIR))/Makefile,PKG_VERS) ; \
-	echo TC_OVERLAY_RUSTC_DIR := $(firstword $(_OVERLAY_RUSTC_DIR)) ; \
-	echo TC_RUST_LINK_VIA_BINUTILS := $(if $(filter 1,$(RUST_LINK_VIA_BINUTILS)),TRUE,FALSE) ; \
-	echo TC_OVERLAY_RUSTC_LINKER := $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_SHIM))
+	echo TC_OVERLAY_RUSTC_DIR := $(firstword $(_OVERLAY_RUSTC_DIR))
 
 #####
 

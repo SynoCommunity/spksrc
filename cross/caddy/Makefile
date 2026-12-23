@@ -1,5 +1,5 @@
 PKG_NAME = caddy
-PKG_VERS = 2.11.7
+PKG_VERS = 2.11.9
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/caddyserver/caddy/archive

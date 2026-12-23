@@ -1,6 +1,6 @@
 SPK_NAME = actual-budget
-SPK_VERS = 26.10.0
-SPK_REV = 1
+SPK_VERS = 26.11.0
+SPK_REV = 2
 SPK_ICON = src/actual-budget.png
 
 DEPENDS = cross/actual-budget
@@ -14,7 +14,7 @@ REQUIRED_MIN_DSM = 7.2
 MAINTAINER = SynoCommunity
 DESCRIPTION = "Local-first personal finance, budgeting and expense tracking with a web frontend."
 DISPLAY_NAME = Actual Budget
-CHANGELOG = "1. Initial release of Actual Budget 26.10.0."
+CHANGELOG = "1. Update Actual Budget to 26.11.0."
 HOMEPAGE = https://actualbudget.org
 LICENSE = MIT
 

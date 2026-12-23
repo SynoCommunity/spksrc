@@ -106,8 +106,10 @@ TC_LDSHARED_ARGS = $(strip -shared $(OVERLAY_BINUTILS_FLAG))
 # and nothing else -- against a link that fails outright, or a package carrying its own
 # workaround to put the library back.
 _TC_EXTRA_LDFLAGS := $(TC_EXTRA_LDFLAGS)
-_tc_ld_syslibs = $(if $(TC_HAS_LIBATOMIC),$(_TC_EXTRA_LDFLAGS),$(filter-out -latomic,$(_TC_EXTRA_LDFLAGS)))
-TC_EXTRA_LDFLAGS = $(TC_EXTRA_BUILD_FLAGS) $(_tc_ld_syslibs)
+# TC_EXTRA_LIBS also goes after the objects: autotools LIBS, CMake STANDARD_LIBRARIES; meson's
+# c_link_args (TC_EXTRA_LDFLAGS) already follow them. A package's own --as-needed keeps it there.
+TC_EXTRA_LIBS = $(strip $(if $(TC_HAS_LIBATOMIC),$(_TC_EXTRA_LDFLAGS),$(filter-out -latomic,$(_TC_EXTRA_LDFLAGS))))
+TC_EXTRA_LDFLAGS = $(TC_EXTRA_BUILD_FLAGS) $(TC_EXTRA_LIBS)
 
 # TC_EXTRA_BUILD_FLAGS holds the target's ABI/arch flags (-march, -mcpu, -mfpu,
 # -mfloat-abi, -mthumb, ...). They select the ABI, so they must reach every language

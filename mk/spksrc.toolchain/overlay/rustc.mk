@@ -47,7 +47,7 @@ ifeq ($(_OVERLAY_RUSTC_ON),1)
 RUST_TARGET        := $(_RUST_SYNO_TARGET)
 TC_RUSTUP_TOOLCHAIN = $(_RUST_TC_ID)
 # The synology triple is a JSON target-spec, and a custom target is gated: 1.82 resolves one
-# from RUST_TARGET_PATH plainly, 1.97+ refuses with "custom targets are unstable and require
+# from RUST_TARGET_PATH plainly, 1.95+ refuses with "custom targets are unstable and require
 # `-Zunstable-options`". In the per-target rustflags, so cargo's own `rustc --print` target
 # probe carries it too; our rustc is a from-source `dev` channel build, so it takes -Z
 # without RUSTC_BOOTSTRAP.
@@ -60,17 +60,20 @@ endif
 
 # Where libatomic exists the spec was widened to 64 (spksrc.native-toolchain/rustc.mk, same
 # probe), so the widened atomics lower to __atomic_*_N libcalls the Rust link must
-# resolve. Lazy like _tc_ld_syslibs: TC_HAS_LIBATOMIC runs the cross gcc, absent while the
+# resolve. Lazy like TC_EXTRA_LIBS: TC_HAS_LIBATOMIC runs the cross gcc, absent while the
 # toolchain bootstraps.
 RUSTFLAGS += $(if $(TC_HAS_LIBATOMIC),-Clink-arg=-latomic)
 
-# RUST_LINK_VIA_BINUTILS routes ONLY the Rust package link through the overlay ld (C stays on
-# vendor gcc+ld); defaulted in spksrc.common/overlay.mk. gcc picks its ld from -B (gcc < 4.8
-# has no -fuse-ld), and that reaches the link driver through the same channel as -latomic above
-# -- so there is no wrapper script to write, and nothing for _all to build. The linker itself
-# stays the plain cross gcc (tc_vars' default).
-ifeq ($(RUST_LINK_VIA_BINUTILS),1)
+endif # custom-rust arch (_OVERLAY_RUSTC_DIR)
+
+# RUSTC_LINK_VIA_BINUTILS_OVERLAY routes ONLY the Rust package link through the overlay ld (C stays on
+# vendor gcc+ld), on every arch that ships a binutils overlay, rustup-stock or custom rust;
+# defaulted in spksrc.common/overlay/rustc.mk. gcc picks its ld from -B (gcc < 4.8 has no
+# -fuse-ld), and that reaches the link driver through the same channel as -latomic -- so there
+# is no wrapper script to write, and nothing for _all to build. The linker itself stays the
+# plain cross gcc (tc_vars' default).
+ifeq ($(RUSTC_LINK_VIA_BINUTILS_OVERLAY),1)
+ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
 RUSTFLAGS += -Clink-arg=-B$(OVERLAY_BINUTILS_SHIM)
 endif
-
-endif # custom-rust arch (_OVERLAY_RUSTC_DIR)
+endif

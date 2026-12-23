@@ -7,6 +7,9 @@ PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS = cross/openssl3
 
+# strndup() outside _GNU_SOURCE, which glibc declares from 2.10 (POSIX.1-2008) on.
+MIN_GLIBC_VERSION = 2.10
+
 HOMEPAGE = https://www.libssh.org/
 COMMENT  = libssh is a multiplatform C library implementing the SSHv2 protocol on client and server side.
 LICENSE  = LGPL v2.1

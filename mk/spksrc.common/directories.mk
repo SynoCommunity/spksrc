@@ -18,14 +18,14 @@
 # * Binaries and libraries are strip in $(STAGING_DIR)
 # * The full content of $(STAGING_DIR) is packed, it will then be unpacked on the target in $(INSTALL_PREFIX)
 
-BASE_DISTRIB_DIR  = $(CURDIR)/../../distrib
+BASE_DISTRIB_DIR  = $(BASEDIR)/distrib
 PIP_DISTRIB_DIR = $(abspath $(DISTRIB_DIR)/pip)
 PIP_CACHE_DIR = $(WORK_DIR)/pip
 TOOLCHAIN_DIR = $(BASE_DISTRIB_DIR)/toolchain
 OVERLAY_DIR = $(BASE_DISTRIB_DIR)/overlay
 TOOLKIT_DIR = $(BASE_DISTRIB_DIR)/toolkit
 KERNEL_DIR = $(BASE_DISTRIB_DIR)/kernel
-PACKAGES_DIR = $(CURDIR)/../../packages
+PACKAGES_DIR = $(BASEDIR)/packages
 # Default download location, see spksrc.build/download.mk
 ifeq ($(strip $(DISTRIB_DIR)),)
 DISTRIB_DIR = $(BASE_DISTRIB_DIR)
@@ -64,7 +64,7 @@ endif
 endif
 
 ifndef KERNEL_SOURCE_DIR
-KERNEL_SOURCE_DIR = $(CURDIR)/../../kernel/syno-$(ARCH)-$(TCVERSION)/work/linux
+KERNEL_SOURCE_DIR = $(BASEDIR)/kernel/syno-$(ARCH)-$(TCVERSION)/work/linux
 endif
 
 ifeq ($(strip $(STAGING_INSTALL_PREFIX)),)

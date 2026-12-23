@@ -14,11 +14,6 @@
 CONFIGURE_TARGET = nop
 COMPILE_TARGET   = nop
 
-# native-cc.mk does not include plist.mk, so default the PLIST transform here.
-ifeq ($(strip $(PLIST_TRANSFORM)),)
-PLIST_TRANSFORM = cat
-endif
-
 ifneq ($(REQUIRE_KERNEL),)
 $(error native-install cannot be used when REQUIRE_KERNEL is set)
 endif

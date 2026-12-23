@@ -87,7 +87,7 @@ include ../../mk/spksrc.rules.mk
 TOOLKIT_COOKIE = $(TK_WORK_DIR)/.$(COOKIE_PREFIX)toolkit_done
 
 TK = syno$(TK_ARCH_SUFFIX)
-TK_WORK_DIR ?= $(abspath $(WORK_DIR)/../../../toolkit/$(TK)/work)
+TK_WORK_DIR ?= $(BASEDIR)/toolkit/$(TK)/work
 
 ifeq ($(strip $(TK_PREFIX)),)
 TK_PREFIX = usr/local/$(TK_TARGET)

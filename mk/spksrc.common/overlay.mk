@@ -22,7 +22,6 @@
 #                                     carried to every sub-make: 0 is refused beside gcc
 #
 #   degraded  OVERLAY_BINUTILS_MISSING      wanted, arch ships none
-#             OVERLAY_BINUTILS_UNMATCHED    active beside the vendor gcc
 #             OVERLAY_GCC_NO_BINUTILS       wanted, but no binutils overlay to drive
 #             OVERLAY_RUSTC_GCC_FALLBACK    the vendor-gcc rust taken for the gcc overlay
 #             OVERLAY_<c>_VERSION_MISSING   ships one, but not that version
@@ -31,7 +30,8 @@
 #   refused   OVERLAY_BINUTILS_REFUSED      OVERLAY_BINUTILS=0 asked beside an active gcc
 #
 #   shared    TC_OVERLAY_ALL                every overlay dir of the arch, installed with it
-#             RUST_LINK_VIA_BINUTILS        the Rust link through the binutils overlay ld
+#             RUSTC_LINK_VIA_BINUTILS_OVERLAY
+#                                           the Rust link through the binutils overlay ld
 #             overlay_binutils_version      $(call ...,<vendor>): the as/ld version in use
 #             overlay_warn                  $(call ...,<C>,<states>): the banner to print
 #
@@ -75,10 +75,10 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 # ---- REQUESTED (switches) ----------------------------------------------------------
 # OVERLAY_RUSTC          custom from-source rustc + synology triple; 0 is diagnostic only,
 #                        these archs ship an overlay because the stock std does not fit.
-# OVERLAY_BINUTILS       GLOBAL: overlay as/ld for EVERY compile. Needs a matched modern
-#                        gcc, hence off by default -- OVERLAY_GCC is what matches it, and
-#                        turns it on (_OVERLAY_BINUTILS_ON); asking 0 alongside an active
-#                        gcc overlay stops the build (OVERLAY_BINUTILS_REFUSED).
+# OVERLAY_BINUTILS       GLOBAL: overlay as/ld for EVERY compile. On by default, beside the
+#                        vendor gcc too, which reaches it through its driver wrappers
+#                        (spksrc.toolchain/overlay/binutils.mk). The gcc overlay turns it on
+#                        anyway (_OVERLAY_BINUTILS_ON); asking 0 beside it stops the build.
 # OVERLAY_GCC            a modern gcc beside the vendor one, selected by version suffix;
 #                        inert where the arch ships none.
 #
@@ -86,7 +86,7 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 # immediate (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an
 # unset switch while everything later sees the default.
 OVERLAY_RUSTC    ?= 1
-OVERLAY_BINUTILS ?= 0
+OVERLAY_BINUTILS ?= 1
 # Off by default, tree-wide: packages keep the vendor gcc, and the producer of a rust
 # built with the gcc overlay turns it on for itself (native/rustc-1.98). Tree-wide because a
 # package that selects a meta on TC_GCC must agree with the meta spk-meta-source builds,
@@ -154,7 +154,7 @@ overlay_binutils_version = $(or $(strip $(_OVERLAY_BINUTILS_PKG_VERS)),$(strip $
 # FWRD_ARGS, which spksrc.common.mk builds from FWRD_VARS. Deliberately absent from
 # FWRD_ARGS_SPK: which compiler a package builds with belongs to that package and its own
 # work dir, so an spk built as another's meta decides for itself rather than inheriting its
-# caller's choice. Not RUST_LINK_VIA_BINUTILS: it derives from _OVERLAY_RUSTC_DIR, which the
+# caller's choice. Not RUSTC_LINK_VIA_BINUTILS_OVERLAY: it derives from the overlay dirs, which the
 # child reads itself.
 FWRD_VARS += OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED
 

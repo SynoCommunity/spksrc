@@ -1,0 +1,51 @@
+# The release tarball does not include the vendored lm-sensors git submodule.
+# Use the spksrc lm-sensors package instead of the missing vendored copy.
+--- src/collectors/debugfs.plugin/module-libsensors.c.orig
++++ src/collectors/debugfs.plugin/module-libsensors.c
+@@ -5,8 +5,8 @@
+ 
+ #define NETDATA_CALCULATED_STATES 1
+ 
+-#include "libsensors/vendored/lib/sensors.h"
+-#include "libsensors/vendored/lib/error.h"
++#include <sensors/sensors.h>
++#include <sensors/error.h>
+ 
+ typedef short SENSOR_BUS_TYPE;
+ ENUM_STR_MAP_DEFINE(SENSOR_BUS_TYPE) = {
+--- packaging/cmake/Modules/NetdataPluginDebugfs.cmake.orig
++++ packaging/cmake/Modules/NetdataPluginDebugfs.cmake
+@@ -30,14 +30,13 @@
+ if(ENABLE_PLUGIN_DEBUGFS)
+     add_executable(debugfs.plugin ${DEBUGFS_PLUGIN_FILES})
+ 
+-    add_subdirectory(src/collectors/debugfs.plugin/libsensors)
+-
+-    target_link_libraries(debugfs.plugin PRIVATE vendored_libsensors)
+-
+-    target_include_directories(debugfs.plugin PRIVATE
+-            src/collectors/debugfs.plugin/libsensors/vendored/lib
+-            ${CMAKE_CURRENT_BINARY_DIR}/src/collectors/debugfs.plugin/libsensors # For generated headers
+-    )
++    find_path(LMSENSORS_INCLUDE_DIR sensors/sensors.h)
++    find_library(LMSENSORS_LIBRARY NAMES sensors)
++    if(NOT LMSENSORS_INCLUDE_DIR OR NOT LMSENSORS_LIBRARY)
++        message(FATAL_ERROR "debugfs.plugin needs lm-sensors headers and libsensors")
++    endif()
++    target_include_directories(debugfs.plugin PRIVATE ${LMSENSORS_INCLUDE_DIR})
++    target_link_libraries(debugfs.plugin PRIVATE ${LMSENSORS_LIBRARY})
+ 
+     target_link_libraries(debugfs.plugin PRIVATE libnetdata
+             "$<$<BOOL:${CAP_FOUND}>:PkgConfig::CAP>")
+@@ -46,11 +45,5 @@
+             COMPONENT plugin-debugfs
+             DESTINATION ${PLUGINS_DEST})
+ 
+-    install(FILES
+-            src/collectors/debugfs.plugin/libsensors/vendored/etc/sensors.conf.default
+-            COMPONENT ${NETDATA_SENSORS3_COMPONENT}
+-            DESTINATION ${LIBCONFIG_DEST}
+-            RENAME sensors3.conf)
+-
+     netdata_add_deb_copyright(plugin-debugfs netdata-plugin-debugfs)
+ endif()

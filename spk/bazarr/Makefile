@@ -1,9 +1,9 @@
 SPK_NAME = bazarr
-SPK_VERS = 1.6.2
-SPK_REV = 22
+SPK_VERS = 1.6.3
+SPK_REV = 23
 SPK_ICON = src/bazarr.png
 
-PYTHON_PACKAGE = python312
+PYTHON_PACKAGE = python314
 SPK_DEPENDS = ffmpeg7
 
 WHEELS = src/requirements-crossenv.txt src/requirements-pure.txt
@@ -14,7 +14,7 @@ DEPENDS += cross/unrar
 MAINTAINER = smaarn
 DESCRIPTION = "Bazarr is a companion application to Sonarr and Radarr. It manages and downloads subtitles based on your requirements. You define your preferences by TV show or movies and Bazarr takes care of everything for you."
 DISPLAY_NAME = Bazarr
-CHANGELOG = 'Update bazarr from 1.6.0 to 1.6.2. See changelogs of <ul><li><a href="https://github.com/morpheus65535/bazarr/releases/tag/v1.6.1">1.6.1</a></li><li><a href="https://github.com/morpheus65535/bazarr/releases/tag/v1.6.2">1.6.2</a></li></ul> for more details'
+CHANGELOG = 'Update bazarr from 1.6.2 to 1.6.3. Migrate to Python 3.14. See changelogs of <a href="https://github.com/morpheus65535/bazarr/releases/tag/v1.6.3">1.6.3</a> for more details'
 
 HOMEPAGE  = https://www.bazarr.media/
 LICENSE   = GPLv3

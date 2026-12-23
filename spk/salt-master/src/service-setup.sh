@@ -70,7 +70,8 @@ service_postinst()
         "05_loglevel.conf:log_level_logfile: info" \
         "06_pkidir.conf:pki_dir: pki/master" \
         "07_rootdir.conf:root_dir: ${SYNOPKG_PKGVAR}" \
-        "08_extmodsdir.conf:extension_modules: extensions"
+        "08_extmodsdir.conf:extension_modules: extensions" \
+        "09_max_open_files.conf:max_open_files: 4096"
     do
         file="${SALT_CONFIG}/master.d/${conf%%:*}"
         [ -f "$file" ] || echo "${conf#*:}" > "$file"

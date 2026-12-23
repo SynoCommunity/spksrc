@@ -1,0 +1,16 @@
+[{
+    "step_title": "Salt Minion",
+    "items": [{
+        "desc": "Enter the hostname or IP address of your Salt Master. The minion key still needs to be accepted on the master with <b>salt-key</b>."
+    }, {
+        "type": "textfield",
+        "subitems": [{
+            "key": "wizard_master_address",
+            "desc": "Salt Master address",
+            "defaultValue": "localhost",
+            "validator": {
+                "allowBlank": false
+            }
+        }]
+    }]
+}]

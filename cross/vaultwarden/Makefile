@@ -1,5 +1,5 @@
 PKG_NAME = vaultwarden
-PKG_VERS = 1.37.4
+PKG_VERS = 1.37.5
 PKG_EXT = tar.gz
 PKG_DIST_NAME = $(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/dani-garcia/vaultwarden/archive
@@ -9,7 +9,7 @@ PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 DEPENDS = cross/openssl3 cross/mariadb-connector-c cross/libpq
 
 # rust edition 2024 required (see rust-version in Cargo.toml)
-MIN_RUSTC_VERSION = 1.97
+MIN_RUSTC_VERSION = 1.97.1
 
 # issue with dependent component "libmimalloc-sys"
 # libmimalloc-sys includes stdatomic.h, which gcc ships from 4.9 on.
@@ -20,6 +20,7 @@ COMMENT = Alternative implementation of the Bitwarden server API written in Rust
 LICENSE = GPLv3
 
 CARGO_INSTALL_ARGS = --features sqlite,mysql,postgresql
+CARGO_BUILD_ARGS = --locked
 
 ENV += OPENSSL_DIR=$(STAGING_INSTALL_PREFIX)
 
@@ -41,6 +42,13 @@ include ../../mk/spksrc.common.mk
 ifeq ($(call version_lt, $(TC_GCC), 5),1)
 # fix for build of "libmimalloc-sys v0.1.30"
 ADDITIONAL_CFLAGS = -std=c99
+endif
+
+# Old 32-bit Synology kernels use the upstream futex_time64 syscall number for
+# a vendor syscall, so parking_lot_core 0.10.0 panics instead of falling back.
+# Vaultwarden is only published for evansport (i686) and ARMv7 32-bit targets.
+ifneq ($(filter $(ARCH),$(i686_ARCHS) $(ARMv7_ARCHS)),)
+PATCHES += $(sort $(wildcard patches/32bit/*.patch))
 endif
 
 include ../../mk/spksrc.cross-rust.mk
