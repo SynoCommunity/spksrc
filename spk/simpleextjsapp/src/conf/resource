@@ -6,18 +6,9 @@
         "display_name": "SimpleExtJSApp",
         "type": "static",
         "root": "simpleextjsapp",
-        "backend": 2,
         "icon": "app/images/simpleextjsapp-{0}.png"
       }
     ],
-    "migrate": {
-      "root": [
-        {
-          "old": "simpleextjsapp",
-          "new": "simpleextjsapp"
-        }
-      ]
-    },
     "portals": [
       {
         "service": "simpleextjsapp",

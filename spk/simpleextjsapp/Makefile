@@ -1,11 +1,13 @@
 SPK_NAME = simpleextjsapp
 SPK_VERS = 0.73
-SPK_REV = 12
+SPK_REV = 13
 SPK_ICON = src/simpleextjsapp.png
 WIZARDS_DIR = WIZARD_UIFILES
 DSM_UI_DIR = app
 
 DEPENDS = cross/$(SPK_NAME)
+
+SPK_DEPENDS = "WebStation>=3.0"
 
 MAINTAINER = DigitalBox98
 
