@@ -13,14 +13,14 @@ and for check, what the walks of the tree found:
                            alternative used over an unpicked one
   SUB <dep> <pkg>...       the gates in a dependency's tree, for one with no gate of its own
 
-Colours follow SPKSRC_COLOR, which the first make of a run decides (logs.mk).
+Colours follow _COLOR, which the first make of a run decides (logs.mk).
 """
 
 import os
 import re
 import sys
 
-COLOUR = os.environ.get("SPKSRC_COLOR") == "1"
+COLOUR = os.environ.get("_COLOR") == "1"
 
 
 def c(code):

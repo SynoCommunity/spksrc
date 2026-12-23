@@ -12,7 +12,7 @@
 #  RED            : terminal escape sequence for red text
 #  GREEN          : terminal escape sequence for green text
 #  NC             : terminal escape sequence to reset formatting
-#  SPKSRC_COLOR   : 1 when the reports are coloured (report.py)
+#  _COLOR         : 1 when make help, overlay and check are coloured, else 0
 #  REPORT         : the reports' printer, fed $(call report_vars,<names>)
 #
 #  DEFAULT_LOG    : default build log file
@@ -34,13 +34,14 @@ RED=$$(tput setaf 1)
 GREEN=$$(tput setaf 2)
 NC=$$(tput sgr0)
 
-# Report colours, decided once, by the first make of a run, before any tee to a log, and
-# exported: on when its stdout is a terminal (make sets MAKE_TERMOUT then) or CI=true (GitHub
-# renders them), off when piped or redirected, with NO_COLOR or SPKSRC_COLOR=0.
-ifeq ($(origin SPKSRC_COLOR),undefined)
-SPKSRC_COLOR := $(if $(NO_COLOR),0,$(if $(or $(filter true,$(CI)),$(MAKE_TERMOUT)),1,0))
+# Whether make help, overlay and check are coloured, decided once, by the first make of a
+# run, before any tee to a log, and exported to the others: off with NO_COLOR
+# (no-color.org), on with FORCE_COLOR, else on when make's stdout is a terminal (it sets
+# MAKE_TERMOUT then) or CI=true (GitHub renders them), off when piped or redirected.
+ifeq ($(origin _COLOR),undefined)
+_COLOR := $(if $(NO_COLOR),0,$(if $(or $(FORCE_COLOR),$(filter true,$(CI)),$(MAKE_TERMOUT)),1,0))
 endif
-export SPKSRC_COLOR
+export _COLOR
 
 # make help, overlay and check, and the lines an arch build starts with: make decides,
 # report.py prints. $(call report_vars,<names>) pipes those variables to it, one VAR line each.
