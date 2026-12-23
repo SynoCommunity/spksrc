@@ -227,8 +227,9 @@ asks each candidate's own tree whether it supports `ARCH`-`TCVERSION` (the same 
 `make check`) and appends the supported ones to `DEPENDS`, with their switches. So:
 
 - **Verdicts are computed once per work directory**, all candidates in parallel, and kept in
-  `work-<arch>-<vers>/depend-<package>.mk`. After changing a dependency's floors,
-  `make spkclean` (or `clean`) recomputes them.
+  `work-<arch>-<vers>/depend-<package>.mk` with the Makefiles each was read from. Changing
+  one of those, `mk/` or `local.mk` recomputes them on the next make; what was already
+  compiled with an option since refused stays until `make clean`.
 - **The order is the order of the Makefile.** Each call leaves a placeholder in `DEPENDS`
   and `CONFIGURE_ARGS` where it stands, which the outcome replaces -- the package and its
   switches, the `<else>` switches, or nothing -- exactly as an `ifeq` at that line would.

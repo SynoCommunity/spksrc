@@ -199,6 +199,8 @@ If you only read one thing, read this. The details are in the dated log below.
       `check` and the build-start lines, from the make variables and the walks of the tree
       piped to it (`$(call report_vars,...)`, `logs.mk`): make decides, it only prints.
       Colours on in a terminal or CI, off with `NO_COLOR` or `SPKSRC_COLOR=0`.
+      `depend-<package>.mk` keeps the Makefiles each verdict was read from, and is computed
+      again when one of them, `mk/`, `local.mk`, the toolchain or an overlay is newer.
     - **Why:** fifteen lines at every build start to say the overlays are on, and a
       `default` that never said what it defaulted to.
     - **PR:** [#7888](https://github.com/SynoCommunity/spksrc/pull/7888)
