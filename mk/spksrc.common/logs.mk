@@ -34,11 +34,11 @@ RED=$$(tput setaf 1)
 GREEN=$$(tput setaf 2)
 NC=$$(tput sgr0)
 
-# Report colours, decided once, by the first make of a run -- the one whose stderr may be a
-# terminal, before any tee to a log -- and exported: on for a terminal or CI=true (GitHub
-# renders them), off with NO_COLOR or SPKSRC_COLOR=0.
+# Report colours, decided once, by the first make of a run, before any tee to a log, and
+# exported: on when its stdout is a terminal (make sets MAKE_TERMOUT then) or CI=true (GitHub
+# renders them), off when piped or redirected, with NO_COLOR or SPKSRC_COLOR=0.
 ifeq ($(origin SPKSRC_COLOR),undefined)
-SPKSRC_COLOR := $(if $(NO_COLOR),0,$(if $(or $(filter true,$(CI)),$(shell [ -t 2 ] && echo 1)),1,0))
+SPKSRC_COLOR := $(if $(NO_COLOR),0,$(if $(or $(filter true,$(CI)),$(MAKE_TERMOUT)),1,0))
 endif
 export SPKSRC_COLOR
 

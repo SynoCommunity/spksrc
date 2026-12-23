@@ -198,7 +198,8 @@ If you only read one thing, read this. The details are in the dated log below.
       (`CHECK_INFO=1`). `mk/spksrc.common/report.py` prints `make help`, `overlay` and
       `check` and the build-start lines, from the make variables and the walks of the tree
       piped to it (`$(call report_vars,...)`, `logs.mk`): make decides, it only prints.
-      Colours on in a terminal or CI, off with `NO_COLOR` or `SPKSRC_COLOR=0`.
+      Colours on in a terminal or CI, off when piped or redirected, with `NO_COLOR` or
+      `SPKSRC_COLOR=0`.
       `depend-<package>.mk` keeps the Makefiles each verdict was read from, and is computed
       again when one of them, `mk/`, `local.mk`, the toolchain or an overlay is newer.
     - **Why:** fifteen lines at every build start to say the overlays are on, and a

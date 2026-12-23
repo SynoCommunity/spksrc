@@ -576,7 +576,7 @@ Every `arch-<arch>-<tcvers>` build starts, right after its `[BEGIN]` line, with 
                                 RUSTC_LINK_VIA_BINUTILS_OVERLAY=1    binutils 2.30 overlay
 ```
 
-`make help-<arch>-<tcvers>`, the same as `make help ARCH=<arch> TCVERSION=<tcvers>`, adds it and `check` to the package's help. Colours are on in a terminal and in CI, off with `NO_COLOR` or `SPKSRC_COLOR ?= 0` in `local.mk` (see [local.mk](../reference/makefile-reference.md#localmk-configuration)).
+`make help-<arch>-<tcvers>`, the same as `make help ARCH=<arch> TCVERSION=<tcvers>`, adds it and `check` to the package's help. Colours are on in a terminal and in CI, off when the output is piped or redirected, off with `NO_COLOR` or `SPKSRC_COLOR ?= 0` in `local.mk` (see [local.mk](../reference/makefile-reference.md#localmk-configuration)).
 
 ## Custom From-Source Rust Toolchains
 
