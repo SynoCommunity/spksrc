@@ -39,7 +39,7 @@ HELP_AWK = awk -v topic="$(HELP_TOPIC)" ' \
 	      printf "  \033[36m%-28s\033[0m %s\n", "kernel-<arch>", "build one kernel module set" \
 	    } \
 	    printf "\nUse \033[36mmake help-<topic>\033[0m to filter (e.g. \033[36mmake help-clean\033[0m)\n\n" \
-	  }' $(MAKEFILE_LIST)
+	  }' $(MAKEFILE_LIST) $(if $(filter 1,$(_COLOR)),,| sed 's/\x1b\[[0-9;]*m//g')
 
 .PHONY: help
 help: HELP_TOPIC :=
@@ -236,6 +236,8 @@ local.mk:
 	@echo "#PARALLEL_MAKE = max" >> $@
 	@echo "# Build without the synocli-videodriver meta and the hardware acceleration it feeds" >> $@
 	@echo "#VIDEODRV ?= 0" >> $@
+	@echo "# No colours in make help, overlay and check, nor in the tools that follow NO_COLOR" >> $@
+	@echo "#export NO_COLOR ?= 1" >> $@
 	@$(MAKE) --no-print-directory overlay-defaults
 
 # The OVERLAY_<component> switches, written out at their current defaults so local.mk is the

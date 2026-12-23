@@ -184,6 +184,28 @@ If you only read one thing, read this. The details are in the dated log below.
     - **Details:** [Scheduled Tasks](../developer-guide/packaging/wizards.md#scheduled-tasks-dsm-6-and-7).
     - **PR:** [#7899](https://github.com/SynoCommunity/spksrc/pull/7899)
 
+??? note "December 6th 2026 — A build starts with three lines; make overlay and check explain (#7888)"
+
+    - **What:** an arch build starts with the toolchain, the overlays in use and the `check`
+      verdict, one line each, instead of both full reports. `make overlay-<arch>` names its
+      columns and says how each version was chosen (the newest shipped unless
+      `OVERLAY_<C>_VERSION` names one) where it printed `default`; `make check-<arch>` gives
+      the verdict, the toolchain the floors were compared against, required gates and the
+      optional dependencies of every package in the tree one per line, each gate beside
+      what it explains, the required alternatives picked (`versions`) and, under
+      `from metas`, the meta spks it builds first, each marked: ✓ obtained, ✗ blocking (red), ✗ optional not obtained (grey). Both run for a
+      refused arch too; `check` then exits 2, as the build would, except under `make help`
+      (`CHECK_INFO=1`). `mk/spksrc.common/report.py` prints `make help`, `overlay` and
+      `check` and the build-start lines, from the make variables and the walks of the tree
+      piped to it (`$(call report_vars,...)`, `logs.mk`): make decides, it only prints.
+      Colours on in a terminal or CI, off when piped or redirected or with `NO_COLOR=1`;
+      `FORCE_COLOR=1` keeps them.
+      `depend-<package>.mk` keeps the Makefiles each verdict was read from, and is computed
+      again when one of them, `mk/`, `local.mk`, the toolchain or an overlay is newer.
+    - **Why:** fifteen lines at every build start to say the overlays are on, and a
+      `default` that never said what it defaulted to.
+    - **PR:** [#7888](https://github.com/SynoCommunity/spksrc/pull/7888)
+
 ??? note "December 5th 2026 — The overlay rustc outside cargo takes -Zunstable-options; cargo-c as a framework step (#7883)"
 
     - **What:** an overlay rust toolchain from 1.95 on carries `bin/rustc-unstable`, which

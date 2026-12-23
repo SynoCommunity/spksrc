@@ -17,6 +17,9 @@ PYTHON_PACKAGE_WORK_DIR = $(PYTHON_PACKAGE_DIR)/work-$(ARCH)-$(TCVERSION)
 PYTHON_DEPENDS += cross/$(PYTHON_PACKAGE)
 META_DEPENDS += $(PYTHON_DEPENDS)
 OPTIONAL_DEPENDS += $(PYTHON_DEPENDS)
+# For make check: these come from the meta, not left out by the consumer.
+META_NAMESPACES += PYTHON
+META_OPTIONAL_DEPENDS += $(PYTHON_DEPENDS)
 
 # Build the meta source spk/$(PYTHON_PACKAGE) in spk-stage1 so its work dir
 # exists for the stage2 SPK_BASE_TEMPLATE parse (distinct from

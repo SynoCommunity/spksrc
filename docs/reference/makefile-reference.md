@@ -345,6 +345,11 @@ VIDEODRV ?= 0
 # Skip GitHub maintainer API lookups (e.g. offline builds)
 DISABLE_GITHUB_MAINTAINER = 1
 
+# No colours in make help, overlay and check, nor in the tools that follow NO_COLOR
+# (no-color.org). They are on in a terminal or CI, off when piped or redirected;
+# FORCE_COLOR=1 on the command keeps them there. NO_COLOR wins over FORCE_COLOR.
+export NO_COLOR ?= 1
+
 # Proxy settings (the downloader uses wget, which honours these standard
 # environment variables)
 export http_proxy = http://proxy:3128

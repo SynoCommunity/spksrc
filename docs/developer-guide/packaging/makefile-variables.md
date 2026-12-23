@@ -210,7 +210,7 @@ which runs exactly there -- a dependency named only under a condition, and not i
 built only when it also reached `DEPENDS`. `WALK_OPTIONAL_DEPENDS=1` makes a walk follow it
 anyway, for reporting -- the **optional** section of `make check` -- and changes nothing
 about what gets built. `make check` also says which of the package's own optional
-dependencies this arch ended up with (`optional in use` / `optional unused`).
+dependencies this arch ended up with (under `optional`, one per line, marked).
 
 **Capability gates.** The pre-check walks the required tree (`DEPENDS`, recursively) and
 refuses the arch if any package in it fails a floor (`MIN_GCC_VERSION`,
@@ -227,8 +227,9 @@ asks each candidate's own tree whether it supports `ARCH`-`TCVERSION` (the same 
 `make check`) and appends the supported ones to `DEPENDS`, with their switches. So:
 
 - **Verdicts are computed once per work directory**, all candidates in parallel, and kept in
-  `work-<arch>-<vers>/depend-<package>.mk`. After changing a dependency's floors,
-  `make spkclean` (or `clean`) recomputes them.
+  `work-<arch>-<vers>/depend-<package>.mk` with the Makefiles each was read from. Changing
+  one of those, `mk/` or `local.mk` recomputes them on the next make; what was already
+  compiled with an option since refused stays until `make clean`.
 - **The order is the order of the Makefile.** Each call leaves a placeholder in `DEPENDS`
   and `CONFIGURE_ARGS` where it stands, which the outcome replaces -- the package and its
   switches, the `<else>` switches, or nothing -- exactly as an `ifeq` at that line would.
@@ -442,23 +443,44 @@ package's whole dependency tree fails for that architecture, so a floor declared
 levels down is visible without starting a build:
 
 ```
-$ make check-x86-5.2
-===>  tvheadend: x86-5.2 check: 17 failed, 14 more behind an optional dependency
-       required
-         cross/ffmpeg8              gcc 4.7.3 < 4.9
-         cross/python314            gcc 4.7.3 < 4.8
-         ...
-       optional
-         cross/frei0r               gcc 4.7.3 < 7.5
-         cross/openexr              gcc 4.7.3 < 4.8
-         ...
+$ make check-88f6281-6.2.4
+===>  ntopng · 88f6281-6.2.4 · check: ✗ REFUSED (2 gates, 2 blocked)
+      toolchain   gcc 4.6.4 · glibc 2.15 · kernel 2.6.32 · binutils 2.30 · rustc 1.82.0
+      required    ✗ cross/ntopng               glibc 2.15 < 2.25 (runtime floor), gcc 4.6.4 < 7
+                  ✗ cross/harfbuzz             gcc 4.6.4 < 4.8
+      optional    cross/curl
+                    ✗ gnutls    gcc 4.6.4 < 4.9
+                    ✗ nghttp3   gcc 4.6.4 < 4.9
+                    ✗ ngtcp2    gcc 4.6.4 < 4.9
+      versions    c-ares    ✓ c-ares-latest     over c-ares-1.28
+                  cairo     ✓ cairo-1.16        over cairo-latest (gcc 4.6.4 < 4.8)
+                  ...
 ```
 
-`make ARCH=x86 TCVERSION=5.2 check` is the same with the pair in variables, and a clear
-architecture answers `x86-5.2 check: OK`. **required** is what the build actually needs;
-**optional** is what an `OPTIONAL_DEPENDS` branch would demand if that option were turned
-on -- worth knowing before turning it on, and never a reason to refuse the build. A
-package under both a required and an optional parent counts as required.
+`make ARCH=88f6281 TCVERSION=6.2.4 check` is the same with the pair in variables, and a clear
+architecture answers `check: ✓ OK`. A refused architecture exits 2, as its build would, so a script can test it; `CHECK_INFO=1` only reports (`make help-<arch>-<tcvers>` uses it). Each dependency carries a mark: ✓ obtained, ✗ in red a gate that
+blocks the build, ✗ in grey an optional one not obtained, which does not block it. **toolchain** is what the floors were
+compared against.
+**required** is what the build actually needs: the package's own gate, then each dependency its Makefile names (`DEPENDS`, the metas and the optional ones aside) -- ✗ for a gate of its own or, on a refused architecture, a grey ✗ for one in its tree, which it names (`depends on cross/python314`) -- then the other gates of the tree. The verdict counts the gates, the causes, and the lines blocked: `REFUSED (3 gates, 4 blocked)` for homeassistant on x86-5.2, where python/dtlssocket is blocked by cross/python314's gate. Under **optional**, one per line, are the
+`OPTIONAL_DEPENDS` of every package in the tree as this arch resolved them: the package's
+own first, then each other package's under its name (`cross/ffmpeg8` for `spk/ffmpeg8`).
+✓ in use; ✗ (grey) refused, with the gate its tree fails here; unmarked and noted, not picked --
+supported, another alternative taken. An entry not declared for this arch (a list's
+superset for arch-less discovery) is not taken here whatever the toolchain: it is shown,
+✗ (grey), only when the package refuses the arch itself, with those reasons alone (`unsupported
+arch`, not a gcc floor). A virtual package takes its versions' gates, the lowest floor of
+each. A gate is what turning that
+branch on would demand, never a reason to refuse the build; one no line explains lies
+below an entry for other archs and is not shown. **versions** are the required
+alternatives (a virtual package, `a|b` with no switch): the version picked, ✗ when it
+refuses the build itself, and those passed over with their gate. The meta spks the
+package depends on come last, under `from metas`, one line each, marked as a required
+dependency is (✗ in grey: `depends on` the gates in its tree), and left out of the sections
+above with what they provide (`cross/ffmpeg8` for the ffmpeg meta); `make check` in the
+meta's directory gives its tree in detail. A **runtime floor**
+(glibc, kernel) is one no
+toolchain can lift. A package under both a required and an optional parent counts as
+required.
 
 The pre-check runs the same walk on the required set, so a refused build names every
 blocker at once instead of stopping at the first.

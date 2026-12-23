@@ -364,11 +364,27 @@ _why_unsupported     = $(call comma_append,$(call comma_append,$(TC_CAPABILITY_U
 # verdict, so a single walk yields both the tree and every refusal in it. Emitted by
 # the package rather than by its parent, _why_unsupported being correct only in its
 # own make, and named <tree>/<pkg> because $(NAME) is the PKG_NAME that cross/foo
-# and spk/foo share.
+# and spk/foo share. With it, SOURCES: the files outside mk/ this package was read from, and
+# those its own alternatives were decided from, which depend.mk keeps beside a verdict.
 # -------------------------------------------------------------------
+_walk_sources = $(sort $(foreach f,$(patsubst $(BASEDIR)/%,%,$(filter $(BASEDIR)/%,$(abspath $(MAKEFILE_LIST)))),\
+                  $(if $(or $(filter mk/% local.mk,$(f)),$(findstring /work,$(f))),,$(f))) $(_ODEP_SOURCES))
 .PHONY: dependency-flat-mk
 dependency-flat-mk: $(DEP_FLAT_TARGETS_MK)
 	@$(if $(and $(strip $(REPORT_UNSUPPORTED)),$(strip $(_why_unsupported))),echo "UNSUPPORTED $(call tree)/$(notdir $(CURDIR)) $(_why_unsupported)",true)
+	@$(if $(strip $(REPORT_UNSUPPORTED)),echo "SOURCES $(_walk_sources)",true)
+	@$(if $(filter 1,$(REPORT_OPTIONAL)),$(_why_optional)) true
+
+# Under REPORT_OPTIONAL (make check), what each of this package's own OPTIONAL_DEPENDS came
+# to: "OPTIONAL <tree>/<pkg> <dep> used|refused|unpicked|absent opt|req [taken]", from depend.mk's
+# verdict -- in DEPENDS, its tree refuses the arch, another alternative taken, or no verdict
+# (not declared for this arch, which make check shows only when a gate explains it) -- and
+# whether it is an optional dependency or a required alternative (a|b with no switch, a
+# virtual package). What a meta adds (META_OPTIONAL_DEPENDS) is not reported.
+_opt_state   = $(if $(filter $(1),$(DEPENDS)),used,$(if $(filter 0,$(_ODEP_OK_$(subst /,__,$(1)))),refused,$(if $(filter 1,$(_ODEP_OK_$(subst /,__,$(1)))),unpicked,absent)))
+# The alternative taken over an unpicked one: in the same $(call depend,a|b) call, in DEPENDS.
+_opt_taken   = $(firstword $(foreach n,$(_ODEP_LIST),$(if $(filter $(1),$(subst |, ,$(_ODEP_$(n)_PKGS))),$(filter-out $(1),$(_ODEP_$(n)_DEP)))))
+_why_optional = $(foreach p,$(sort $(filter-out $(META_OPTIONAL_DEPENDS),$(OPTIONAL_DEPENDS))),$(if $(call _opt_state,$(p)),echo "OPTIONAL $(call tree)/$(notdir $(CURDIR)) $(p) $(call _opt_state,$(p)) $(if $(filter $(p),$(_ODEP_REQ_CANDS)),req,opt) $(call _opt_taken,$(p))" ;))
 
 # -------------------------------------------------------------------
 # dep-flat-mk-%
