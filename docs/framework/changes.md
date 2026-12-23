@@ -134,8 +134,8 @@ If you only read one thing, read this. The details are in the dated log below.
       reading of those are in `report.py`, for other scripts to share. The text is unchanged.
     - **Colours** are on in a terminal and in CI, off when piped or redirected. `NO_COLOR=1`
       turns them off, `FORCE_COLOR=1` keeps them in a pipe; `NO_COLOR` wins. The first make of
-      a run decides and passes `_COLOR` on. `make setup` writes `#export NO_COLOR ?= 1` in
-      `local.mk`.
+      a run decides and passes `_COLOR` on. `make setup` writes both in `local.mk`,
+      commented out.
     - **Why:** the escape codes were written out in each line of `help.mk` and the root
       `Makefile`, and ended up in files.
 

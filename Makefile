@@ -215,8 +215,9 @@ local.mk:
 	@echo "#PARALLEL_MAKE = max" >> $@
 	@echo "# Build without the synocli-videodriver meta and the hardware acceleration it feeds" >> $@
 	@echo "#VIDEODRV ?= 0" >> $@
-	@echo "# No colours in make help, nor in the tools that follow NO_COLOR (no-color.org)" >> $@
-	@echo "#export NO_COLOR ?= 1" >> $@
+	@echo "# Colours: NO_COLOR for none, FORCE_COLOR to keep them in pipes and files; NO_COLOR wins" >> $@
+	@echo "#NO_COLOR ?= 1" >> $@
+	@echo "#FORCE_COLOR ?= 1" >> $@
 	@$(MAKE) --no-print-directory overlay-defaults
 
 # The OVERLAY_<component> switches, written out at their current defaults so local.mk is the
