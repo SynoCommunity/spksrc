@@ -42,7 +42,9 @@ Click the half filled circle in the taskbar, or **Open** in Package Center:
 | Automatic | Follows the dark mode of your operating system or browser (default) |
 | Light | DSM as it is without the package |
 | Dark | Always dark |
-| Border around windows | Optional border in a color of your choice, only in the dark theme (off by default) |
+| Window border | Optional border around windows in a color of your choice, only in the dark theme (off by default) |
+| Buttons (shade) | Look of the grey buttons in the dark theme: Subtle, Normal, Strong or Blue (DSM 7 only) |
+| Button border | Shows the border of a button always instead of only on hover, optionally in its own color or the one of the window border (DSM 7 only) |
 
 Every DSM user chooses for themselves. The choice is stored in the user's DSM settings and applies in every browser. The login page always follows the operating system, as nobody is signed in there yet.
 
