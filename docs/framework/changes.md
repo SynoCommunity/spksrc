@@ -126,6 +126,18 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 23rd 2026 — make help printed by Python; NO_COLOR and FORCE_COLOR"
+
+    - **What:** `mk/spksrc.common/report.py` prints `make help`, at the root and in a
+      package, and holds its colours: make pipes it the variables it needs
+      (`$(call report_vars,<names>) | $(REPORT) <view>`). The text is unchanged.
+    - **Colours** are on in a terminal and in CI, off when piped or redirected. `NO_COLOR=1`
+      turns them off, `FORCE_COLOR=1` keeps them in a pipe; `NO_COLOR` wins. The first make of
+      a run decides and passes `_COLOR` on. `make setup` writes `#export NO_COLOR ?= 1` in
+      `local.mk`.
+    - **Why:** the escape codes were written out in each line of `help.mk` and the root
+      `Makefile`, and ended up in files.
+
 ??? note "December 20th 2026 — $(call tree) names the tree a build lives in; root paths from BASEDIR (#7926)"
 
     - **What:** `$(call tree)` gives the tree the build lives in (`cross`, `spk`,

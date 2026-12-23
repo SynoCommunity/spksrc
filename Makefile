@@ -17,38 +17,17 @@ SUPPORTED_SPKS = $(sort $(patsubst spk/%/Makefile,%,$(wildcard spk/*/Makefile)))
 # help-<topic>  : filter by section or target name, e.g. "make help-clean"
 # Only targets carrying a "## description" are listed, so internal hook targets
 # (pre_*, post_*, *_msg) never appear.
-HELP_AWK = awk -v topic="$(HELP_TOPIC)" ' \
-	  BEGIN { printf "\n\033[1mspksrc\033[0m - Synology package build system\n" } \
-	  /^\#\#@/ { section = substr($$0, 5); next } \
-	  /^[a-zA-Z0-9_%-]+:.*\#\#[^@]/ { \
-	    name = $$0; sub(/:.*/, "", name); \
-	    desc = $$0; sub(/.*\#\#[ \t]*/, "", desc); \
-	    if (topic == "" || index(tolower(section " " name), tolower(topic))) { \
-	      if (section != cur) { printf "\n\033[1m%s\033[0m\n", section; cur = section } \
-	      printf "  \033[36m%-20s\033[0m %s\n", name, desc; matched++ \
-	    } \
-	  } \
-	  END { \
-	    if (matched == 0) { printf "\nNo target matches \"%s\".\n", topic } \
-	    else if (topic == "") { \
-	      printf "\n\033[1mPer-package (pattern) targets\033[0m\n"; \
-	      printf "  \033[36m%-28s\033[0m %s\n", "<spk>", "build one SPK (e.g. make tvheadend)"; \
-	      printf "  \033[36m%-28s\033[0m %s\n", "spk-<spk>-<arch>-<tcversion>", "build one SPK for one arch (make spk-tvheadend-x64-7.1)"; \
-	      printf "  \033[36m%-28s\033[0m %s\n", "native-<name>", "build one native tool (e.g. make native-cmake)"; \
-	      printf "  \033[36m%-28s\033[0m %s\n", "toolchain-<arch>", "build one toolchain (make toolchain-x64-7.1)"; \
-	      printf "  \033[36m%-28s\033[0m %s\n", "kernel-<arch>", "build one kernel module set" \
-	    } \
-	    printf "\nUse \033[36mmake help-<topic>\033[0m to filter (e.g. \033[36mmake help-clean\033[0m)\n\n" \
-	  }' $(MAKEFILE_LIST)
+HELP_MAKEFILES = $(MAKEFILE_LIST)
+HELP_ROOT = { $(call report_vars,HELP_TOPIC HELP_MAKEFILES) } | $(REPORT) help-root
 
 .PHONY: help
 help: HELP_TOPIC :=
 help:  ## Show this help; use "make help-<topic>" to filter (e.g. help-clean)
-	@$(HELP_AWK)
+	@$(HELP_ROOT)
 
 help-%: HELP_TOPIC = $*
 help-%:
-	@$(HELP_AWK)
+	@$(HELP_ROOT)
 
 ##@ Build
 
@@ -236,6 +215,8 @@ local.mk:
 	@echo "#PARALLEL_MAKE = max" >> $@
 	@echo "# Build without the synocli-videodriver meta and the hardware acceleration it feeds" >> $@
 	@echo "#VIDEODRV ?= 0" >> $@
+	@echo "# No colours in make help, nor in the tools that follow NO_COLOR (no-color.org)" >> $@
+	@echo "#export NO_COLOR ?= 1" >> $@
 	@$(MAKE) --no-print-directory overlay-defaults
 
 # The OVERLAY_<component> switches, written out at their current defaults so local.mk is the
