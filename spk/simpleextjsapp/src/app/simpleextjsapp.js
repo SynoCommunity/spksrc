@@ -218,7 +218,7 @@ Ext.define("SYNOCOMMUNITY.SimpleExtJSApp.AppWindow", {
                 hideLabel: true,
                 items: [{
                     xtype: 'syno_displayfield',
-                    value: 'bored-api',
+                    value: 'www.boredapi.com',
                     width: 140
                 }, {
                     xtype: "syno_button",
