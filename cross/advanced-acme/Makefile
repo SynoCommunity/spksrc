@@ -23,12 +23,14 @@ ADVANCED_ACME_LIBS = all certs common dns dsm dsmtask expert jobs status
 
 .PHONY: advanced-acme_install
 advanced-acme_install:
-	install -m 755 -d $(addprefix $(STAGING_INSTALL_PREFIX)/,bin lib share)
+	install -m 755 -d $(addprefix $(STAGING_INSTALL_PREFIX)/,bin lib share tools)
 	install -m 755 $(WORK_DIR)/$(PKG_DIR)/src/bin/advanced-acme $(STAGING_INSTALL_PREFIX)/bin/
 	install -m 644 $(foreach f,$(ADVANCED_ACME_LIBS),$(WORK_DIR)/$(PKG_DIR)/src/lib/$(f).sh) $(STAGING_INSTALL_PREFIX)/lib/
 	cp -R $(WORK_DIR)/$(PKG_DIR)/src/ui $(STAGING_INSTALL_PREFIX)/
 	chmod 755 $(STAGING_INSTALL_PREFIX)/ui/api.cgi
 	install -m 644 $(WORK_DIR)/$(PKG_DIR)/LICENSE $(WORK_DIR)/$(PKG_DIR)/VERSION $(STAGING_INSTALL_PREFIX)/
+	# Codes for DNS plugins with 2-factor authentication, DSM has no oathtool
+	install -m 755 src/oathtool $(STAGING_INSTALL_PREFIX)/tools/
 	# acme.sh deploy hook that hands certificates over to DSM
 	install -m 644 $(WORK_DIR)/$(PKG_DIR)/src/acme-hooks/deploy/advanced_acme_dsm.sh $(STAGING_INSTALL_PREFIX)/acme.sh/deploy/
 	# The options of all acme.sh DNS plugins, for the forms and for the variables allowed

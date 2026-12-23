@@ -74,6 +74,10 @@ Open **Show technical details** below the failed job for the acme.sh log. Common
 
 If the network blocks DNS-over-HTTPS, the check for the DNS record cannot finish. Set a fixed waiting time in the DNS step of the assistant instead.
 
+### DNS Account With 2-Factor Authentication
+
+The plugins for INWX, cyon and 1984 Hosting can create the codes themselves from the shared secret of the 2-factor authentication; the tool they need is included. The secret is then stored next to the password on the NAS. Safer is a separate user at the provider that may only change DNS entries.
+
 ### Certificate Is Not Installed in DSM
 
 **Settings** shows how certificates get into DSM. With the scheduled task, **advanced-acme-bootup** must exist and be enabled in **Control Panel** > **Task Scheduler**; select it and click **Run** to start it without a reboot. If it is missing, reinstall the package and keep its data.
