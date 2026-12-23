@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 23rd 2026 — make help printed by Python; NO_COLOR and FORCE_COLOR"
+??? note "December 23rd 2026 — make help printed by Python; NO_COLOR and FORCE_COLOR (#7935)"
 
     - **What:** `mk/spksrc.common/report.py` prints `make help`, at the root and in a
       package, and holds its colours: make pipes it the variables it needs
