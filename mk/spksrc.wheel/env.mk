@@ -22,7 +22,7 @@ PIP_NATIVE = $(BASEDIR)/native/$(or $(PYTHON_PACKAGE),$(SPK_NAME))/work-native/i
 
 # Why ask for the same thing twice? Always cache downloads
 PIP_CACHE_OPT ?= --find-links $(PIP_DISTRIB_DIR) --cache-dir $(PIP_CACHE_DIR)
-PIP_BASIC_OPT ?= --no-color --disable-pip-version-check
+PIP_BASIC_OPT ?= $(if $(_FORCE_COLOR),,--no-color) --disable-pip-version-check
 PIP_WHEEL_ARGS = wheel $(PIP_BASIC_OPT) --no-binary :all: $(PIP_CACHE_OPT) --no-deps --wheel-dir $(WHEELHOUSE)
 
 # Adding --no-index only for crossenv

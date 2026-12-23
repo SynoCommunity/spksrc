@@ -203,7 +203,7 @@ endef
 _X = cd $(RUST_SRC) && \
      CFLAGS_$(RUST_TARGET_LENV)="$(TC_EXTRA_CFLAGS)" CC_$(RUST_TARGET_LENV)="$(RUST_CC)" CXX_$(RUST_TARGET_LENV)="$(RUST_CXX)" \
      RUST_TARGET_PATH="$(RUST_TARGET_JSON_DIR)" $(_RUST_PGO_ENV) \
-     CARGO_TERM_PROGRESS_WHEN=never CARGO_TERM_COLOR=never RUST_BACKTRACE=full ./x.py $(_RUST_PGO_ARGS)
+     CARGO_TERM_PROGRESS_WHEN=never CARGO_TERM_COLOR=$(_CARGO_COLOR) RUST_BACKTRACE=full ./x.py $(_RUST_PGO_ARGS)
 
 # ---------------------------------------------------------------------------
 # Framework hooks: the source pipeline (download/extract/patch) is stock; only

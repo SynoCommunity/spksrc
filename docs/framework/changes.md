@@ -143,6 +143,13 @@ If you only read one thing, read this. The details are in the dated log below.
       them from downloading the same file at once.
     - **How:** `$(call LOCK,<path>)` ... `$(call UNLOCK,<path>)`, in `macros/lock.mk`.
 
+??? note "December 27th 2026 — FORCE_COLOR reaches the logs, cargo and pip (#7936)"
+
+    - **What:** `FORCE_COLOR=1` keeps the colours in every build log, and turns on those of
+      cargo and of pip and what it runs. Without it, none, as before; `NO_COLOR` wins.
+    - **How:** on the command line or in `local.mk`. The wheel commands set the variables
+      themselves, so `local.mk` needs no `export`.
+
 ??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log (#7952)"
 
     - **What:** each crossenv and each wheel has a complete log of its own, in the work dir:
