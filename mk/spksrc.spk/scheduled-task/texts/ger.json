@@ -1,0 +1,27 @@
+{
+  "title": "Geplante Aufgaben",
+  "manual_title": "Geplante Aufgaben: manuell einrichten",
+  "needs": "{display} benötigt geplante Aufgaben, die als {user} laufen: {list}.",
+  "at_bootup": "{name} beim Hochfahren",
+  "at_shutdown": "{name} beim Herunterfahren",
+  "and": " und ",
+  "root_note": "Root führt nie eine Datei aus, die der Paketbenutzer ändern kann. DSM fragt nach Ihrem Passwort, um Aufgaben anzulegen, die als root laufen.",
+  "untick": "Entfernen Sie das Häkchen, um sie selbst einzurichten: Die nächste Seite zeigt, wie es geht.",
+  "guard_note": "Die Aufgaben werden angelegt, sobald das Paket installiert ist.",
+  "checkbox": "Geplante Aufgaben jetzt anlegen oder aktualisieren (empfohlen)",
+  "password": "Ihr DSM-Passwort",
+  "manual": "Sobald das Paket installiert ist, für jede der folgenden Aufgaben: Systemsteuerung &gt; Aufgabenplaner &gt; Erstellen &gt; Ausgelöste Aufgabe &gt; Benutzerdefiniertes Skript. Allgemein: Name der Aufgabe, Benutzer {user}, Ereignis. Aufgabeneinstellungen &gt; Befehl ausführen: der Befehl (hineinklicken, alles markieren, kopieren).",
+  "event_bootup": "Hochfahren",
+  "event_shutdown": "Herunterfahren",
+  "uninstall": "Die geplanten Aufgaben {list}, die als {user} für {display} laufen, werden zusammen mit dem Paket gelöscht.",
+  "uninstall_stop": "Die geplanten Aufgaben {list}, die als {user} für {display} laufen, werden zusammen mit dem Paket gelöscht, nachdem die Aufgabe zum Herunterfahren gelaufen ist.",
+  "js": {
+    "enter_password": "Geben Sie Ihr Passwort ein, oder entfernen Sie das Häkchen, um die Aufgaben selbst einzurichten.",
+    "wrong_password": "DSM hat das Passwort nicht akzeptiert{code}. Geben Sie es erneut ein, oder entfernen Sie das Häkchen, um die Aufgaben selbst einzurichten.",
+    "not_created": "DSM hat die geplanten Aufgaben nicht angelegt{code}. Die nächste Seite zeigt, wie Sie sie selbst einrichten.",
+    "press_next": "Klicken Sie auf „Weiter“, um fortzufahren.",
+    "guard_not_run": "DSM hat die Hilfsaufgabe der Installation nicht gestartet{code}: Die geplanten Aufgaben werden nicht angelegt. Führen Sie die Hilfsaufgabe im Aufgabenplaner aus, oder legen Sie die Aufgaben selbst an."
+  },
+  "manual_save": " Speichern.",
+  "manual_run": " Speichern, dann die Aufgabe „Hochfahren“ ausführen."
+}
