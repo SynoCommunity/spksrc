@@ -3,7 +3,7 @@
 # The daemon runs as the package user (sc-zerotier-one), never as root, under a
 # supervisor that restarts it if it stops. It needs CAP_NET_ADMIN and
 # /dev/net/tun: DSM 7 refuses both to third-party packages, so the install
-# wizard creates a root boot-up task ("zerotier-one") that runs a small guard;
+# wizard creates a root boot-up task ("zerotier-one-bootup") that runs a guard;
 # the guard grants them, also after every upgrade. No other package is involved.
 
 ZEROTIER="${SYNOPKG_PKGDEST}/bin/zerotier-one"
@@ -54,11 +54,11 @@ service_prestart ()
         done
     fi
     if ! zt_tun_ready; then
-        echo "ERROR: /dev/net/tun is not ready: is the zerotier-one boot-up task present in Task Scheduler?"
+        echo "ERROR: /dev/net/tun is not ready: is the zerotier-one-bootup task present in Task Scheduler?"
         exit 1
     fi
     if ! zt_caps_ready; then
-        echo "ERROR: ZeroTier has no network permission yet. Check that the zerotier-one boot-up task exists in Control Panel > Task Scheduler and run it."
+        echo "ERROR: ZeroTier has no network permission yet. Check that the zerotier-one-bootup task exists in Control Panel > Task Scheduler and run it."
         exit 1
     fi
     # While the guard still has to move over the identity of an older ZeroTier

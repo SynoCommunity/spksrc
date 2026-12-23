@@ -34,7 +34,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-size: 13px; }
 .zt-join label { color: var(--muted); }
 .zt-join input { flex: 1 1 200px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
 .zt-join input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
-.zt-btn { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; cursor: pointer; }
+.zt-btn { white-space: nowrap; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; cursor: pointer; }
 .zt-btn:hover { border-color: #c7cdd9; }
 .zt-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .zt-btn[disabled] { opacity: .55; cursor: default; }

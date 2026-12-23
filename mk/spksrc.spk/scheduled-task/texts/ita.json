@@ -1,0 +1,27 @@
+{
+  "title": "Attività pianificate",
+  "manual_title": "Attività pianificate: configurazione manuale",
+  "needs": "{display} richiede attività pianificate eseguite da {user}: {list}.",
+  "at_bootup": "{name} all'avvio",
+  "at_shutdown": "{name} all'arresto",
+  "and": " e ",
+  "root_note": "Root non esegue mai un file che l'utente del pacchetto può modificare. DSM chiede la password dell'amministratore per creare attività eseguite da root.",
+  "untick": "Senza la spunta la configurazione è manuale: la pagina successiva spiega come fare.",
+  "guard_note": "Le attività vengono create dopo l'installazione del pacchetto.",
+  "checkbox": "Creare o aggiornare adesso le attività pianificate (consigliato)",
+  "password": "Password DSM dell'amministratore",
+  "manual": "Dopo l'installazione del pacchetto, per ciascuna attività qui sotto: Pannello di controllo &gt; Utilità di pianificazione &gt; Crea &gt; Attività attivata &gt; Script definito dall'utente. Generale: il nome dell'attività, l'utente {user}, il suo evento. Impostazioni attività &gt; Esegui comando: il suo comando (fare clic nel campo, selezionare tutto, copiare).",
+  "event_bootup": "Avvio",
+  "event_shutdown": "Arresto",
+  "uninstall": "Le attività pianificate {list}, eseguite da {user} per {display}, vengono eliminate insieme al pacchetto.",
+  "uninstall_stop": "Le attività pianificate {list}, eseguite da {user} per {display}, vengono eliminate insieme al pacchetto, dopo l'esecuzione dell'attività di arresto.",
+  "js": {
+    "enter_password": "Inserire la password, oppure togliere la spunta per configurare le attività a mano.",
+    "wrong_password": "DSM non ha accettato la password{code}. Inserirla di nuovo, oppure togliere la spunta per configurare le attività a mano.",
+    "not_created": "DSM non ha creato le attività pianificate{code}. La pagina successiva spiega come configurarle a mano.",
+    "press_next": "Premere Avanti per continuare.",
+    "guard_not_run": "DSM non ha avviato l'attività di installazione{code}: le attività pianificate non verranno create. Eseguire l'attività in Utilità di pianificazione, oppure creare le attività a mano."
+  },
+  "manual_save": " Salvare.",
+  "manual_run": " Salvare, poi eseguire l'attività all'avvio."
+}

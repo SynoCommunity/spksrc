@@ -9,7 +9,7 @@ PKG_DIR = ZeroTierOne-$(PKG_VERS)
 DEPENDS =
 
 # C++17
-REQUIRED_MIN_DSM = 7.0
+MIN_GCC_VERSION = 7
 
 HOMEPAGE = https://www.zerotier.com
 COMMENT  = ZeroTier One, the client of the ZeroTier network virtualization platform.

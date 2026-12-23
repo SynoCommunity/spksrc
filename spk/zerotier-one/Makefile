@@ -26,6 +26,11 @@ SERVICE_USER = auto
 SERVICE_SETUP = src/service-setup.sh
 FWPORTS = src/zerotier-one.sc
 
+# DSM 7 gives a package neither /dev/net/tun nor CAP_NET_ADMIN: a small root guard does.
+SCHEDULED_TASK_BOOTUP = src/zerotier-one-guard
+SCHEDULED_TASK_DESC = It loads tun, grants the network capability after every install or upgrade, and starts the service
+SCHEDULED_TASK_DESC_ITA = Carica tun, assegna il permesso di rete dopo ogni installazione o aggiornamento e avvia il servizio
+
 SPK_COMMANDS = bin/zerotier-cli
 
 POST_STRIP_TARGET = zerotier-one_extra_install
@@ -37,7 +42,6 @@ zerotier-one_extra_install:
 	install -m 755 -d $(STAGING_DIR)/bin
 	install -m 755 src/zerotier-cli $(STAGING_DIR)/bin/zerotier-cli
 	install -m 755 src/zerotier-one-supervise $(STAGING_DIR)/bin/zerotier-one-supervise
-	install -m 755 src/zerotier-one-guard $(STAGING_DIR)/bin/zerotier-one-guard
 	install -m 755 -d $(STAGING_DIR)/$(DSM_UI_DIR)
 	cp -R src/app/. $(STAGING_DIR)/$(DSM_UI_DIR)/
 	chmod -R u=rwX,go=rX $(STAGING_DIR)/$(DSM_UI_DIR)
