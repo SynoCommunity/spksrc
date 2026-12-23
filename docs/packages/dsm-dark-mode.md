@@ -1,6 +1,6 @@
 ---
 title: Dark Mode for DSM
-description: Dark theme for the DSM 7 desktop, generated on the NAS
+description: Dark theme for the DSM desktop, generated on the NAS
 tags:
   - packages
   - desktop
@@ -9,7 +9,7 @@ tags:
 
 # Dark Mode for DSM
 
-Dark Mode for DSM adds a dark theme to the login page, the desktop and the built-in apps of DSM 7. The theme is generated on the NAS from the stylesheets DSM loads, so it adapts to DSM and package updates by itself.
+Dark Mode for DSM adds a dark theme to the login page, the desktop and the built-in apps of DSM. The theme is generated on the NAS from the stylesheets DSM loads, so it adapts to DSM and package updates by itself.
 
 ## Package Information
 
@@ -18,7 +18,7 @@ Dark Mode for DSM adds a dark theme to the login page, the desktop and the built
 | Package Name | dsm-dark-mode |
 | Upstream | [github.com/SoulInfernoDE/synology-dsm-dark-mode](https://github.com/SoulInfernoDE/synology-dsm-dark-mode) |
 | License | GPL-3.0 |
-| Requires | DSM 7.2 or later, any architecture |
+| Requires | DSM 7.2 or later, or DSM 6.2.4; any architecture |
 
 The package runs as an unprivileged user and does not change any system files. It has no service and no port of its own.
 

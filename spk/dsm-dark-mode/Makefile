@@ -1,23 +1,23 @@
 SPK_NAME = dsm-dark-mode
 SPK_VERS = 1.0.8
-SPK_REV = 1
+SPK_REV = 2
 SPK_ICON = src/dsm-dark-mode.png
 
 DEPENDS = cross/dsm-dark-mode
 
-# Python and shell scripts only (python3 and curl from DSM)
+# Python and shell scripts only (curl and python3 from DSM, on DSM 6 python 2.7)
 override ARCH = noarch
 
-REQUIRED_MIN_DSM = 7.2
+REQUIRED_MIN_DSM = 6.1
 # Not for SRM: the package themes the DSM desktop.
 REQUIRED_MIN_SRM = 3.0
 
 MAINTAINER = SoulInfernoDE
 DISPLAY_NAME = Dark Mode for DSM
 # DESCRIPTION_<LANG> is passed to an unquoted echo: ' ( ) need a backslash.
-DESCRIPTION = Dark theme for the DSM 7 desktop: login page, desktop, Control Panel, Package Center, File Station, Storage Manager, Resource Monitor and other built-in apps. Follows the dark mode of your operating system or can be set per user from the taskbar. The theme is generated on the NAS from DSM's own stylesheets, so it adapts to DSM and package updates by itself. Runs without root.
-DESCRIPTION_GER = Dunkles Design für den DSM-7-Desktop: Anmeldeseite, Desktop, Systemsteuerung, Paket-Zentrum, File Station, Speicher-Manager, Ressourcen-Monitor und weitere integrierte Apps. Folgt dem Dunkelmodus Ihres Betriebssystems oder lässt sich pro Benutzer über die Taskleiste einstellen. Das Design wird auf dem NAS aus den Stylesheets von DSM erzeugt und passt sich so DSM- und Paket-Updates selbst an. Läuft ohne Root.
-CHANGELOG = "Initial SynoCommunity release (Dark Mode for DSM 1.0.8)."
+DESCRIPTION = Dark theme for the DSM desktop: login page, desktop, Control Panel, Package Center, File Station, Storage Manager, Resource Monitor and other built-in apps. Follows the dark mode of your operating system or can be set per user from the taskbar. The theme is generated on the NAS from DSM's own stylesheets, so it adapts to DSM and package updates by itself. Runs without root.
+DESCRIPTION_GER = Dunkles Design für den DSM-Desktop: Anmeldeseite, Desktop, Systemsteuerung, Paket-Zentrum, File Station, Speicher-Manager, Ressourcen-Monitor und weitere integrierte Apps. Folgt dem Dunkelmodus Ihres Betriebssystems oder lässt sich pro Benutzer über die Taskleiste einstellen. Das Design wird auf dem NAS aus den Stylesheets von DSM erzeugt und passt sich so DSM- und Paket-Updates selbst an. Läuft ohne Root.
+CHANGELOG = "Add a package for DSM 6.2.4. No changes for DSM 7."
 
 HOMEPAGE = https://github.com/SoulInfernoDE/synology-dsm-dark-mode
 LICENSE  = GPL-3.0
@@ -37,5 +37,15 @@ DSM_APP_NAME = SYNO.SDS.DarkMode.Instance
 # The package from the GitHub releases (package name DarkMode) themes the same
 # pages; only one of them may be installed.
 SPK_CONFLICT = DarkMode
+
+include ../../mk/spksrc.common.mk
+
+# Only the DSM versions the package was tested for: the last DSM 6, and DSM 7.2
+# or later.
+ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
+OS_MIN_VER = 7.2-63134
+else
+OS_MIN_VER = 6.2.4-25556
+endif
 
 include ../../mk/spksrc.spk.mk

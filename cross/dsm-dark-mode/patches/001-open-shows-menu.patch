@@ -3,14 +3,18 @@
 #
 --- src/ui/DarkMode.core.js.orig
 +++ src/ui/DarkMode.core.js
-@@ -1065,6 +1065,15 @@
+@@ -1065,6 +1065,19 @@
        // never calls it.
        if (!this.getTrayButton && this.taskButton) this.onButtonReady(this.taskButton);
      },
 +    // DSM calls this when the app starts after login (autoLaunch, with
 +    // autoCenter) and when the user opens it, e.g. with "Open" in Package
-+    // Center: show the menu then.
++    // Center: show the menu then. DSM 6 passes the same empty config in both
++    // cases; there the first call is the start after login.
 +    open: function (config) {
++      const first = !this.started;
++      this.started = true;
++      if (first && !this.getTrayButton) return;
 +      if (config && (config.autoCenter || config.fromRestore)) return;
 +      Promise.resolve(this.getTrayButton).then(() => {
 +        if (this.taskButton && !this.panel.isVisible()) this.onClick();

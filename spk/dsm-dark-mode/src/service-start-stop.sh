@@ -4,7 +4,9 @@
 # as active. DSM starts the desktop part (taskbar button, user choice) only
 # while the package runs; stopping the package turns the theme off.
 
-FLAG="${SYNOPKG_PKGVAR}/enabled"
+# DSM 6 does not set SYNOPKG_PKGVAR; the installer links the folder there.
+VAR="${SYNOPKG_PKGVAR:-/var/packages/${SYNOPKG_PKGNAME}/var}"
+FLAG="${VAR}/enabled"
 
 case "$1" in
     start)
@@ -25,7 +27,7 @@ case "$1" in
         exit 3
         ;;
     log)
-        echo "${SYNOPKG_PKGVAR}/regen.log"
+        echo "${VAR}/regen.log"
         exit 0
         ;;
     *)
