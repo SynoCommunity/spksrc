@@ -126,6 +126,14 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log"
+
+    - **What:** the crossenv and wheel recipes write their logs through `runlog.mk`
+      (`$(RUNLOG_BLOCK)` ... `$(call RUNLOG_BLOCK_END,<log>)`) instead of a `tee` of their
+      own, and the kernel module logs go through the same filter as `build-<arch>.log`: no
+      colours, cursor codes or carriage returns. The screen is unchanged.
+    - **Why:** only `build-<arch>.log` was filtered, and pip's cursor codes went through.
+
 ??? note "December 26th 2026 — nothing is written where nothing is built (#7954)"
 
     - **What:** the walks that decide between a `$(call depend,...)`'s alternatives, and

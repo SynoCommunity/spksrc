@@ -4,6 +4,13 @@
 # Running a recipe's command under logging.
 ###############################################################################
 
+# What a log's copy goes through: no escape codes (colours, pip's cursor moves) nor carriage
+# returns. The screen's copy is left as it is.
+_log_filter = sed -r "s/\x1B(\[[?]?[0-9;]*[A-Za-z]|[(]B)//g; s/\r//g"
+
+# Copy stdin to the screen and append it, filtered, to log $(1). Needs bash.
+_log_tee = tee >($(_log_filter) >> "$(1)")
+
 # Macro: run a command, teeing its output into a log
 #
 #   @set -o pipefail ; $(call _runlog,$(MAKE) build-$*,build-$*.log) ; status=$$? ; ...
@@ -19,7 +26,7 @@
 define _runlog
 if [ -z "$$LOGGING_ENABLED" ]; then \
     LOGGING_ENABLED=1 script -q -e -c "$(1)" /dev/null \
-        | tee >(sed -r "s/\x1B\[[0-9;]*[mK]//g; s/\r//g" >> "$(2)") ; \
+        | $(call _log_tee,$(2)) ; \
 else \
     $(1) ; \
 fi
@@ -40,3 +47,17 @@ define RUNLOG
     exit 1 ; \
 }
 endef
+
+# Macro: run a block of commands with a log of its own
+#
+#   <target>: SHELL:=/bin/bash
+#   <target>:
+#   	@$(RUNLOG_BLOCK) \
+#   	  <command> ; \
+#   	  <command> ; \
+#   	$(call RUNLOG_BLOCK_END,$(WHEEL_LOG))
+#
+# For the crossenv and the wheels, whose logs are written beside the build's: unlike RUNLOG,
+# under LOGGING_ENABLED too. The recipe fails when the block does.
+RUNLOG_BLOCK     = set -o pipefail ; {
+RUNLOG_BLOCK_END = } > >($(call _log_tee,$(1))) 2>&1
