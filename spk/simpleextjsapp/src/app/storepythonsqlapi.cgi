@@ -1,34 +1,43 @@
 #!/usr/bin/python
 
-import os, sys
+import json
+import os
 import sqlite3
+import sys
 
-print("Content-type: application/json\n")
+try:
+    from urllib.parse import parse_qs
+except ImportError:
+    from urlparse import parse_qs
 
-f = os.popen('/usr/syno/synoman/webman/modules/authenticate.cgi','r')
-user = f.read()
+sys.stdout.write("Content-type: application/json\n\n")
 
-con = sqlite3.connect('/var/packages/simpleextjsapp/home/api.db')
-cur = con.cursor();
+user = os.popen('/usr/syno/synoman/webman/modules/authenticate.cgi', 'r').read()
 
-# check user is authenticated
-if len(user)>0:
-    # API returning json data
-    print ('{"result": [', end='')
-    first=True
-    for id, title, desc in con.execute('SELECT identifier, title, description FROM magazines ORDER BY identifier').fetchall():
-        if (first!=True):
-            print(', ',end='')
-        print('{ "identifier": %s, "title": "%s", "description": "%s" }' % (id, title, desc), end='')
-        first=False
-    print ('],', end='')
-    print ('"success": true,', end='')
-    print ('"total": 3', end='')
-    print ('}')
 
-# reject in case of no authentication
+def read_params():
+    raw = os.environ.get('QUERY_STRING', '')
+    if os.environ.get('REQUEST_METHOD') == 'POST':
+        length = int(os.environ.get('CONTENT_LENGTH') or 0)
+        raw += '&' + sys.stdin.read(length)
+    return dict((k, v[-1]) for k, v in parse_qs(raw).items())
+
+
+if user:
+    params = read_params()
+    start = int(params.get('start', params.get('offset', 0)))
+    limit = int(params.get('limit', 5))
+
+    con = sqlite3.connect('/var/packages/simpleextjsapp/home/api.db')
+    total = con.execute('SELECT COUNT(*) FROM magazines').fetchone()[0]
+    rows = con.execute('SELECT identifier, title, description FROM magazines '
+                       'ORDER BY CAST(identifier AS INTEGER) LIMIT ? OFFSET ?',
+                       (limit, start)).fetchall()
+    con.close()
+
+    print(json.dumps({'success': True,
+                      'total': total,
+                      'result': [{'identifier': i, 'title': t, 'description': d}
+                                 for i, t, d in rows]}))
 else:
-    print ("Security : no user authenticated")
-
-con.close()
-
+    print(json.dumps({'success': False}))

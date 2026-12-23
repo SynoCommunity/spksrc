@@ -1,45 +1,52 @@
 #!/usr/bin/python
 
-import os, sys
+import json
+import os
 import subprocess
+import sys
 
-print("Content-type: application/json\n")
+try:
+    from urllib.parse import parse_qs
+except ImportError:
+    from urlparse import parse_qs
 
-f = os.popen('/usr/syno/synoman/webman/modules/authenticate.cgi','r')
-user = f.read()
+sys.stdout.write("Content-type: application/json\n\n")
+
+user = os.popen('/usr/syno/synoman/webman/modules/authenticate.cgi', 'r').read()
 
 
-# check user is authenticated
-if len(user)>0:
-    # API returning json data : list of installed packages
-    print ('{"result": [', end='')
-    first=True
-    packages = subprocess.check_output(["/usr/syno/bin/synopkg list"], shell=True)
-    list = packages.decode()
-    details = list.split("\n")
+def read_params():
+    raw = os.environ.get('QUERY_STRING', '')
+    if os.environ.get('REQUEST_METHOD') == 'POST':
+        length = int(os.environ.get('CONTENT_LENGTH') or 0)
+        raw += '&' + sys.stdin.read(length)
+    return dict((k, v[-1]) for k, v in parse_qs(raw).items())
 
-    no = 1
-    for lines in range(len(details)):
-        items = details[lines].split(":")
-        newline = 0
-        for n in range(len(items)):
-            field0 = '{ "identifier": '+str(no)
-            if (newline == 0):
-                field1 = ', "pkg_name": "'+items[n]+'"'
-            elif (newline == 1):
-                field2 = ', "pkg_desc": "'+items[n]+'" }' 
-                if (lines != len(details)-2):
-                    print (field0 + field1 + field2 + ',')
-                else:
-                    print (field0 + field1 + field2)
-            newline = newline + 1
-        no=no+1
 
-    print ('],', end='')
-    print ('"success": true,', end='')
-    print ('"total": ', len(details), end='')
-    print ('}')
+if user:
+    params = read_params()
+    output = subprocess.check_output(['/usr/syno/bin/synopkg', 'list']).decode('utf-8', 'replace')
 
-# reject in case of no authentication
+    rows = []
+    for line in output.splitlines():
+        name, sep, desc = line.partition(':')
+        if sep:
+            rows.append({'identifier': len(rows) + 1,
+                         'pkg_name': name.strip(),
+                         'pkg_desc': desc.strip()})
+
+    # Filter sent by SYNO.ux.TextFilter
+    query = params.get('query', '').lower()
+    if query:
+        rows = [r for r in rows
+                if query in r['pkg_name'].lower() or query in r['pkg_desc'].lower()]
+
+    # Paging sent by SYNO.ux.PagingToolbar
+    start = int(params.get('start', params.get('offset', 0)))
+    limit = int(params.get('limit', 5))
+
+    print(json.dumps({'success': True,
+                      'total': len(rows),
+                      'result': rows[start:start + limit]}))
 else:
-    print ("Security : no user authenticated")
+    print(json.dumps({'success': False}))

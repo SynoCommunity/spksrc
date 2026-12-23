@@ -8,6 +8,6 @@ if [ "${USER}" = "" ]; then
   echo -e "Security : user not authenticated\n"
 else
   echo -e "Security : user authenticated ${USER}\n"
-  WORDSOFDAY="`curl -sS https://www.boredapi.com/api/activity | jq -r '.activity'`"
+  WORDSOFDAY="`curl -sS https://bored-api.appbrewery.com/random | jq -r '.activity'`"
   echo -e $WORDSOFDAY
 fi

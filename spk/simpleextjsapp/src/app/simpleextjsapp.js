@@ -218,7 +218,7 @@ Ext.define("SYNOCOMMUNITY.SimpleExtJSApp.AppWindow", {
                 hideLabel: true,
                 items: [{
                     xtype: 'syno_displayfield',
-                    value: 'www.boredapi.com',
+                    value: 'bored-api',
                     width: 140
                 }, {
                     xtype: "syno_button",
@@ -958,6 +958,7 @@ Ext.define("SYNOCOMMUNITY.SimpleExtJSApp.AppWindow", {
             },
             columnLines: true,
             frame: false,
+            tbar: this.createFilter(gridStore),
             bbar: paging,
             height: 200,
             cls: "resource-monitor-performance",
@@ -1023,7 +1024,7 @@ Ext.define("SYNOCOMMUNITY.SimpleExtJSApp.AppWindow", {
             },
             baseParams: {
                 start: 0,
-                limit: this.TotalRecords
+                limit: 10
             },
             autoDestroy: false,
             autoLoad: false
@@ -1307,7 +1308,15 @@ Ext.define("SYNOCOMMUNITY.SimpleExtJSApp.AppWindow", {
 	
 	// Display openFile dialog
 	openFile: function() {
-        (new SYNO.SDS.Utils.FileChooser.Chooser({
+        // Only defined once the Text Editor application has been loaded
+        var textExt = SYNO.TextEditor && SYNO.TextEditor.Utils &&
+            SYNO.TextEditor.Utils.TextFileExtensions;
+        var filters = [["all", "All files"]];
+        if (textExt) {
+            filters.unshift(["allText", "All text files"]);
+        }
+
+        var chooser = new SYNO.SDS.Utils.FileChooser.Chooser({
             owner: this.owner,
             usage: {
                 type: "open",
@@ -1322,25 +1331,59 @@ Ext.define("SYNOCOMMUNITY.SimpleExtJSApp.AppWindow", {
             folderToolbar: false,
             comboOption: [{
                 label: "Filetype",
-                value: "allText",
-                data: [
-                    ["allText", "All text files"],
-                    ["all", "All files"]
-                ]
+                value: filters[0][0],
+                data: filters
             }],
             getFilterPattern: function(a) {
-                if ("allText" === a[0].value) {
-                    var b = [];
-                    for (var c in SYNO.TextEditor.Utils.TextFileExtensions) {
-                        if (SYNO.TextEditor.Utils.TextFileExtensions.hasOwnProperty(c)) {
-                            b.push(c)
-                        }
-                    }
-                    return b.join()
+                if (textExt && "allText" === a[0].value) {
+                    return Object.keys(textExt).join();
                 }
-                return ""
+                return "";
             }
-        })).show()
+        });
+
+        // Fired by the "Open" button: without a listener, nothing happens
+        chooser.on("choose", function(dialog, selection) {
+            // Kept in the browser console to inspect what DSM sends
+            window.console.log(selection);
+
+            // Looks for the paths, whatever the nesting of the selection
+            var names = [];
+            (function collect(value, depth) {
+                if (!value || depth > 3) {
+                    return;
+                }
+                if (typeof value === "string") {
+                    if (value.charAt(0) === "/") {
+                        names.push(value.split("/").pop());
+                    }
+                    return;
+                }
+                if (typeof value !== "object") {
+                    return;
+                }
+                var path = value.path || value.fullpath;
+                if (typeof path === "string") {
+                    names.push(path.split("/").pop());
+                    return;
+                }
+                Ext.each(Ext.isArray(value) ? value : Object.keys(value).map(function(key) {
+                    return value[key];
+                }), function(child) {
+                    collect(child, depth + 1);
+                });
+            })(selection, 0);
+
+            // The same file can appear several times in the selection
+            names = names.filter(function(name, index) {
+                return names.indexOf(name) === index;
+            });
+            window.alert(names.length ? "Selected :\n" + names.join("\n") :
+                "No file name found, see the browser console");
+            dialog.close();
+        });
+
+        chooser.show();
     },
     
     // Handle display for AboutWindow
