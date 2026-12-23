@@ -1,6 +1,6 @@
 SPK_NAME = homeassistant
 SPK_VERS = 2026.12.2
-SPK_REV = 28
+SPK_REV = 29
 SPK_ICON = src/homeassistant.png
 
 PYTHON_PACKAGE = python314
