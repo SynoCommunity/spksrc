@@ -1,0 +1,68 @@
+Keep a client playing a recording in progress when it catches up with it.
+
+tvheadend/tvheadend#2468, ours: offered there; drop this patch once it is
+upstream.
+
+The end of a recording in progress does not move steadily: its file can stand
+still for half a second between writes.  fileRead then returns no data, and
+pvr.hts, which retries for about 500 ms (HTSPVFS::Read), takes that as the end
+of the stream, so Kodi's picture freezes when playback reaches the end of a
+recording still being made, until the viewer tunes away.  When the file
+belongs to a recording in progress, fileRead now waits up to two seconds for
+it to grow before returning an empty read.
+
+Measured on a DS918+ against a recording in progress, with a client reading
+at its end as pvr.hts does: one false end of the stream in five minutes
+before, none in ten minutes after.
+
+diff --git src/htsp_server.c src/htsp_server.c
+index 73a4912da..96685843e 100644
+--- src/htsp_server.c.orig
++++ src/htsp_server.c
+@@ -55,6 +55,7 @@ static void *htsp_server, *htsp_server_2;
+ #define HTSP_PROTO_VERSION 46
+ 
+ #define HTSP_FILE_READ_MAX (128 * 1024 * 1024)
++#define HTSP_FILE_READ_WAIT_MS 2000
+ 
+ #define HTSP_ASYNC_OFF  0x00
+ #define HTSP_ASYNC_ON   0x01
+@@ -3397,9 +3398,12 @@ htsp_method_file_read(htsp_connection_t *htsp, htsmsg_t *in)
+   htsp_file_t *hf = htsp_file_find(htsp, in);
+   htsmsg_t *rep = NULL;
+   const char *e = NULL;
++  const dvr_entry_t *de;
+   int64_t off;
+   int64_t size;
+   int fd;
++  int growing = 0;
++  int waited = 0;
+ 
+   if(hf == NULL)
+     return htsp_error(htsp, N_("Invalid file"));
+@@ -3414,6 +3418,10 @@ htsp_method_file_read(htsp_connection_t *htsp, htsmsg_t *in)
+   }
+ 
+   fd = hf->hf_fd;
++  if (hf->hf_de_id > 0) {
++    de = dvr_entry_find_by_id(hf->hf_de_id);
++    growing = de != NULL && de->de_sched_state == DVR_RECORDING;
++  }
+ 
+   tvh_mutex_unlock(&global_lock);
+ 
+@@ -3432,6 +3440,14 @@ htsp_method_file_read(htsp_connection_t *htsp, htsmsg_t *in)
+   }
+ 
+   int r = read(fd, m, size);
++  /* A recording in progress does not grow steadily: its end can stand still
++     for half a second.  Wait for it rather than return no data, which a
++     client takes as the end of the recording. */
++  while (r == 0 && size > 0 && growing && waited < HTSP_FILE_READ_WAIT_MS) {
++    tvh_safe_usleep(50000);
++    waited += 50;
++    r = read(fd, m, size);
++  }
+   if(r < 0) {
+     free(m);
+     e = N_("Read error");
