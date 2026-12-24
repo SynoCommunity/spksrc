@@ -25,10 +25,10 @@ The package runs as an unprivileged user and does not change any system files. I
 ## Installation
 
 1. Install **Dark Mode for DSM** from Package Center
-2. Reload DSM in the browser after the theme has been built (a few seconds up to a few minutes, depending on the NAS)
+2. Wait until the theme has been built (a few seconds up to a few minutes, depending on the NAS). If DSM is open in the browser, a notification shows the progress. Reload DSM if it stays light.
 
 !!! note "DSM 6: sign in as an administrator once"
-    DSM 6 loads most of its stylesheets only after the login. The theme is therefore completed after the first login of an administrator, which can take a minute or more. Until then, parts of the desktop are hard to read.
+    DSM 6 loads most of its stylesheets only after the login. The theme is therefore completed after the first login of an administrator, which can take a minute or more; a notification shows the progress. Until then, parts of the desktop are hard to read.
 
 !!! note "Package from the GitHub releases"
     The package of the upstream project (`DarkMode`) themes the same pages. Uninstall it first; only one of the two can be installed.
