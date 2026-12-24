@@ -1,5 +1,5 @@
 PKG_NAME = manager-for-nextcloud
-PKG_VERS = 0.6.24
+PKG_VERS = 0.6.25
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/SoulInfernoDE/synology-nextcloud-manager/archive/refs/tags

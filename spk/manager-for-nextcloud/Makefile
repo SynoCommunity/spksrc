@@ -1,5 +1,5 @@
 SPK_NAME = manager-for-nextcloud
-SPK_VERS = 0.6.24
+SPK_VERS = 0.6.25
 SPK_REV = 1
 SPK_ICON = src/manager-for-nextcloud.png
 
@@ -13,7 +13,7 @@ MAINTAINER = SoulInfernoDE
 DISPLAY_NAME = Manager for Nextcloud
 DESCRIPTION = Sets up, checks and maintains Nextcloud on DSM, with Web Station or in Container Manager. Every finding is explained in plain words and fixed after a preview, with a backup before and an undo afterwards. Guided updates and a check after DSM updates. Independent project, not affiliated with Synology Inc. or Nextcloud GmbH.
 DESCRIPTION_GER = Richtet Nextcloud auf DSM ein, prüft und pflegt es, mit Web Station oder im Container Manager. Jeder Befund ist in einfachen Worten erklärt und wird nach einer Vorschau behoben, mit Sicherung davor und Rückgängig danach. Geführte Updates und eine Prüfung nach DSM-Updates. Unabhängiges Projekt, nicht verbunden mit der Synology Inc. oder der Nextcloud GmbH.
-CHANGELOG = "Initial SynoCommunity release (Manager for Nextcloud 0.6.24)."
+CHANGELOG = "Initial SynoCommunity release (Manager for Nextcloud 0.6.25)."
 
 HOMEPAGE = https://github.com/SoulInfernoDE/synology-nextcloud-manager
 LICENSE  = GPL-3.0
