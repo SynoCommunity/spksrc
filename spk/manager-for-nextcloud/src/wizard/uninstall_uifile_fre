@@ -1,0 +1,20 @@
+[
+  {
+    "step_title": "Désinstaller Manager for Nextcloud",
+    "items": [
+      {
+        "desc": "Nextcloud, ses données, la base de données et toutes les modifications effectuées restent en place. Sans les données du gestionnaire, les modifications antérieures ne peuvent plus être annulées."
+      },
+      {
+        "type": "multiselect",
+        "subitems": [
+          {
+            "key": "wizard_delete_data",
+            "desc": "Supprimer les données de Manager for Nextcloud (réglages souhaités, historique des modifications, appareils associés, rapports)",
+            "defaultValue": false
+          }
+        ]
+      }
+    ]
+  }
+]

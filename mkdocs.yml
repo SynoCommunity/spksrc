@@ -251,6 +251,7 @@ nav:
       - Adminer: packages/adminer.md
       - BicBucStriim: packages/bicbucstriim.md
       - File Browser: packages/file-browser.md
+      - Manager for Nextcloud: packages/manager-for-nextcloud.md
       - Mozilla Sync: packages/mozilla-sync.md
       - OpenList: packages/openlist.md
       - ownCloud: packages/owncloud.md
