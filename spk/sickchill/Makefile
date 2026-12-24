@@ -57,7 +57,7 @@ endif
 DEPENDS += cross/libyaml
 
 # [sqlalchemy]
-# 2026.12.12 requires SQLAlchemy>=2.1.9,<3. 2.1.10 builds its C extensions
+# 2026.12.24 requires SQLAlchemy>-2.1.10,<3. 2.1.10 builds its C extensions
 # with Cython >= 3.3 (see requirements-sqlalchemy-2.1.10.txt). Cython 3.1+
 # output does not compile with GCC 4.x, so DSM 6.2.4 ships the supported
 # pure-Python wheel of the same version. greenlet is only the asyncio extra;
