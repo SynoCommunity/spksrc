@@ -1,6 +1,6 @@
 SPK_NAME = sickchill
-SPK_VERS = 20261212
-SPK_REV = 15
+SPK_VERS = 20261224
+SPK_REV = 16
 SPK_ICON = src/sickchill.png
 
 PYTHON_PACKAGE = python312
@@ -14,8 +14,7 @@ MAINTAINER = miigotu
 DESCRIPTION = Automatic Video Library Manager for TV Shows. It watches for new episodes of your favorite shows, and when they are posted it does its magic.
 STARTABLE = yes
 DISPLAY_NAME = SickChill
-CHANGELOG = "1. Update to 2026.12.12. <br/>"
-CHANGELOG += "2. Replace Webserver Tornado with Flask."
+CHANGELOG = "1. Update to 2026.12.24."
 
 HOMEPAGE = https://sickchill.github.io/
 LICENSE = GPLv3+
