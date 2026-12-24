@@ -129,9 +129,13 @@ If you only read one thing, read this. The details are in the dated log below.
 ??? note "December 23rd 2026 — make help printed by Python; NO_COLOR and FORCE_COLOR (#7935)"
 
     - **What:** `mk/spksrc.common/help.py` prints `make help`, at the root and in a package.
-      make pipes it the variables it needs
-      (`{ $(call report_vars,<names>) } | $(call report,help,<view>)`); the colours and the
-      reading of those are in `report.py`, for other scripts to share. The text is unchanged.
+      The colours and the reading of what make sends are in `report.py`, for other scripts to
+      share. The text is unchanged.
+    - **How a recipe calls it:** `{ $(call report_vars,<names>) } | $(call report,<script>,<view>)`
+        - `<names>`: the make variables the script needs, by name, e.g. `HELP_NAME ARCH`. It
+          cannot see make's variables: each is piped to it as a `VAR <name>=<value>` line.
+        - `<script>`: the file in `mk/spksrc.common/` to run, without `.py`, e.g. `help`.
+        - `<view>`: what that script prints, e.g. `root` or `package` for `help`.
     - **Colours** are on in a terminal and in CI, off when piped or redirected. `NO_COLOR=1`
       turns them off, `FORCE_COLOR=1` keeps them in a pipe; `NO_COLOR` wins. The first make of
       a run decides and passes `_COLOR` on. `make setup` writes both in `local.mk`,
