@@ -130,7 +130,8 @@ If you only read one thing, read this. The details are in the dated log below.
 
     - **What:** `mk/spksrc.common/help.py` prints `make help`, at the root and in a package.
       The colours and the reading of what make sends are in `report.py`, for other scripts to
-      share. The text is unchanged.
+      share. The text is unchanged, but with an arch the pointer to the root's help comes
+      before that arch's overlays and check.
     - **How a recipe calls it:** `{ $(call report_vars,<names>) } | $(call report,<script>,<view>)`
         - `<names>`: the make variables the script needs, by name, e.g. `HELP_NAME ARCH`. It
           cannot see make's variables: each is piped to it as a `VAR <name>=<value>` line.
