@@ -111,11 +111,15 @@ DROP DATABASE mydatabase;
 
 The following extensions are built into the package and can be enabled on any database:
 
+!!! note "Extensions are enabled per database"
+    The package ships the extension files but does not enable them automatically in `template1` or existing databases. Run `CREATE EXTENSION IF NOT EXISTS <extension>;` in each database that needs one. Extensions enabled by older package versions are preserved; installed PostGIS, pgvector, and ltree extensions are updated on upgrade.
+
 ### Contrib Extensions
 
 - **unaccent** — text search dictionary that removes accents
 - **cube** — multi-dimensional cube data type
 - **earthdistance** — calculates great-circle distances
+- **ltree** — stores and queries hierarchical paths (required by [NetBox 4.7 and later](https://netboxlabs.com/docs/netbox/release-notes/version-4.7))
 - **pg_trgm** — trigram matching for fuzzy text search
 - **uuid-ossp** — UUID generation functions
 
@@ -135,7 +139,7 @@ SELECT * FROM items ORDER BY embedding <-> '[3,1,2]' LIMIT 5;
 
 ### PostGIS (DSM 7+ only)
 
-PostGIS is automatically included on DSM 7+ builds.
+PostGIS is included in DSM 7+ builds.
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS postgis;
