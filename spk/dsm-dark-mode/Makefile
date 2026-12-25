@@ -20,7 +20,7 @@ DESCRIPTION_GER = Dunkles Design für den DSM-Desktop: Anmeldeseite, Desktop, Sy
 CHANGELOG = "Update to 1.0.12: buttons and small icons are easier to see, the look of the buttons can be chosen on DSM 7, a notification shows the progress of the first theme build, the menu can show the log. Add support for DSM 7.1 and a package for DSM 6.2.4."
 
 HOMEPAGE = https://github.com/SoulInfernoDE/synology-dsm-dark-mode
-HELPURL  = https://docs.synocommunity.com/packages/dsm-dark-mode/
+SUPPORTURL = https://docs.synocommunity.com/packages/dsm-dark-mode/
 LICENSE  = GPL-3.0
 LICENSE_FILE = $(WORK_DIR)/synology-dsm-dark-mode-$(SPK_VERS)/LICENSE
 
