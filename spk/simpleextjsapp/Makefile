@@ -1,6 +1,6 @@
 SPK_NAME = simpleextjsapp
-SPK_VERS = 0.73
-SPK_REV = 13
+SPK_VERS = 0.74
+SPK_REV = 14
 SPK_ICON = src/simpleextjsapp.png
 WIZARDS_DIR = WIZARD_UIFILES
 DSM_UI_DIR = app
