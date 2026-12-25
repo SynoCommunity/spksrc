@@ -1344,42 +1344,10 @@ Ext.define("SYNOCOMMUNITY.SimpleExtJSApp.AppWindow", {
 
         // Fired by the "Open" button: without a listener, nothing happens
         chooser.on("choose", function(dialog, selection) {
-            // Kept in the browser console to inspect what DSM sends
-            window.console.log(selection);
-
-            // Looks for the paths, whatever the nesting of the selection
-            var names = [];
-            (function collect(value, depth) {
-                if (!value || depth > 3) {
-                    return;
-                }
-                if (typeof value === "string") {
-                    if (value.charAt(0) === "/") {
-                        names.push(value.split("/").pop());
-                    }
-                    return;
-                }
-                if (typeof value !== "object") {
-                    return;
-                }
-                var path = value.path || value.fullpath;
-                if (typeof path === "string") {
-                    names.push(path.split("/").pop());
-                    return;
-                }
-                Ext.each(Ext.isArray(value) ? value : Object.keys(value).map(function(key) {
-                    return value[key];
-                }), function(child) {
-                    collect(child, depth + 1);
-                });
-            })(selection, 0);
-
-            // The same file can appear several times in the selection
-            names = names.filter(function(name, index) {
-                return names.indexOf(name) === index;
+            var names = selection.records.map(function(record) {
+                return record.data.path.split("/").pop();
             });
-            window.alert(names.length ? "Selected :\n" + names.join("\n") :
-                "No file name found, see the browser console");
+            window.alert("Selected :\n" + names.join("\n"));
             dialog.close();
         });
 
