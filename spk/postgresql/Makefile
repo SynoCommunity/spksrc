@@ -12,7 +12,7 @@ DISPLAY_NAME = PostgreSQL
 STARTABLE = yes
 
 HOMEPAGE = https://www.postgresql.org
-HELPURL = https://docs.synocommunity.com/packages/postgresql/
+SUPPORTURL = https://docs.synocommunity.com/packages/postgresql/
 LICENSE = PostgreSQL Licence
 
 # Default port (Synology uses 5432, so we use 5433)
