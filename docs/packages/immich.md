@@ -20,7 +20,7 @@ When you install Immich, Package Center will automatically prompt you to install
 
 Install the PostgreSQL package from SynoCommunity when prompted. During installation, create an administrator account and remember the credentials. PostgreSQL runs on port **5433** (the SynoCommunity package uses this port to avoid conflict with Synology's built-in PostgreSQL on 5432).
 
-All required extensions (`unaccent`, `cube`, `earthdistance`, `pg_trgm`, `uuid-ossp`, `vector`) are included automatically.
+The PostgreSQL package ships all required extensions (`unaccent`, `cube`, `earthdistance`, `pg_trgm`, `uuid-ossp`, `vector`); the Immich installer enables them automatically in the Immich database.
 
 ### Step 2 — Install Immich
 

@@ -1,5 +1,5 @@
 PKG_NAME = dsm-dark-mode
-PKG_VERS = 1.0.8
+PKG_VERS = 1.0.12
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/SoulInfernoDE/synology-dsm-dark-mode/archive/refs/tags
@@ -9,7 +9,7 @@ PKG_DIR = synology-dsm-dark-mode-$(PKG_VERS)
 DEPENDS =
 
 HOMEPAGE = https://github.com/SoulInfernoDE/synology-dsm-dark-mode
-COMMENT  = Dark theme for the DSM 7 desktop, generated on the NAS from the stylesheets DSM loads.
+COMMENT  = Dark theme for the DSM desktop, generated on the NAS from the stylesheets DSM loads.
 LICENSE  = GPL-3.0
 
 INSTALL_TARGET = dsm-dark-mode_install

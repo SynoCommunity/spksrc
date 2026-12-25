@@ -4,13 +4,20 @@
 # as active. DSM starts the desktop part (taskbar button, user choice) only
 # while the package runs; stopping the package turns the theme off.
 
-FLAG="${SYNOPKG_PKGVAR}/enabled"
+# DSM 6 does not set SYNOPKG_PKGVAR.
+VAR="${SYNOPKG_PKGVAR:-${SYNOPKG_PKGDEST}/var}"
+FLAG="${VAR}/enabled"
 
 case "$1" in
     start)
+        mkdir -p "${VAR}"
         touch "${FLAG}"
         # At boot the web server may still be starting: allow retries.
-        setsid "${SYNOPKG_PKGDEST}/bin/darkmode-regen" 30 </dev/null >/dev/null 2>&1 &
+        if command -v setsid >/dev/null 2>&1; then
+            setsid "${SYNOPKG_PKGDEST}/bin/darkmode-regen" 30 </dev/null >/dev/null 2>&1 &
+        else
+            nohup "${SYNOPKG_PKGDEST}/bin/darkmode-regen" 30 </dev/null >/dev/null 2>&1 &
+        fi
         exit 0
         ;;
     stop)
@@ -25,7 +32,7 @@ case "$1" in
         exit 3
         ;;
     log)
-        echo "${SYNOPKG_PKGVAR}/regen.log"
+        echo "${VAR}/regen.log"
         exit 0
         ;;
     *)
