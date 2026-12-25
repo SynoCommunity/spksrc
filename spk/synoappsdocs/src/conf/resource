@@ -6,7 +6,6 @@
         "display_name": "SynoAppsDocs",
         "type": "static",
         "root": "synoappsdocs",
-        "backend": 2,
         "icon": "app/images/synoappsdocs-{0}.png"
       }
 

@@ -7,6 +7,8 @@ DSM_UI_DIR = app
 
 DEPENDS = cross/$(SPK_NAME)
 
+SPK_DEPENDS = "WebStation>=3.0"
+
 MAINTAINER = DigitalBox98
 
 DESCRIPTION = SynoAppsDocs for documentation purpose on applications using Syno ExtJS framework
