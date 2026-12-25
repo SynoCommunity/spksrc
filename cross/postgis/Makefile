@@ -1,5 +1,5 @@
 PKG_NAME = postgis
-PKG_VERS = 3.7.0
+PKG_VERS = 3.7.1
 PKG_EXT = tar.gz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://download.osgeo.org/postgis/source
@@ -88,5 +88,5 @@ $(PG_CONFIG):
 
 .PHONY: postgis_post_install
 postgis_post_install:
-	@# Ship the missing upgrade tag script so in-place 3.5.7 -> 3.7.0 upgrades work
+	@# Ship the missing upgrade tag script so in-place 3.5.7 -> 3.7.1 upgrades work
 	ln -sf postgis--TEMPLATED--TO--ANY.sql $(STAGING_INSTALL_PREFIX)/share/extension/postgis--3.5.7--ANY.sql

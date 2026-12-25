@@ -51,6 +51,7 @@ ENV += MAKELEVEL=
 # Cross-compilation configure test assumes 'no' since it can't run test programs
 CONFIGURE_ARGS += LDFLAGS_EX_BE="-Wl,--export-dynamic"
 
+CONTRIB_MODULES = unaccent cube earthdistance ltree pg_trgm uuid-ossp
 POST_INSTALL_TARGET = postgresql_contrib_install
 
 include ../../mk/spksrc.cross-cc.mk
@@ -58,5 +59,5 @@ include ../../mk/spksrc.cross-cc.mk
 .PHONY: postgresql_contrib_install
 postgresql_contrib_install:
 	@$(MSG) "Building contrib modules"
-	$(RUN) bash -c 'for m in unaccent cube earthdistance pg_trgm uuid-ossp; do make PG_CONFIG=$(STAGING_INSTALL_PREFIX)/bin/pg_config -C contrib/$$m all || exit 1; done'
-	$(RUN) bash -c 'for m in unaccent cube earthdistance pg_trgm uuid-ossp; do make PG_CONFIG=$(STAGING_INSTALL_PREFIX)/bin/pg_config -C contrib/$$m DESTDIR= pkglibdir=$(STAGING_INSTALL_PREFIX)/lib datadir=$(STAGING_INSTALL_PREFIX)/share includedir_server=$(STAGING_INSTALL_PREFIX)/include/server install || exit 1; done'
+	$(RUN) bash -c 'for m in $(CONTRIB_MODULES); do make PG_CONFIG=$(STAGING_INSTALL_PREFIX)/bin/pg_config -C contrib/$$m all || exit 1; done'
+	$(RUN) bash -c 'for m in $(CONTRIB_MODULES); do make PG_CONFIG=$(STAGING_INSTALL_PREFIX)/bin/pg_config -C contrib/$$m DESTDIR= pkglibdir=$(STAGING_INSTALL_PREFIX)/lib datadir=$(STAGING_INSTALL_PREFIX)/share includedir_server=$(STAGING_INSTALL_PREFIX)/include/server install || exit 1; done'
