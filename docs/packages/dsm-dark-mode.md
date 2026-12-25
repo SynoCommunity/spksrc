@@ -18,9 +18,9 @@ Dark Mode for DSM adds a dark theme to the login page, the desktop and the built
 | Package Name | dsm-dark-mode |
 | Upstream | [github.com/SoulInfernoDE/synology-dsm-dark-mode](https://github.com/SoulInfernoDE/synology-dsm-dark-mode) |
 | License | GPL-3.0 |
-| Requires | DSM 7.2 or later, or DSM 6.2.4; any architecture |
+| Requires | DSM 7.1 or later, or DSM 6.2.4; any architecture |
 
-The package runs as an unprivileged user and does not change any system files. It has no service and no port of its own.
+The package needs very few privileges: it runs as an unprivileged user, writes only to its own folders and does not change any system files. It has no background daemon and no port of its own.
 
 ## Installation
 
@@ -64,7 +64,7 @@ Stopping the package turns the theme off for all users.
 
 ### Theme Was Not Built
 
-Check the log:
+Choose **Show log** in the menu in the taskbar (administrators only), or check the log on the command line:
 
 ```bash
 cat /var/packages/dsm-dark-mode/var/regen.log
