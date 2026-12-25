@@ -47,7 +47,7 @@ include ../../mk/spksrc.common.mk
 ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
 OS_MIN_VER = 7.1-42661
 else
-OS_MIN_VER = 6.2.4-25556
+OS_MIN_VER = 6.2-25556
 endif
 
 include ../../mk/spksrc.spk.mk
