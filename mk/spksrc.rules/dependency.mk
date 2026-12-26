@@ -63,11 +63,13 @@ native-depend_msg_target:
 
 # The env -i native loops (this one and depend_target's) stay without FWRD_ARGS: host tools,
 # and the one that cares (native/rustc-1.98) sets a `?=` default a forwarded 0 would break.
+# Without LOG_DIR either: like a meta spk, each logs beside its own work dir, which outlives
+# the package that asked for it.
 native-depend: native-depend_msg_target
 	@set -e; \
 	for native in $$($(MAKE) -s dependency-flat DEPENDS_TYPE="DEPENDS BUILD_DEPENDS OPTIONAL_DEPENDS" | grep "^native/"); \
 	do \
-	  env -i PATH=$(PATH) LOG_DIR=$(LOG_DIR) $(MAKE) -C ../../$$native ; \
+	  env -i PATH=$(PATH) $(MAKE) -C ../../$$native ; \
 	done
 
 # Build meta SOURCE packages (spk/*) listed in BUILD_DEPENDS. Invoked from
@@ -113,7 +115,7 @@ endif
 	@set -e; \
 	for native in $(filter native/% overlay/%,$(BUILD_DEPENDS) $(DEPENDS)); \
 	do \
-	  env -i PATH=$(PATH) LOG_DIR=$(LOG_DIR) $(MAKE) -C ../../$$native ; \
+	  env -i PATH=$(PATH) $(MAKE) -C ../../$$native ; \
 	done
 	@$(if $(DEPEND_WALK_OWNER),rm -rf $(DEPEND_SEEN) && mkdir -p $(DEPEND_SEEN),:)
 	@set -e; \
