@@ -213,7 +213,7 @@ endif
 toolchain-overlays:
 	@exec 9>$(TC_WORK_DIR).overlays.lock ; flock 9 ; \
 	for d in $(_TC_OVERLAYS_MISSING) ; do \
-	  env -i PATH=$(PATH) $(MAKE) --no-print-directory -C $$d || exit 1 ; \
+	  env -i PATH=$(PATH) $(_STATUS_ENV) $(MAKE) --no-print-directory -C $$d || exit 1 ; \
 	done
 # Those without their install cookie (.<component>-install_done). Read before the lock: one
 # installed meanwhile only finds its own cookie and does nothing.

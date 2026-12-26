@@ -19,6 +19,7 @@
 #  CROSSENV_LOG   : cross-environment build log file
 #  WHEEL_LOG      : Python wheel build log file
 #  STATUS_LOG     : aggregated build status and timing log
+#  STATUS_LOGS    : STATUS_LOG, and that of the package the build was started in
 #
 #  PSTAT_TIME     : time(1) wrapper for parallel build statistics
 #
@@ -63,6 +64,18 @@ endif
 CROSSENV_LOG = $(WORK_DIR)/logs/crossenv-$(CROSSENV_WHEEL).log
 WHEEL_LOG    = $(WORK_DIR)/logs/wheel-$(if $(filter pure,$(WHEEL_TYPE)),pure,$(or $(WHEEL_NAME),$(PKG_REAL_NAME),$(PKG_NAME))).log
 STATUS_LOG   = $(LOG_DIR)/status-build.log
+
+# A status line goes to the package's own STATUS_LOG and to that of the package the build
+# was started in, which so shows its prerequisites at work: toolchain, host tools, metas.
+# The first make outside the root sets it; _STATUS_ENV carries it through an `env -i`.
+ifneq ($(CURDIR),$(BASEDIR))
+ifeq ($(origin _STATUS_TOP),undefined)
+_STATUS_TOP := $(STATUS_LOG)
+endif
+export _STATUS_TOP
+endif
+_STATUS_ENV = _STATUS_TOP="$(_STATUS_TOP)"
+STATUS_LOGS = $(sort $(STATUS_LOG) $(_STATUS_TOP))
 
 # Enable stats over parallel build mode
 ifneq ($(call is_true,$(PSTAT)),)

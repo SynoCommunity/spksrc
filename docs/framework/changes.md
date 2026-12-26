@@ -132,7 +132,8 @@ If you only read one thing, read this. The details are in the dated log below.
       `work-<arch>-<vers>/logs/crossenv-<name>.log` and `wheel-<name>.log`, `wheel-pure.log`
       for those not compiled. Only `build-<arch>.log`, the whole build, and
       `status-build.log` stay beside the Makefile. Host tools and overlays log in their own
-      directory (`native/<name>/build-native.log`), beside the work dir other packages reuse.
+      directory (`native/<name>/build-native.log`), beside the work dir other packages reuse;
+      their `status-build.log` lines also go to the package the build was started in.
       Every log goes through one filter: no colours, cursor codes or carriage returns. The
       screen is unchanged.
     - **How:** `runlog.mk` gains `$(RUNLOG_BEGIN)` ... `$(call RUNLOG_END,<log>)`, around a
