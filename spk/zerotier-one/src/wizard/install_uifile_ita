@@ -1,0 +1,25 @@
+[
+  {
+    "step_title": "Rete ZeroTier",
+    "items": [
+      {
+        "type": "textfield",
+        "desc": "Facoltativo: l'ID di 16 caratteri della rete a cui collegare il NAS. Il collegamento si può fare anche dopo, dall'app ZeroTier o con zerotier-cli.",
+        "subitems": [
+          {
+            "key": "wizard_network_id",
+            "desc": "ID della rete",
+            "defaultValue": "",
+            "validator": {
+              "allowBlank": true,
+              "regex": {
+                "expr": "/^[0-9a-fA-F]{16}$/",
+                "errorText": "Un ID di rete è composto da 16 caratteri esadecimali"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
