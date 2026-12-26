@@ -18,6 +18,8 @@ endif
 # Supported variables:
 #   WHEELS_MESON                         wheels needing meson cross-file args
 #   WHEELS_CONFIG_SETTINGS               pip/python-build config settings
+#   WHEELS_BUILD_ARGS                    modern -C settings or legacy setup.py tokens
+#   WHEELS_BUILD_FRONTEND                wheel build frontend (pip or build)
 #   WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION
 #                                       wheels needing a setuptools_scm version
 #   WHEELS_PATCH_DIR_<wheel>             conditional patch directories for sdists
@@ -40,10 +42,21 @@ ifneq ($(strip $(WHEEL_META_NEW)),)
 WHEEL_META_LOADED += $(WHEEL_META_NEW)
 endif
 
+# Wheel build frontend: pip (default) or build (python -m build).
+# Exception-wheel packages default to build in spksrc.python-wheel*.mk.
+WHEELS_BUILD_FRONTEND ?= pip
+# Keep command-line/Makefile choices across the MAKEFLAGS= sub-make calls used
+# by requirement/wheel processing. Pass them explicitly instead of exporting
+# them globally, so package defaults do not leak into dependency builds.
+WHEEL_SUBMAKE_VARS = WHEELS_BUILD_FRONTEND="$(WHEELS_BUILD_FRONTEND)" WHEELS_AUTODETECT="$(WHEELS_AUTODETECT)"
+
 # Return the value of the [<name>] section from a list variable.
 wheel_section_value = $(shell printf '%s\n' '$(2)' | sed -e 's/ \[/\n\[/g' | grep -i '^\[$(1)\]' | cut -f2 -d] | xargs)
-wheel_config_args = $(foreach s,$(call wheel_section_value,$(1),$(WHEELS_CONFIG_SETTINGS)),--config-settings=$(s))
-wheel_config_build_args_quoted = $(foreach s,$(call wheel_section_value,$(1),$(WHEELS_CONFIG_SETTINGS)),'-C$(s)')
+wheel_build_args = $(call wheel_section_value,$(1),$(WHEELS_BUILD_ARGS))
+# Exception-wheel packages describe a single wheel; allow unprefixed
+# WHEELS_BUILD_ARGS when no [<name>] section is present.
+wheel_build_args_global = $(or $(call wheel_build_args,$(1)),$(if $(filter [%,$(firstword $(WHEELS_BUILD_ARGS))),,$(WHEELS_BUILD_ARGS)))
+wheel_config_settings = $(call wheel_section_value,$(1),$(WHEELS_CONFIG_SETTINGS))
 
 # Collect pkg-config directories installed inside a crossenv's cross
 # site-packages. Packages such as NumPy install their .pc files below the

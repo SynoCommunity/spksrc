@@ -101,11 +101,28 @@ set before the `include`.
 
 | Variable | Purpose |
 |----------|---------|
-| `WHEELS_BUILD_ARGS` | Extra options passed to the wheel build (e.g. pip `-C key=value` config settings) |
+| `WHEELS_BUILD_ARGS` | Extra options passed to the wheel build: modern `-C key=value` / `--config-settings=key=value` settings, or legacy setup.py-style tokens mapped to setuptools `--global-option` |
+| `WHEELS_BUILD_FRONTEND` | Wheel build frontend: `pip` (wheelhouse default) or `build` (`python -m build`) |
 | `WHEELS_CFLAGS` / `WHEELS_CPPFLAGS` / `WHEELS_CXXFLAGS` / `WHEELS_LDFLAGS` | Extra compiler/linker flags for C/C++ wheels |
 | `PYTHON_LIMITED_API` | Limited API tag for `requirements-abi3.txt` wheels (default `cp37`) |
 | `WHEEL_DEFAULT_PREFIX` | Type used for an unrecognized requirement filename (`crossenv` with `ARCH`, otherwise `pure`) |
 | `WHEELS_OFFLINE` | Bundle pure-python wheels into the SPK and install every wheel without an index |
+
+By default wheelhouse compilation uses `pip` (`pip wheel`). Set
+`WHEELS_BUILD_FRONTEND=build` in a package Makefile, `wheel.mk`, or on the
+command line to build with `python -m build` instead; its build requirements
+come from the same crossenv. Exception-wheel packages defined under `python/`
+with `spksrc.python-wheel.mk` or `spksrc.python-wheel-meson.mk` keep `build` as
+their default and can opt into `pip` the same way. `build` needs the source
+archive unpacked, which the framework handles automatically, and falls back to
+`pip` when a VCS `WHEEL_URL` is used.
+
+Build settings are normalized before invoking either frontend. Both frontends
+receive `-C key=value` style config settings, including the limited-API option
+(`--build-option=--py-limited-api=...`) for ABI3 wheels, so newer pip releases
+without the removed `--global-option` and `--build-option` CLI flags continue
+to work. Legacy setup.py tokens such as `build_ext --b2-args=...` are still
+accepted and forwarded through setuptools' `--global-option` config setting.
 
 At the SPK level several wheels are built from the same variable, so the flag
 variables above accept a **per-wheel** `[name] flags` syntax — only the bracket
@@ -133,6 +150,7 @@ Supported metadata variables:
 | `WHEELS_CONFIG_SETTINGS` | Add pip/python-build config settings for the wheel |
 | `WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION` | Set `SETUPTOOLS_SCM_PRETEND_VERSION` for the wheel |
 | `WHEELS_PATCH_DIR_<wheel>` | Conditional sdist patch directory for the wheel |
+| `WHEELS_BUILD_FRONTEND` | Override the wheel build frontend (`pip` or `build`) |
 
 ### Service setup
 
