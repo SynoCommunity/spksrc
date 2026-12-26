@@ -219,7 +219,8 @@ nav:
       - ImageMagick: packages/imagemagick.md
     - Media Management:
       - Flexget: packages/flexget.md
-      - Radarr/Sonarr: packages/radarr-sonarr.md
+      - Radarr/Lidarr/Prowlarr: packages/servarr.md
+      - Sonarr: packages/sonarr.md
     - Media Server:
       - Immich: packages/immich.md
       - Jellyfin: packages/jellyfin.md
