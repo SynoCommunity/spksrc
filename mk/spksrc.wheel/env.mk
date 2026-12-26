@@ -42,6 +42,17 @@ ifneq ($(strip $(WHEEL_META_NEW)),)
 WHEEL_META_LOADED += $(WHEEL_META_NEW)
 endif
 
+# Optional automatic build-backend detection. When enabled, wheel sources are
+# inspected for their PEP 517 build backend and declared build requirements.
+# Meson cross-file arguments are applied automatically as a fallback to explicit
+# WHEELS_MESON metadata. When no wheel-specific requirement file is selected,
+# detected build requirements are installed in the build-side crossenv and, when
+# a compatible binary wheel exists, also in the cross-side crossenv. Target
+# crossenv binaries take precedence during cross compilation.
+# Set WHEELS_AUTODETECT=0 to disable this probe.
+WHEELS_AUTODETECT ?= 1
+WHEEL_BACKEND_SCRIPT = $(BASEDIR)/mk/spksrc.python/detect-wheel-backend.py
+
 # Wheel build frontend: pip (default) or build (python -m build).
 # Exception-wheel packages default to build in spksrc.python-wheel*.mk.
 WHEELS_BUILD_FRONTEND ?= pip

@@ -127,11 +127,39 @@ cross-compile-wheel-%:
 	      _requirement="$$_patch_dir" ; \
 	      WHEEL_SOURCE_DIR="$$_patch_dir" ; \
 	   fi ; \
+	   _automeson="0" ; \
+	   if [ "$(WHEELS_AUTODETECT)" != "0" ] && [ -z "$(WHEEL_URL)" ]; then \
+	      _detect_source="$$WHEEL_SOURCE_DIR" ; \
+	      if [ -z "$$_detect_source" ]; then \
+	         if [ -d "$$_requirement" ]; then _detect_source="$$_requirement" ; \
+	         else _detect_source="$$WHEEL_SDIST" ; fi ; \
+	      fi ; \
+	      if [ -n "$$_detect_source" ]; then \
+	         wheel_detect_backend "$(WHEEL_BACKEND_SCRIPT)" "$$_detect_source" ; \
+	         wheel_report_backend ; \
+	         if [ "$$WHEEL_KIND" = "meson" ]; then _automeson=1; fi ; \
+	         if [ $${#WHEEL_AUTO_REQS[@]} -gt 0 ] && [ "$(CROSSENV_WHEEL)" = "default" ] && [ "$(WHEEL_TYPE)" != "build" ]; then \
+	            wheel_missing_reqs "$$(which build-python)" "$${WHEEL_AUTO_REQS[@]}" ; \
+	            if [ $${#WHEEL_MISSING_REQS[@]} -gt 0 ]; then \
+	               $(MSG) "Installing autodetected build requirements" ; \
+	               $$(which build-python) -m pip install --cache-dir $(PIP_CACHE_DIR) $(PIP_BASIC_OPT) $(PIP_CACHE_OPT) "$${WHEEL_MISSING_REQS[@]}" || exit 1 ; \
+	            fi ; \
+	            wheel_missing_reqs "$(CROSSENV_PATH)/bin/cross-python" "$${WHEEL_AUTO_REQS[@]}" ; \
+	            for _req in "$${WHEEL_MISSING_REQS[@]}"; do \
+	               if $(CROSSENV_PATH)/bin/cross-python -m pip install --only-binary=:all: --no-deps --cache-dir $(PIP_CACHE_DIR) $(PIP_BASIC_OPT) $(PIP_CACHE_OPT) --find-links $(WHEELHOUSE) "$$_req" >/dev/null 2>&1; then \
+	                  $(MSG) "Installed autodetected cross requirement: [$$_req]" ; \
+	               else \
+	                  $(MSG) "Skipped autodetected cross requirement without compatible wheel: [$$_req]" ; \
+	               fi ; \
+	            done ; \
+	         fi ; \
+	      fi ; \
+	   fi ; \
 	   wheel_prepare_source "$(abspath $(WORK_DIR))" "$(BASEDIR)/mk/spksrc.wheel/patch-sdist.sh" "$(WHEEL_NAME)" "$(WHEEL_VERSION)" "$$WHEEL_SOURCE_DIR" || exit 1 ; \
 	   $(MESON_PYTHON_CROSS_FILE_CMD) ; \
 	   mapfile -t _config_args < <(wheel_config_args "$(call wheel_build_args,$(WHEEL_NAME))" "$(call wheel_config_settings,$(WHEEL_NAME))") ; \
 	   _extra_args=() ; \
-	   if [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_MESON))" ] && [ "$(WHEEL_TYPE)" != "build" ]; then \
+	   if { [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_MESON))" ] || [ "$$_automeson" = "1" ]; } && [ "$(WHEEL_TYPE)" != "build" ]; then \
 	      read -r -a _extra_args <<< "$(MESON_CROSS_ARGS)" || true ; \
 	   fi ; \
 	   if [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION))" ]; then \
@@ -177,6 +205,17 @@ pure-build-wheel-%:
 	   wheel_select_frontend "$(WHEELS_BUILD_FRONTEND)" "$$_python_bin" "$(WHEEL_URL)" || exit 2 ; \
 	   _requirement="$(or $(WHEEL_URL),$(WHEEL_NAME)==$(WHEEL_VERSION))" ; \
 	   wheel_find_sdist "$(WHEEL_NAME)" "$(WHEEL_VERSION)" "$(PIP_DISTRIB_DIR)" ; \
+	   if [ "$(WHEELS_AUTODETECT)" != "0" ] && [ -z "$(WHEEL_URL)" ] && [ -n "$$WHEEL_SDIST" ]; then \
+	      wheel_detect_backend "$(WHEEL_BACKEND_SCRIPT)" "$$WHEEL_SDIST" ; \
+	      wheel_report_backend ; \
+	      if [ $${#WHEEL_AUTO_REQS[@]} -gt 0 ] && [ "$(CROSSENV_WHEEL)" = "default" ]; then \
+	         wheel_missing_reqs "$$_python_bin" "$${WHEEL_AUTO_REQS[@]}" ; \
+	         if [ $${#WHEEL_MISSING_REQS[@]} -gt 0 ]; then \
+	            $(MSG) "Installing autodetected build requirements" ; \
+	            "$$_python_bin" -m pip install --cache-dir $(PIP_CACHE_DIR) $(PIP_BASIC_OPT) $(PIP_CACHE_OPT) "$${WHEEL_MISSING_REQS[@]}" || exit 1 ; \
+	         fi ; \
+	      fi ; \
+	   fi ; \
 	   wheel_prepare_source "$(abspath $(WORK_DIR))" "$(BASEDIR)/mk/spksrc.wheel/patch-sdist.sh" "$(WHEEL_NAME)" "$(WHEEL_VERSION)" "" || exit 1 ; \
 	   mapfile -t _config_args < <(wheel_config_args "$(call wheel_build_args,$(WHEEL_NAME))" "$(call wheel_config_settings,$(WHEEL_NAME))") ; \
 	   if [ "$$WHEEL_FRONTEND" = build ]; then \

@@ -84,6 +84,55 @@ wheel_find_sdist() {
     done
 }
 
+# Inspect an sdist/source tree and set WHEEL_KIND and WHEEL_AUTO_REQS.
+wheel_detect_backend() {
+    local script=$1
+    local source=$2
+    local profile
+
+    WHEEL_KIND=unknown
+    WHEEL_AUTO_REQS=()
+    [ -n "$source" ] || return 0
+    profile=$(python3 "$script" "$source" 2>/dev/null || echo "unknown unknown")
+    read -r WHEEL_KIND _ <<< "$profile"
+    mapfile -t WHEEL_AUTO_REQS < <(printf '%s\n' "$profile" | sed -n 's/^requires //p')
+}
+
+wheel_report_backend() {
+    echo "===>  Detected wheel build backend: [$WHEEL_KIND]"
+    if (( ${#WHEEL_AUTO_REQS[@]} > 0 )); then
+        echo "===>  Detected wheel build requirements: [${WHEEL_AUTO_REQS[*]}]"
+    fi
+}
+
+# Filter detected requirements down to distributions not already installed in
+# the given Python environment. Sets WHEEL_MISSING_REQS.
+wheel_missing_reqs() {
+    local python_bin=$1
+    shift
+
+    WHEEL_MISSING_REQS=()
+    [ $# -gt 0 ] || return 0
+    mapfile -t WHEEL_MISSING_REQS < <("$python_bin" - "$@" <<'PY'
+import importlib.metadata
+import re
+import sys
+
+installed = {
+    re.sub(r"[-_.]+", "-", dist.metadata["Name"] or "").lower()
+    for dist in importlib.metadata.distributions()
+}
+for requirement in sys.argv[1:]:
+    match = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)", requirement)
+    if not match:
+        continue
+    name = re.sub(r"[-_.]+", "-", match.group(1)).lower()
+    if name not in installed:
+        print(requirement)
+PY
+)
+}
+
 # Validate WHEELS_BUILD_FRONTEND and fall back to pip when the build frontend
 # cannot be used. Sets WHEEL_FRONTEND.
 wheel_select_frontend() {

@@ -333,6 +333,7 @@ crossenv-install-%:
 	_python_bin=$$(which $(if $(filter wheelhouse,$(WHEEL_TYPE)),cross,$(WHEEL_TYPE))-python) ; \
 	_pip_requirement="$(WHEEL_NAME)==$(WHEEL_VERSION)" ; \
 	_patch_no_index="0" ; \
+	_source_dir="" ; \
 	wheel_find_sdist "$(WHEEL_NAME)" "$(WHEEL_VERSION)" "$(PIP_DISTRIB_DIR)" ; \
 	localPATCHES=($(call wheel_patch_files,$(WHEEL_NAME))) ; \
 	if [ $${#localPATCHES[@]} -gt 0 ] && [ "$(WHEEL_TYPE)" = "wheelhouse" ]; then \
@@ -344,12 +345,33 @@ crossenv-install-%:
 	      _patch_dir=$(abspath $(WORK_DIR)/patched-wheels/$(WHEEL_NAME)-$(WHEEL_VERSION)) ; \
 	      sh $(BASEDIR)/mk/spksrc.wheel/patch-sdist.sh "$$WHEEL_SDIST" "$$_patch_dir" "$${localPATCHES[@]}" || exit 1 ; \
 	      _pip_requirement="$$_patch_dir" ; \
+	      _source_dir="$$_patch_dir" ; \
 	      _patch_no_index="1" ; \
+	   fi ; \
+	fi ; \
+	_automeson="0" ; \
+	if [ "$(WHEELS_AUTODETECT)" != "0" ] && [ -z "$(WHEEL_URL)" ]; then \
+	   _detect_source="$$_source_dir" ; \
+	   if [ -z "$$_detect_source" ]; then \
+	      if [ -d "$$_pip_requirement" ]; then _detect_source="$$_pip_requirement" ; \
+	      else _detect_source="$$WHEEL_SDIST" ; fi ; \
+	   fi ; \
+	   if [ -n "$$_detect_source" ]; then \
+	      wheel_detect_backend "$(WHEEL_BACKEND_SCRIPT)" "$$_detect_source" ; \
+	      wheel_report_backend ; \
+	      if [ "$$WHEEL_KIND" = "meson" ]; then _automeson=1; fi ; \
+	      if [ $${#WHEEL_AUTO_REQS[@]} -gt 0 ] && [ "$(CROSSENV_WHEEL)" = "default" ] && [ "$(WHEEL_TYPE)" != "build" ]; then \
+	         wheel_missing_reqs "$$(which build-python)" "$${WHEEL_AUTO_REQS[@]}" ; \
+	         if [ $${#WHEEL_MISSING_REQS[@]} -gt 0 ]; then \
+	            $(MSG) "Installing autodetected build requirements" ; \
+	            $(RUN) $$(which build-python) -m pip install --cache-dir $(PIP_CACHE_DIR) $(PIP_BASIC_OPT) $(PIP_CACHE_OPT) "$${WHEEL_MISSING_REQS[@]}" || exit 1 ; \
+	         fi ; \
+	      fi ; \
 	   fi ; \
 	fi ; \
 	printf "[binaries]\npython = '$(abspath $(WORK_DIR)/crossenv-$*)/cross/bin/python3'\n" > $(MESON_PYTHON_CROSS_FILE) ; \
 	_meson_cross_args=() ; \
-	if [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_MESON))" ] && [ "$(WHEEL_TYPE)" != "build" ]; then \
+	if { [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_MESON))" ] || [ "$$_automeson" = "1" ]; } && [ "$(WHEEL_TYPE)" != "build" ]; then \
 	   if [ -f "$(WORK_DIR)/tc_vars.meson-cross" ]; then \
 	      _meson_cross_args+=("-Csetup-args=--cross-file=$(WORK_DIR)/tc_vars.meson-cross") ; \
 	   fi ; \
