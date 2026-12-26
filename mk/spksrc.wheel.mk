@@ -75,11 +75,13 @@ wheel_msg_target:
 pre_wheel_target: wheel_msg_target
 
 wheel-%:
-ifneq ($(strip $(WHEELS)),)
+ifeq ($(strip $(WHEELS)),)
+	$(error No python wheel to process)
+else ifndef LOGGING_ENABLED
+	$(call RUNLOG,ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) $@,build-$*.log)
+else
 	@$(MSG) $(MAKE) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) WHEELS=\"$(WHEELS)\" wheel
 	@MAKEFLAGS= $(MAKE) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) WHEELS="$(WHEELS)" wheel --no-print-directory || false
-else
-	$(error No python wheel to process)
 endif
 
 # 1) Loop over direct requirements in $(WHEELS)

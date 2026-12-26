@@ -133,9 +133,10 @@ If you only read one thing, read this. The details are in the dated log below.
       for those not compiled. Only `build-<arch>.log`, the whole build, and
       `status-build.log` stay beside the Makefile. Host tools and overlays log in their own
       directory (`native/<name>/build-native.log`), beside the work dir other packages reuse;
-      their `status-build.log` lines also go to the package the build was started in.
+      their `status-build.log` lines also go to the packages that asked for them.
       An overlay's reads `ARCH: qoriq-6.2.4, NAME: overlay (rust-1.82 for gcc-4.9.3) [ACTIVE]`,
       `[ACTIVE]` when the build that installs it uses it.
+      `make wheel-<arch>` and `crossenv-<arch>` by hand write `build-<arch>.log` too.
       Every log goes through one filter: no colours, cursor codes or carriage returns. The
       screen is unchanged.
     - **How:** `runlog.mk` gains `$(RUNLOG_BEGIN)` ... `$(call RUNLOG_END,<log>)`, around a

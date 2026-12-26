@@ -101,7 +101,7 @@ build-arch-%:
 	@$(MSG) BUILDING package for arch $* with SynoCommunity toolchain 
 	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s [BEGIN]\n" \
 	        "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$*" "$(NAME)") \
-	        | tee --append $(STATUS_LOGS)
+	        | tee --append $(STATUS_LOG)
 	@# What the build starts with, at the head of its log: its overlays, with its switches,
 	@# then the gates it fails. Informational: a report that fails does not fail the build.
 	@$(MSG) "$(_ovl_rule)"
@@ -118,7 +118,7 @@ build-arch-%:
 	status=$$? ; \
 	$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s [END]\n" \
 	       "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$*" "$(NAME)") \
-	       | tee --append $(STATUS_LOGS) ; \
+	       | tee --append $(STATUS_LOG) ; \
 	[ $$status -eq 0 ] || false
 
 build-noarch-%: SHELL:=/bin/bash
@@ -126,13 +126,13 @@ build-noarch-%:
 	@$(MSG) BUILDING noarch package for TCVERSION $* 
 	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, TCVERSION: %s, NAME: %s [BEGIN]\n" \
 	       "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$*" "$(NAME)") \
-	       | tee --append $(STATUS_LOGS)
+	       | tee --append $(STATUS_LOG)
 	@set -o pipefail ; \
 	$(call _runlog,MAKEFLAGS= $(MAKE) $(FWRD_ARGS) $(DBG_ARGS) TCVERSION=$* ARCH=noarch,build-noarch-$*.log) ; \
 	status=$$? ; \
 	$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, TCVERSION: %s, NAME: %s [END]\n" \
 	       "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$*" "$(NAME)") \
-	       | tee --append $(STATUS_LOGS) ; \
+	       | tee --append $(STATUS_LOG) ; \
 	[ $$status -eq 0 ] || false
 
 ####
