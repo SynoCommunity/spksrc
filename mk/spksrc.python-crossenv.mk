@@ -21,7 +21,7 @@
 #  WHEEL_VERSION           Version of wheel to process (can be empty)
 
 # Defined using PYTHON_PACKAGE_WORK_DIR from spksrc.python.mk or use local work directory
-PYTHON_WORK_DIR = $(or $(wildcard $(PYTHON_PACKAGE_WORK_DIR)),$(WORK_DIR))
+PYTHON_WORK_DIR = $(or $(wildcard $(PYTHON_PACKAGE_WORK_DIR)),$(wildcard $(PYTHON_PACKAGE_DIR)/work-$(ARCH)-$(TCVERSION)),$(WORK_DIR))
 
 # Other Python spk/python* related variables
 PYTHON_PKG_VERS             = $(or $(lastword $(subst -, ,$(notdir $(patsubst %/,%,$(wildcard $(PYTHON_WORK_DIR)/Python-[0-9]*))))),$(SPK_VERS))
@@ -38,13 +38,48 @@ PYTHON_NATIVE               = $(PYTHON_NATIVE_PATH)/python3
 PYTHON_LIB_NATIVE           = $(abspath $(PYTHON_WORK_DIR)/$(PYTHON_PKG_DIR)/build/lib.linux-$(HOST_ARCH)-$(PYTHON_PKG_VERS_MAJOR_MINOR))
 PYTHON_LIB_CROSS            = $(abspath $(PYTHON_WORK_DIR)/$(PYTHON_PKG_DIR)/build/lib.linux-$(shell expr "$(TC_TARGET)" : '\([^-]*\)' )-$(PYTHON_PKG_VERS_MAJOR_MINOR))
 
-# wheel crossenv definitions: 
+# wheel crossenv definitions:
 # *** Not to be confused with dynamically-created crossenv for building wheels ***
 #   Use PYTHON_PACKAGE_DIR from spksrc.spk-meta/python.mk
-#   OR use local to current package build crossenv definition directory
+#   OR use local to current package build crossenv definition directory.
 CROSSENV_CONFIG_PATH = $(realpath $(or $(PYTHON_PACKAGE_DIR),$(WORK_DIR)/..)/crossenv)
-CROSSENV_CONFIG_DEFAULT = $(CROSSENV_CONFIG_PATH)/requirements-default.txt
+CROSSENV_COMMON_PATH = $(BASEDIR)/python/crossenv
+
+# A requirement definition is a combined legacy file or a set of standard
+# requirement files sharing one base name: .txt (bootstrap), -build.txt,
+# -cross.txt and -wheelhouse.txt.
+_crossenv_req_set = $(wildcard $(1).txt $(1)-build.txt $(1)-cross.txt $(1)-wheelhouse.txt)
+_crossenv_first_req = $(if $(strip $(1)),$(if $(call _crossenv_req_set,$(firstword $(1))),$(call _crossenv_req_set,$(firstword $(1))),$(call _crossenv_first_req,$(wordlist 2,$(words $(1)),$(1)))))
+CROSSENV_COMMON_DEFAULT = $(call _crossenv_req_set,$(CROSSENV_COMMON_PATH)/requirements-default)
+CROSSENV_LEGACY_DEFAULT = $(call _crossenv_req_set,$(CROSSENV_CONFIG_PATH)/requirements-default)
+CROSSENV_CONFIG_DEFAULT = $(or $(CROSSENV_COMMON_DEFAULT),$(CROSSENV_LEGACY_DEFAULT))
 CROSSENV_PATH = $(abspath $(WORK_DIR)/crossenv-$(CROSSENV_WHEEL)/)
+
+# Shared and wheel-local crossenv requirements, searched before the legacy
+# Python SPK definitions. Exact wheel-version files are preferred, then files
+# tagged for the active Python ABI (-py314).
+# PYTHON_PACKAGE is exported into requirement sub-makes, but the Python work
+# directory is not always present there. Derive the Python major.minor from
+# python312-style names so versioned wheel requirements can still be selected.
+CROSSENV_PYTHON_MAJOR_MINOR = $(or $(shell echo '$(PYTHON_PACKAGE)' | sed -nE 's/^python([0-9])([0-9]+)$$/\1.\2/p'),$(PYTHON_PKG_VERS_MAJOR_MINOR))
+CROSSENV_PYTHON_TAG = $(subst .,,$(CROSSENV_PYTHON_MAJOR_MINOR))
+CROSSENV_WHEEL_NAMES = $(WHEEL_NAME) $(if $(findstring _,$(WHEEL_NAME)),$(subst _,-,$(WHEEL_NAME)))
+CROSSENV_WHEEL_DIRS = $(foreach n,$(CROSSENV_WHEEL_NAMES),$(wildcard \
+	$(BASEDIR)/python/$(n)-*/crossenv \
+	$(BASEDIR)/python/$(n)/crossenv))
+
+CROSSENV_WHEEL_VERSION_PY_REQUIREMENTS = $(call _crossenv_first_req,$(foreach d,$(CROSSENV_WHEEL_DIRS),$(foreach n,$(CROSSENV_WHEEL_NAMES),$(d)/requirements-$(n)-$(WHEEL_VERSION)-py$(CROSSENV_PYTHON_TAG))))
+CROSSENV_WHEEL_VERSION_REQUIREMENTS = $(call _crossenv_first_req,$(foreach d,$(CROSSENV_WHEEL_DIRS),$(foreach n,$(CROSSENV_WHEEL_NAMES),$(d)/requirements-$(n)-$(WHEEL_VERSION))))
+CROSSENV_WHEEL_PY_REQUIREMENTS = $(call _crossenv_first_req,$(foreach d,$(CROSSENV_WHEEL_DIRS),$(foreach n,$(CROSSENV_WHEEL_NAMES),$(d)/requirements-$(n)-py$(CROSSENV_PYTHON_TAG))))
+CROSSENV_WHEEL_REQUIREMENTS = $(call _crossenv_first_req,$(foreach d,$(CROSSENV_WHEEL_DIRS),$(foreach n,$(CROSSENV_WHEEL_NAMES),$(d)/requirements-$(n))))
+
+CROSSENV_SHARED_VERSION_PY_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_COMMON_PATH)/requirements-$(n)-$(WHEEL_VERSION)-py$(CROSSENV_PYTHON_TAG)))
+CROSSENV_SHARED_VERSION_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_COMMON_PATH)/requirements-$(n)-$(WHEEL_VERSION)))
+CROSSENV_SHARED_PY_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_COMMON_PATH)/requirements-$(n)-py$(CROSSENV_PYTHON_TAG)))
+CROSSENV_SHARED_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_COMMON_PATH)/requirements-$(n)))
+
+CROSSENV_LEGACY_VERSION_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_CONFIG_PATH)/requirements-$(n)-$(WHEEL_VERSION)))
+CROSSENV_LEGACY_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_CONFIG_PATH)/requirements-$(n)))
 
 ###
 
@@ -66,13 +101,38 @@ endif
 
 ###
 
-# Check for <wheel>-<x.y>, then fallback to <wheel>, then default
-ifneq ($(wildcard $(CROSSENV_CONFIG_PATH)/requirements-$(WHEEL_NAME)-$(WHEEL_VERSION).txt),)
+# Check wheel-local <wheel>-<version> files first, then shared python/crossenv
+# <wheel>-<version>, <wheel>, then the legacy Python SPK files and default.
+ifneq ($(strip $(CROSSENV_WHEEL_VERSION_PY_REQUIREMENTS)),)
 CROSSENV_WHEEL = $(WHEEL_NAME)-$(WHEEL_VERSION)
-CROSSENV_REQUIREMENTS = $(CROSSENV_CONFIG_PATH)/requirements-$(CROSSENV_WHEEL).txt
-else ifneq ($(wildcard $(CROSSENV_CONFIG_PATH)/requirements-$(WHEEL_NAME).txt),)
+CROSSENV_REQUIREMENTS = $(CROSSENV_WHEEL_VERSION_PY_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_WHEEL_VERSION_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)-$(WHEEL_VERSION)
+CROSSENV_REQUIREMENTS = $(CROSSENV_WHEEL_VERSION_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_WHEEL_PY_REQUIREMENTS)),)
 CROSSENV_WHEEL = $(WHEEL_NAME)
-CROSSENV_REQUIREMENTS = $(CROSSENV_CONFIG_PATH)/requirements-$(WHEEL_NAME).txt
+CROSSENV_REQUIREMENTS = $(CROSSENV_WHEEL_PY_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_WHEEL_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)
+CROSSENV_REQUIREMENTS = $(CROSSENV_WHEEL_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_SHARED_VERSION_PY_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)-$(WHEEL_VERSION)
+CROSSENV_REQUIREMENTS = $(CROSSENV_SHARED_VERSION_PY_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_SHARED_VERSION_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)-$(WHEEL_VERSION)
+CROSSENV_REQUIREMENTS = $(CROSSENV_SHARED_VERSION_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_SHARED_PY_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)
+CROSSENV_REQUIREMENTS = $(CROSSENV_SHARED_PY_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_SHARED_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)
+CROSSENV_REQUIREMENTS = $(CROSSENV_SHARED_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_LEGACY_VERSION_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)-$(WHEEL_VERSION)
+CROSSENV_REQUIREMENTS = $(CROSSENV_LEGACY_VERSION_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_LEGACY_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)
+CROSSENV_REQUIREMENTS = $(CROSSENV_LEGACY_REQUIREMENTS)
 else
 CROSSENV_WHEEL = default
 CROSSENV_REQUIREMENTS = $(CROSSENV_CONFIG_DEFAULT)
@@ -85,13 +145,17 @@ CROSSENV_COOKIE = $(WORK_DIR)/.crossenv-$(CROSSENV_WHEEL)_done
 
 # default pip, setuptools and wheel packages to
 # install in crossenv/build and crossenv/cross
-ifneq ($(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)),)
-CROSSENV_BUILD_PIP_VERSION = $(shell grep -h -E "(^build:|^)pip[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//')
-CROSSENV_CROSS_PIP_VERSION = $(or $(shell grep -h -E "(^cross:)pip[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//'), $(CROSSENV_BUILD_PIP_VERSION))
-CROSSENV_BUILD_SETUPTOOLS_VERSION = $(shell grep -h -E "(^build:|^)setuptools[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//')
-CROSSENV_CROSS_SETUPTOOLS_VERSION = $(or $(shell grep -h -E "(^cross:)setuptools[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//'), $(CROSSENV_BUILD_SETUPTOOLS_VERSION))
-CROSSENV_BUILD_WHEEL_VERSION = $(shell grep -h -E "(^build:|^)wheel[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//')
-CROSSENV_CROSS_WHEEL_VERSION = $(or $(shell grep -h -E "(^cross:)wheel[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//'), $(CROSSENV_BUILD_WHEEL_VERSION))
+CROSSENV_ALL_REQUIREMENTS = $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT))
+CROSSENV_BUILD_REQUIREMENTS = $(filter-out %-cross.txt %-wheelhouse.txt,$(CROSSENV_ALL_REQUIREMENTS))
+CROSSENV_CROSS_REQUIREMENTS = $(filter %-cross.txt,$(CROSSENV_ALL_REQUIREMENTS))
+_crossenv_grep_version = $(if $(strip $(2)),$(shell grep -h -E '$(1)' $(2) | head -1 | sed -E 's/.*[<>=]=//'))
+ifneq ($(strip $(CROSSENV_ALL_REQUIREMENTS)),)
+CROSSENV_BUILD_PIP_VERSION = $(call _crossenv_grep_version,(^build:|^)pip[<>=]=,$(CROSSENV_BUILD_REQUIREMENTS))
+CROSSENV_CROSS_PIP_VERSION = $(or $(call _crossenv_grep_version,(^cross:|^)pip[<>=]=,$(CROSSENV_CROSS_REQUIREMENTS)),$(call _crossenv_grep_version,^cross:pip[<>=]=,$(CROSSENV_ALL_REQUIREMENTS)),$(CROSSENV_BUILD_PIP_VERSION))
+CROSSENV_BUILD_SETUPTOOLS_VERSION = $(call _crossenv_grep_version,(^build:|^)setuptools[<>=]=,$(CROSSENV_BUILD_REQUIREMENTS))
+CROSSENV_CROSS_SETUPTOOLS_VERSION = $(or $(call _crossenv_grep_version,(^cross:|^)setuptools[<>=]=,$(CROSSENV_CROSS_REQUIREMENTS)),$(call _crossenv_grep_version,^cross:setuptools[<>=]=,$(CROSSENV_ALL_REQUIREMENTS)),$(CROSSENV_BUILD_SETUPTOOLS_VERSION))
+CROSSENV_BUILD_WHEEL_VERSION = $(call _crossenv_grep_version,(^build:|^)wheel[<>=]=,$(CROSSENV_BUILD_REQUIREMENTS))
+CROSSENV_CROSS_WHEEL_VERSION = $(or $(call _crossenv_grep_version,(^cross:|^)wheel[<>=]=,$(CROSSENV_CROSS_REQUIREMENTS)),$(call _crossenv_grep_version,^cross:wheel[<>=]=,$(CROSSENV_ALL_REQUIREMENTS)),$(CROSSENV_BUILD_WHEEL_VERSION))
 endif
 
 CROSSENV_BUILD_PIP ?= pip$(if $(CROSSENV_BUILD_PIP_VERSION),==$(CROSSENV_BUILD_PIP_VERSION))
@@ -116,6 +180,18 @@ else
 	@$(MSG) "Preparing crossenv for $(NAME) - [default]"
 endif
 
+.PHONY: show-crossenv
+show-crossenv:
+	@$(MSG) "Selected crossenv: $(CROSSENV_WHEEL)"
+	@printf '  requirements:\n' ; \
+	for req in $(CROSSENV_REQUIREMENTS) ; do printf '    %s\n' "$$req" ; done
+	@printf '  bootstrap: pip=%s setuptools=%s wheel=%s\n' \
+	   '$(CROSSENV_BUILD_PIP_VERSION)' \
+	   '$(CROSSENV_BUILD_SETUPTOOLS_VERSION)' \
+	   '$(CROSSENV_BUILD_WHEEL_VERSION)'
+	@printf '  frontend: %s\n' '$(or $(WHEELS_BUILD_FRONTEND),pip)'
+	@printf '  autodetect: %s\n' '$(if $(filter 0,$(WHEELS_AUTODETECT)),disabled,enabled)'
+
 # Create per-arch caching directory:
 # PIP_CACHE_DIR defaults to $(WORK_DIR)/pip
 pre_crossenv_target: crossenv_msg_target
@@ -128,7 +204,7 @@ pre_crossenv_target: crossenv_msg_target
 crossenv-%: SHELL:=/bin/bash
 crossenv-%:
 	@$(MSG) $(MAKE) ARCH=\"$(firstword $(subst -, ,$*))\" TCVERSION=\"$(lastword $(subst -, ,$*))\" WHEEL_NAME=\"$(WHEEL_NAME)\" WHEEL_VERSION=\"$(WHEEL_VERSION)\" WHEEL_DEPENDENCY=\"$(WHEEL_DEPENDENCY)\" crossenv
-	@MAKEFLAGS= $(MAKE) ARCH="$(firstword $(subst -, ,$*))" TCVERSION="$(lastword $(subst -, ,$*))" WHEEL_NAME="$(WHEEL_NAME)" WHEEL_VERSION="$(WHEEL_VERSION)" WHEEL_DEPENDENCY=\"$(WHEEL_DEPENDENCY)\" crossenv --no-print-directory
+	@MAKEFLAGS= $(MAKE) ARCH="$(firstword $(subst -, ,$*))" TCVERSION="$(lastword $(subst -, ,$*))" WHEEL_NAME="$(WHEEL_NAME)" WHEEL_VERSION="$(WHEEL_VERSION)" WHEEL_DEPENDENCY=\"$(WHEEL_DEPENDENCY)\" $(WHEEL_SUBMAKE_VARS) crossenv --no-print-directory
 
 ####
 
@@ -230,17 +306,23 @@ endif
 		TCVERSION=$(TCVERSION) \
 		REQUIREMENT="$(CROSSENV_REQUIREMENTS)" \
 		REQUIREMENT_GOAL="crossenv-install-$(CROSSENV_WHEEL)" \
+		$(WHEEL_SUBMAKE_VARS) \
 		requirement
 
 ### 
 ### crossenv-install-<crossenv>
 ###    <crossenv> = $(lastword $(subst -, ,$*)) being <wheel>-<version>, <wheel> or default
 ###
+### WHEELS_PATCH_DIR_<wheel> patches apply to wheelhouse source builds only;
+### build-side wheels keep using the prebuilt artifacts.
+###
+crossenv-install-%: SHELL:=/bin/bash
 crossenv-install-%:
 	@set -o pipefail; { \
+	. $(BASEDIR)/mk/spksrc.python/wheel-helpers.sh ; \
 	. $(abspath $(WORK_DIR)/crossenv-$*)/bin/activate ; \
 	if [ -e "$(abspath $(WORK_DIR)/crossenv-$*)/bin/activate" ] ; then \
-	   export PATH=$${PATH}:$(abspath $(WORK_DIR)/crossenv-$*)/build/bin ; \
+	   export PATH=$(abspath $(WORK_DIR)/crossenv-$*)/build/bin:$${PATH} ; \
 	   $(MSG) "environment: [$(TC_VARS_ENV)]" ; \
 	   $(MSG) "crossenv: [$(abspath $(WORK_DIR)/crossenv-$*)/bin/activate]" ; \
 	   $(MSG) "python: [$$(which $(if $(filter wheelhouse,$(WHEEL_TYPE)),cross,$(WHEEL_TYPE))-python)]" ; \
@@ -248,21 +330,71 @@ crossenv-install-%:
 	   echo "ERROR: crossenv not found!" ; \
 	   exit 2 ; \
 	fi ; \
-	$(MSG) \
-	   $$(which $(if $(filter wheelhouse,$(WHEEL_TYPE)),cross,$(WHEEL_TYPE))-python) -m pip install \
-	   --cache-dir $(PIP_CACHE_DIR) \
-	   $(EXTRA_PIP_ARGS) \
-	   --no-build-isolation \
-	   --disable-pip-version-check \
-	   $(WHEEL_NAME)==$(WHEEL_VERSION) ; \
-	$(RUN) \
-	   PATH=$${PATH} \
-	   $$(which $(if $(filter wheelhouse,$(WHEEL_TYPE)),cross,$(WHEEL_TYPE))-python) -m pip install \
-	   --cache-dir $(PIP_CACHE_DIR) \
-	   $(EXTRA_PIP_ARGS) \
-	   --no-build-isolation \
-	   --disable-pip-version-check \
-	   $(WHEEL_NAME)==$(WHEEL_VERSION) ; \
+	_python_bin=$$(which $(if $(filter wheelhouse,$(WHEEL_TYPE)),cross,$(WHEEL_TYPE))-python) ; \
+	_pip_requirement="$(WHEEL_NAME)==$(WHEEL_VERSION)" ; \
+	_patch_no_index="0" ; \
+	_source_dir="" ; \
+	wheel_find_sdist "$(WHEEL_NAME)" "$(WHEEL_VERSION)" "$(PIP_DISTRIB_DIR)" ; \
+	localPATCHES=($(call wheel_patch_files,$(WHEEL_NAME))) ; \
+	if [ $${#localPATCHES[@]} -gt 0 ] && [ "$(WHEEL_TYPE)" = "wheelhouse" ]; then \
+	   _wheel_file=$$(ls $(WHEELHOUSE)/$(WHEEL_NAME)-$(WHEEL_VERSION)-*.whl 2>/dev/null | head -1) ; \
+	   if [ -n "$$_wheel_file" ]; then \
+	      _pip_requirement="$$_wheel_file" ; \
+	   else \
+	      if [ -z "$$WHEEL_SDIST" ]; then echo "ERROR: missing sdist for patching $(WHEEL_NAME)-$(WHEEL_VERSION)" >&2 ; exit 2 ; fi ; \
+	      _patch_dir=$(abspath $(WORK_DIR)/patched-wheels/$(WHEEL_NAME)-$(WHEEL_VERSION)) ; \
+	      sh $(BASEDIR)/mk/spksrc.wheel/patch-sdist.sh "$$WHEEL_SDIST" "$$_patch_dir" "$${localPATCHES[@]}" || exit 1 ; \
+	      _pip_requirement="$$_patch_dir" ; \
+	      _source_dir="$$_patch_dir" ; \
+	      _patch_no_index="1" ; \
+	   fi ; \
+	fi ; \
+	_automeson="0" ; \
+	if [ "$(WHEELS_AUTODETECT)" != "0" ] && [ -z "$(WHEEL_URL)" ]; then \
+	   _detect_source="$$_source_dir" ; \
+	   if [ -z "$$_detect_source" ]; then \
+	      if [ -d "$$_pip_requirement" ]; then _detect_source="$$_pip_requirement" ; \
+	      else _detect_source="$$WHEEL_SDIST" ; fi ; \
+	   fi ; \
+	   if [ -n "$$_detect_source" ]; then \
+	      wheel_detect_backend "$(WHEEL_BACKEND_SCRIPT)" "$$_detect_source" ; \
+	      wheel_report_backend ; \
+	      if [ "$$WHEEL_KIND" = "meson" ]; then _automeson=1; fi ; \
+	      if [ $${#WHEEL_AUTO_REQS[@]} -gt 0 ] && [ "$(CROSSENV_WHEEL)" = "default" ] && [ "$(WHEEL_TYPE)" != "build" ]; then \
+	         wheel_missing_reqs "$$(which build-python)" "$${WHEEL_AUTO_REQS[@]}" ; \
+	         if [ $${#WHEEL_MISSING_REQS[@]} -gt 0 ]; then \
+	            $(MSG) "Installing autodetected build requirements" ; \
+	            $(RUN) $$(which build-python) -m pip install --cache-dir $(PIP_CACHE_DIR) $(PIP_BASIC_OPT) $(PIP_CACHE_OPT) "$${WHEEL_MISSING_REQS[@]}" || exit 1 ; \
+	         fi ; \
+	      fi ; \
+	   fi ; \
+	fi ; \
+	printf "[binaries]\npython = '$(abspath $(WORK_DIR)/crossenv-$*)/cross/bin/python3'\n" > $(MESON_PYTHON_CROSS_FILE) ; \
+	_meson_cross_args=() ; \
+	if { [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_MESON))" ] || [ "$$_automeson" = "1" ]; } && [ "$(WHEEL_TYPE)" != "build" ]; then \
+	   if [ -f "$(WORK_DIR)/tc_vars.meson-cross" ]; then \
+	      _meson_cross_args+=("-Csetup-args=--cross-file=$(WORK_DIR)/tc_vars.meson-cross") ; \
+	   fi ; \
+	   if [ -f "$(WORK_DIR)/tc_vars.meson-properties" ]; then \
+	      _meson_cross_args+=("-Csetup-args=--cross-file=$(WORK_DIR)/tc_vars.meson-properties") ; \
+	   fi ; \
+	   if [ -f "$(MESON_PYTHON_CROSS_FILE)" ]; then \
+	      _meson_cross_args+=("-Csetup-args=--cross-file=$(MESON_PYTHON_CROSS_FILE)") ; \
+	   fi ; \
+	fi ; \
+	_wheel_pkgconfig="$(call wheel_crossenv_pkgconfig,$(abspath $(WORK_DIR)/crossenv-$*))" ; \
+	mapfile -t _wheel_config_args < <(wheel_config_args "" "$(call wheel_config_settings,$(WHEEL_NAME))") ; \
+	if [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION))" ]; then \
+	   export SETUPTOOLS_SCM_PRETEND_VERSION="$(WHEEL_VERSION)" ; \
+	fi ; \
+	_cmd=( "$$_python_bin" -m pip install --cache-dir "$(PIP_CACHE_DIR)" $(EXTRA_PIP_ARGS) ) ; \
+	if [ "$$_patch_no_index" = "1" ]; then \
+	   _cmd+=( --no-index --find-links "file://$$_patch_dir" ) ; \
+	fi ; \
+	_cmd+=( "$${_meson_cross_args[@]}" "$${_wheel_config_args[@]}" --no-build-isolation --disable-pip-version-check "$$_pip_requirement" ) ; \
+	_env_args=( "LD_LIBRARY_PATH=$(STAGING_INSTALL_PREFIX)/lib:$${LD_LIBRARY_PATH}" "PKG_CONFIG_PATH=$${_wheel_pkgconfig}:$(STAGING_INSTALL_PREFIX)/lib/pkgconfig:$${PKG_CONFIG_PATH}" "PATH=$${PATH}" ) ; \
+	$(MSG) env "$${_env_args[@]}" "$${_cmd[*]}" ; \
+	$(RUN) env "$${_env_args[@]}" "$${_cmd[@]}" ; \
 	} > >(tee --append $(CROSSENV_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
 
 ##
@@ -313,7 +445,7 @@ post_crossenv_target: $(CROSSENV_TARGET) $(CROSSENV_PATH)/build/python-cc.mk
 ifeq ($(wildcard $(CROSSENV_COOKIE)),)
 crossenv: $(CROSSENV_COOKIE)
 
-$(CROSSENV_COOKIE): $(POST_CROSSENV_TARGET)
+$(CROSSENV_COOKIE): $(POST_CROSSENV_TARGET) $(if $(wildcard $(CROSSENV_REQUIREMENTS)),$(CROSSENV_REQUIREMENTS))
 	$(create_target_dir)
 	@touch -f $@
 else

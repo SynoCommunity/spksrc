@@ -1,0 +1,6 @@
+#
+setuptools-gettext==0.1.19
+#
+build==1.2.2
+cffi==1.17.1
+pipx==1.7.1

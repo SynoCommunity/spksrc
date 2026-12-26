@@ -101,11 +101,28 @@ set before the `include`.
 
 | Variable | Purpose |
 |----------|---------|
-| `WHEELS_BUILD_ARGS` | Extra options passed to the wheel build (e.g. pip `-C key=value` config settings) |
+| `WHEELS_BUILD_ARGS` | Extra options passed to the wheel build: modern `-C key=value` / `--config-settings=key=value` settings, or legacy setup.py-style tokens mapped to setuptools `--global-option` |
+| `WHEELS_BUILD_FRONTEND` | Wheel build frontend: `pip` (wheelhouse default) or `build` (`python -m build`) |
 | `WHEELS_CFLAGS` / `WHEELS_CPPFLAGS` / `WHEELS_CXXFLAGS` / `WHEELS_LDFLAGS` | Extra compiler/linker flags for C/C++ wheels |
 | `PYTHON_LIMITED_API` | Limited API tag for `requirements-abi3.txt` wheels (default `cp37`) |
 | `WHEEL_DEFAULT_PREFIX` | Type used for an unrecognized requirement filename (`crossenv` with `ARCH`, otherwise `pure`) |
 | `WHEELS_OFFLINE` | Bundle pure-python wheels into the SPK and install every wheel without an index |
+
+By default wheelhouse compilation uses `pip` (`pip wheel`). Set
+`WHEELS_BUILD_FRONTEND=build` in a package Makefile, `wheel.mk`, or on the
+command line to build with `python -m build` instead; its build requirements
+come from the same crossenv. Exception-wheel packages defined under `python/`
+with `spksrc.python-wheel.mk` or `spksrc.python-wheel-meson.mk` keep `build` as
+their default and can opt into `pip` the same way. `build` needs the source
+archive unpacked, which the framework handles automatically, and falls back to
+`pip` when a VCS `WHEEL_URL` is used.
+
+Build settings are normalized before invoking either frontend. Both frontends
+receive `-C key=value` style config settings, including the limited-API option
+(`--build-option=--py-limited-api=...`) for ABI3 wheels, so newer pip releases
+without the removed `--global-option` and `--build-option` CLI flags continue
+to work. Legacy setup.py tokens such as `build_ext --b2-args=...` are still
+accepted and forwarded through setuptools' `--global-option` config setting.
 
 At the SPK level several wheels are built from the same variable, so the flag
 variables above accept a **per-wheel** `[name] flags` syntax — only the bracket
@@ -116,6 +133,32 @@ whose name matches the wheel being built is applied:
 WHEELS_CFLAGS  = [llfuse] -std=gnu99 -DCYTHON_ATOMICS=0
 WHEELS_CFLAGS += [msgpack] -std=gnu99
 ```
+
+### Per-wheel metadata and autodetection
+
+Optional wheel metadata may be provided in `python/<wheel>/wheel.mk`,
+`python/<wheel>/wheel-<version>.mk`, or a versioned wheel directory such as
+`python/<wheel>-*/wheel-<version>.mk`. Keeping this separate from the wheel's
+`Makefile` lets the same settings serve every consumer and allows
+version-specific overrides without editing a package Makefile.
+
+Supported metadata variables:
+
+| Variable | Purpose |
+|----------|---------|
+| `WHEELS_MESON` | Add Meson cross-file args for the wheel |
+| `WHEELS_CONFIG_SETTINGS` | Add pip/python-build config settings for the wheel |
+| `WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION` | Set `SETUPTOOLS_SCM_PRETEND_VERSION` for the wheel |
+| `WHEELS_PATCH_DIR_<wheel>` | Conditional sdist patch directory for the wheel |
+| `WHEELS_BUILD_FRONTEND` | Override the wheel build frontend (`pip` or `build`) |
+
+Automatic build-backend detection is enabled by default (`WHEELS_AUTODETECT ?= 1`).
+It inspects the source archive's PEP 517 metadata to detect pure Python,
+setuptools, Meson, CMake/scikit-build, or Rust/maturin builds, applies Meson
+cross-file arguments when needed, and installs declared build requirements when
+no explicit requirement definition is selected. Explicit `wheel.mk` and
+requirement metadata remain authoritative; set `WHEELS_AUTODETECT=0` to disable
+probing.
 
 ### Service setup
 
@@ -193,6 +236,13 @@ make WHEEL_NAME=lxml WHEEL_VERSION=5.2.2 crossenv-x64-7.2
 > `WHEEL_NAME` / `WHEEL_VERSION` pair — this is what the framework passes
 > internally when building a `python/<module>` wheel.
 
+To inspect the selected definition, requirement files, bootstrap versions, and
+build settings without starting a build:
+
+```bash
+make show-crossenv WHEEL_NAME=scipy WHEEL_VERSION=1.17.1
+```
+
 ### Cleanup
 
 ```bash
@@ -205,15 +255,35 @@ make crossenvcleanall   # wheelcleanall + crossenvclean (everything)
 
 ### Crossenv requirement files
 
-Each Python meta carries the crossenv definitions used to compile wheels, under
-`spk/<python_package>/crossenv/` (e.g. `spk/python314/crossenv/`). When building
-a wheel, the framework selects the **most specific** matching file:
+Default crossenv definitions and shared wheel-specific definitions live in
+`python/crossenv/`. A wheel package under `python/<wheel>/` may keep its
+definitions beside the package in `python/<wheel>/crossenv/` (or a versioned
+`python/<wheel>-*/crossenv/`), which are looked up first. Legacy
+`spk/<python_package>/crossenv/` files remain supported as a fallback.
+When building a wheel, the framework selects the **most specific** matching file:
 
-1. `requirements-<wheel>-<version>.txt` — one exact version (e.g. `requirements-numpy-1.26.4.txt`)
-2. `requirements-<wheel>.txt` — any version of that wheel
-3. `requirements-default.txt` — everything else
+1. wheel-local `requirements-<wheel>-<version>-py<abi>.txt`
+2. wheel-local `requirements-<wheel>-<version>.txt`
+3. wheel-local `requirements-<wheel>-py<abi>.txt`
+4. wheel-local `requirements-<wheel>.txt`
+5. shared `python/crossenv/` equivalents, in the same order
+6. legacy `spk/<python_package>/crossenv/` equivalents
+7. `requirements-default.txt` (preferring `python/crossenv/`)
 
-Within a file, each line targets a part of the crossenv via a prefix:
+The optional `-py<abi>` tag matches the active Python version, for example
+`requirements-atom-py314.txt` for Python 3.14. With split files the tag goes
+before the type suffix, for example `requirements-atom-py314-build.txt`.
+
+A definition can be a legacy combined file or a set of standard per-type files
+sharing the same base name:
+
+- `requirements-<name>.txt` — bootstrap packages (for example pinned `pip` / `setuptools` / `wheel`)
+- `requirements-<name>-build.txt` — build-side requirements
+- `requirements-<name>-cross.txt` — cross-side requirements
+- `requirements-<name>-wheelhouse.txt` — wheelhouse requirements
+
+Split files contain normal, unprefixed pip requirements. Legacy combined files
+still support the prefix syntax below:
 
 | Prefix | Installed into | Purpose |
 |--------|----------------|---------|
@@ -224,6 +294,16 @@ Within a file, each line targets a part of the crossenv via a prefix:
 
 `pure:`, `abi3:` and `crossenv:` may also prefix a line to force that wheel's
 build type.
+
+The split requirement files under `python/crossenv/` and wheel-local
+`python/<wheel>/crossenv/` directories are monitored by Dependabot for updates
+to the controlled crossenv build and test tooling. `pip`, `Cython`, and
+`msgpack` are ignored because their versions are tied to toolchain constraints.
+
+Dependabot also monitors the requirements of the controlled Python and
+python-wheels packages under `spk/python3*/src/` and `native/python3*/src/`.
+Other SPK requirement files are intentionally excluded because their pinned
+versions belong to the application release (for example Home Assistant).
 
 ## The `python/` tree (exception wheels)
 

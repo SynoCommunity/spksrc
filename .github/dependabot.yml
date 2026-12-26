@@ -4,3 +4,57 @@ updates:
   directory: "/"
   schedule:
     interval: "weekly"
+  open-pull-requests-limit: 10
+  commit-message:
+    prefix: "Framework"
+  labels:
+    - "dependencies"
+    - "github_actions"
+
+# Controlled Python wheel crossenv build/test requirements only.
+# Do not add arbitrary package requirements here: their pinned versions are
+# tied to the application release (for example Home Assistant).
+- package-ecosystem: "pip"
+  directories:
+    - "/python/crossenv"
+    - "/python/*/crossenv"
+  schedule:
+    interval: "weekly"
+  open-pull-requests-limit: 10
+  commit-message:
+    prefix: "Framework"
+  labels:
+    - "dependencies"
+    - "framework"
+  groups:
+    python-crossenv:
+      patterns:
+        - "*"
+  ignore:
+    # Pinned for toolchain compatibility or intentionally managed separately.
+    - dependency-name: "pip"
+    - dependency-name: "Cython"
+    - dependency-name: "msgpack"
+
+# Requirements of the controlled Python and python-wheels packages only.
+# Never scan arbitrary SPK requirements or Home Assistant here.
+- package-ecosystem: "pip"
+  directories:
+    - "/spk/python3*/src"
+    - "/native/python3*/src"
+  schedule:
+    interval: "weekly"
+  open-pull-requests-limit: 10
+  commit-message:
+    prefix: "Framework"
+  labels:
+    - "dependencies"
+    - "framework"
+  groups:
+    python-packages:
+      patterns:
+        - "*"
+  ignore:
+    - dependency-name: "pip"
+    - dependency-name: "Cython"
+    - dependency-name: "msgpack"

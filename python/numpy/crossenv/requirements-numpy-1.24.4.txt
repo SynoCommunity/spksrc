@@ -1,0 +1,3 @@
+pip==23.2.1
+setuptools==59.8.0
+wheel==0.41.2

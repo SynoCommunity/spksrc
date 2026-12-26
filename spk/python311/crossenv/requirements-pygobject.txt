@@ -1,5 +1,0 @@
-#
-build:meson-python==0.17.1
-#
-wheelhouse:pycairo==1.29.2                # Must match python/pycairo version
-cross:build==1.2.2
