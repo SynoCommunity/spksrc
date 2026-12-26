@@ -1,89 +1,86 @@
 
 # Radarr service setup
 RADARR="${SYNOPKG_PKGDEST}/share/Radarr/bin/Radarr"
+RADARR_SERVICE="${SYNOPKG_PKGDEST}/bin/radarr-service"
 
 # Radarr uses custom Config and PID directories
 HOME_DIR="${SYNOPKG_PKGVAR}"
 CONFIG_DIR="${HOME_DIR}/.config"
 RADARR_CONFIG_DIR="${CONFIG_DIR}/Radarr"
-PID_FILE="${RADARR_CONFIG_DIR}/radarr.pid"
-CMD_ARGS="-nobrowser -data=${RADARR_CONFIG_DIR}"
-
-# SPK_REV 15 has it in the wrong place for DSM 7
-LEGACY_CONFIG_DIR="${SYNOPKG_PKGDEST}/var/.config"
-
-if [ "${SYNOPKG_DSM_VERSION_MAJOR}" -lt 7 ]; then
-    GROUP="sc-download"
-    SERVICE_COMMAND="env HOME=${HOME_DIR} LD_LIBRARY_PATH=${SYNOPKG_PKGDEST}/lib ${RADARR} ${CMD_ARGS}"
-else
-    SERVICE_COMMAND="env HOME=${HOME_DIR} ${RADARR} ${CMD_ARGS}"
-fi
+PID_FILE="${HOME_DIR}/radarr-service.pid"
 
 SVC_BACKGROUND=y
 SVC_WAIT_TIMEOUT=90
 
-internal_update_supported() {
-    info_file="${SYNOPKG_PKGINST_TEMP_DIR}/share/Radarr/package_info"
-
-    # If the file doesn't exist, assume update is supported
-    [ -f "$info_file" ] || return 0
-
-    # If the file contains "UpdateMethod=External", updates are NOT supported
-    if grep -q '^UpdateMethod=External' "$info_file" 2>/dev/null; then
-        return 1    # Not supported
-    else
-        return 0    # Supported
-    fi
-}
+SERVICE_COMMAND="${RADARR_SERVICE} ${HOME_DIR} ${RADARR} ${RADARR_CONFIG_DIR} ${PID_FILE} ${SVC_WAIT_TIMEOUT}"
 
 service_postinst ()
 {
     if [ "${SYNOPKG_PKG_STATUS}" = "INSTALL" ]; then
-        if internal_update_supported; then
-            # Make Radarr do an update check on start to avoid possible Radarr
-            # downgrade when synocommunity package is updated
-            echo "Set update required"
-            touch "${RADARR_CONFIG_DIR}/update_required" 2>&1
-        fi
-
-        if [ "${SYNOPKG_DSM_VERSION_MAJOR}" -lt 7 ]; then
-            set_unix_permissions "${CONFIG_DIR}"
-        fi
+        # Make Radarr do an update check on start to avoid a possible Radarr
+        # downgrade when the synocommunity package is updated.
+        echo "Set update required"
+        touch "${RADARR_CONFIG_DIR}/update_required" 2>&1
     fi
 }
 
 service_preupgrade ()
 {
-    if [ "${SYNOPKG_DSM_VERSION_MAJOR}" -ge 7 ]; then
-        # ensure config is in @appdata folder
-        if [ -d "${LEGACY_CONFIG_DIR}" ]; then
-            if [ "$(realpath "${LEGACY_CONFIG_DIR}")" != "$(realpath "${CONFIG_DIR}")" ]; then
-                echo "Move ${LEGACY_CONFIG_DIR} to ${CONFIG_DIR}"
-                mv "${LEGACY_CONFIG_DIR}" "${CONFIG_DIR}" 2>&1
-            fi
-        fi
+    # Preserve the Radarr distribution; package updates must not replace the
+    # version managed by Radarr's internal updater.
+    backup_dir="${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
+    [ -d "${backup_dir}" ] && rm -rf "${backup_dir}"
+    echo "Backup existing distribution to ${backup_dir}"
+    mkdir -p "${backup_dir}" 2>&1
+    if ! rsync -aX "${SYNOPKG_PKGDEST}/share" "${backup_dir}/" 2>&1; then
+        echo "Failed to backup existing Radarr distribution; keeping packaged distribution"
+        rm -rf "${backup_dir}" 2>&1
+    fi
+}
+
+service_restore ()
+{
+    # Restore the Radarr distribution before the generic DSM6->DSM7 var
+    # migration copies the temporary upgrade folder into @appdata.
+    backup_dir="${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
+    current_bin="${SYNOPKG_PKGDEST}/share/Radarr/bin"
+    restore_bin="${SYNOPKG_PKGDEST}/share/Radarr/bin.restore"
+    old_bin="${SYNOPKG_PKGDEST}/share/Radarr/bin.old"
+
+    rm -rf "${restore_bin}" "${old_bin}" 2>&1
+    if [ ! -d "${backup_dir}/share/Radarr/bin" ]; then
+        rm -rf "${backup_dir}" 2>&1
+        return 0
     fi
 
-    if internal_update_supported; then
-        # don't update Radarr distribution, use internal updater only
-        [ -d "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup" ] && rm -rf "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
-        echo "Backup existing distribution to ${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
-        mkdir -p "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup" 2>&1
-        rsync -aX "${SYNOPKG_PKGDEST}/share" "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/" 2>&1
+    echo "Restore previous distribution from ${backup_dir}"
+    mkdir -p "${restore_bin}" 2>&1
+    if ! rsync -aX "${backup_dir}/share/Radarr/bin/" "${restore_bin}/" 2>&1; then
+        echo "Failed to copy previous Radarr distribution; keeping packaged distribution"
+        rm -rf "${restore_bin}" "${backup_dir}" 2>&1
+        return 1
     fi
+
+    if [ -d "${current_bin}" ] && ! mv "${current_bin}" "${old_bin}" 2>&1; then
+        echo "Failed to stage packaged Radarr distribution; keeping packaged distribution"
+        rm -rf "${restore_bin}" "${backup_dir}" 2>&1
+        return 1
+    fi
+    if ! mv "${restore_bin}" "${current_bin}" 2>&1; then
+        echo "Failed to restore previous Radarr distribution; keeping packaged distribution"
+        rm -rf "${current_bin}" 2>&1
+        [ -d "${old_bin}" ] && mv "${old_bin}" "${current_bin}" 2>&1
+        rm -rf "${restore_bin}" "${backup_dir}" 2>&1
+        return 1
+    fi
+    rm -rf "${old_bin}" "${backup_dir}" 2>&1
 }
 
 service_postupgrade ()
 {
-    # restore Radarr distribution
-    if [ -d "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/share" ]; then
-        echo "Restore previous distribution from ${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
-        rm -rf "${SYNOPKG_PKGDEST}/share/Radarr/bin" 2>&1
-        # prevent overwrite of updated package_info
-        rsync -aX --exclude=package_info "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/share/" "${SYNOPKG_PKGDEST}/share" 2>&1
-    fi
-
-    if [ "${SYNOPKG_DSM_VERSION_MAJOR}" -lt 7 ]; then
-        set_unix_permissions "${SYNOPKG_PKGDEST}/share"
+    # Clean up the copy of the backup folder created by earlier packages.
+    if [ -d "${SYNOPKG_PKGVAR}/backup/share/Radarr" ]; then
+        echo "Remove stale distribution backup from ${SYNOPKG_PKGVAR}/backup"
+        rm -rf "${SYNOPKG_PKGVAR}/backup" 2>&1
     fi
 }

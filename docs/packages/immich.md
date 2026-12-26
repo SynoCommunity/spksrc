@@ -12,7 +12,7 @@
 - DSM 7.2 or later (64-bit only)
 - SynoCommunity repository added to Package Center (see [Installation Guide](../user-guide/installation.md))
 
-When you install Immich, Package Center will automatically prompt you to install required dependencies (PostgreSQL, Redis, Node.js_v22, ffmpeg8, Perl, Python 3.14) if they aren't already present.
+When you install Immich, Package Center will automatically prompt you to install required dependencies (PostgreSQL, Redis, Node.js_v26, ffmpeg8, Perl, Python 3.14) if they aren't already present.
 
 ## Installation
 

@@ -1,11 +1,11 @@
 [{
     "step_title": "Starting and updating Radarr",
     "items": [{
-        "desc": "The first time Radarr is started it might take a few moments for the interface to become available!<br><br>Keep Radarr up-to-date by using Radarr's built-in updater.<br>Navigate to System>Updates in the Radarr UI."
+        "desc": "The first time Radarr is started it might take a few moments for the interface to become available!<br><br>Keep Radarr up-to-date by using Radarr's built-in updater.<br>Navigate to <b>System &gt; Updates</b> in the Radarr UI."
     }]
 },{
     "step_title": "DSM Permissions",
     "items": [{
-        "desc": "Please read <a target=\"_blank\" href=\"https://docs.synocommunity.com/user-guide/permissions/\">Permission Management</a> for details."
+        "desc": "Radarr runs as the internal service user <b>sc-radarr</b>. Please read <a target=\"_blank\" href=\"https://docs.synocommunity.com/user-guide/permissions/\">Permission Management</a> for details on granting access to your media folders."
     }]
 }]
