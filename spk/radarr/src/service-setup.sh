@@ -1,18 +1,19 @@
 
 # Radarr service setup
 RADARR="${SYNOPKG_PKGDEST}/share/Radarr/bin/Radarr"
+RADARR_SERVICE="${SYNOPKG_PKGDEST}/bin/radarr-service"
 
 # Radarr uses custom Config and PID directories
 HOME_DIR="${SYNOPKG_PKGVAR}"
 CONFIG_DIR="${HOME_DIR}/.config"
 RADARR_CONFIG_DIR="${CONFIG_DIR}/Radarr"
-PID_FILE="${RADARR_CONFIG_DIR}/radarr.pid"
+PID_FILE="${HOME_DIR}/radarr-service.pid"
 CMD_ARGS="-nobrowser -data=${RADARR_CONFIG_DIR}"
 
 # Legacy placement used before the config was moved to @appdata.
 LEGACY_CONFIG_DIR="${SYNOPKG_PKGDEST}/var/.config"
 
-SERVICE_COMMAND="env HOME=${HOME_DIR} ${RADARR} ${CMD_ARGS}"
+SERVICE_COMMAND="${RADARR_SERVICE} ${HOME_DIR} ${RADARR} ${RADARR_CONFIG_DIR} ${PID_FILE}"
 
 SVC_BACKGROUND=y
 SVC_WAIT_TIMEOUT=90

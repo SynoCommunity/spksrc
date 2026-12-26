@@ -46,7 +46,9 @@ PACKAGE_AUTHOR = [SynoCommunity](https://synocommunity.com/)
 
 .PHONY: radarr_extra_install
 radarr_extra_install:
-	@$(MSG) "Install config.xml and provide package_info."
+	@$(MSG) "Install config.xml, service wrapper and provide package_info."
 	@install -m 755 -d $(STAGING_DIR)/var/.config/Radarr
 	@install -m 644 src/config.xml $(STAGING_DIR)/var/.config/Radarr/config.xml
+	@install -m 755 -d $(STAGING_DIR)/bin
+	@install -m 755 src/radarr-service.sh $(STAGING_DIR)/bin/radarr-service
 	@echo "PackageVersion=$(PACKAGE_VERSION)\nPackageAuthor=$(PACKAGE_AUTHOR)" > $(STAGING_DIR)/share/Radarr/package_info
