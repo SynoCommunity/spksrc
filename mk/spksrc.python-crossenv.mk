@@ -21,7 +21,7 @@
 #  WHEEL_VERSION           Version of wheel to process (can be empty)
 
 # Defined using PYTHON_PACKAGE_WORK_DIR from spksrc.python.mk or use local work directory
-PYTHON_WORK_DIR = $(or $(wildcard $(PYTHON_PACKAGE_WORK_DIR)),$(WORK_DIR))
+PYTHON_WORK_DIR = $(or $(wildcard $(PYTHON_PACKAGE_WORK_DIR)),$(wildcard $(PYTHON_PACKAGE_DIR)/work-$(ARCH)-$(TCVERSION)),$(WORK_DIR))
 
 # Other Python spk/python* related variables
 PYTHON_PKG_VERS             = $(or $(lastword $(subst -, ,$(notdir $(patsubst %/,%,$(wildcard $(PYTHON_WORK_DIR)/Python-[0-9]*))))),$(SPK_VERS))
@@ -236,11 +236,15 @@ endif
 ### crossenv-install-<crossenv>
 ###    <crossenv> = $(lastword $(subst -, ,$*)) being <wheel>-<version>, <wheel> or default
 ###
+### WHEELS_PATCH_DIR_<wheel> patches apply to wheelhouse source builds only;
+### build-side wheels keep using the prebuilt artifacts.
+###
+crossenv-install-%: SHELL:=/bin/bash
 crossenv-install-%:
 	@set -o pipefail; { \
 	. $(abspath $(WORK_DIR)/crossenv-$*)/bin/activate ; \
 	if [ -e "$(abspath $(WORK_DIR)/crossenv-$*)/bin/activate" ] ; then \
-	   export PATH=$${PATH}:$(abspath $(WORK_DIR)/crossenv-$*)/build/bin ; \
+	   export PATH=$(abspath $(WORK_DIR)/crossenv-$*)/build/bin:$${PATH} ; \
 	   $(MSG) "environment: [$(TC_VARS_ENV)]" ; \
 	   $(MSG) "crossenv: [$(abspath $(WORK_DIR)/crossenv-$*)/bin/activate]" ; \
 	   $(MSG) "python: [$$(which $(if $(filter wheelhouse,$(WHEEL_TYPE)),cross,$(WHEEL_TYPE))-python)]" ; \
@@ -248,21 +252,66 @@ crossenv-install-%:
 	   echo "ERROR: crossenv not found!" ; \
 	   exit 2 ; \
 	fi ; \
+	_meson_cross_args=""; \
+	_wheel_config_args=""; \
+	_pip_requirement="$(WHEEL_NAME)==$(WHEEL_VERSION)"; \
+	_patch_pip=""; \
+	_wheel_pkgconfig=""; \
+	localPATCHES=($(call wheel_patch_files,$(WHEEL_NAME))) ; \
+	if [ $${#localPATCHES[@]} -gt 0 ] && [ "$(WHEEL_TYPE)" = "wheelhouse" ]; then \
+	   _wheel_file=$$(ls $(WHEELHOUSE)/$(WHEEL_NAME)-$(WHEEL_VERSION)-*.whl 2>/dev/null | head -1) ; \
+	   if [ -n "$$_wheel_file" ]; then \
+	      _pip_requirement="$$_wheel_file" ; \
+	   else \
+	      _patch_dir=$(WORK_DIR)/patched-wheels/$(WHEEL_NAME)-$(WHEEL_VERSION); \
+	      _patch_sdist=$(PIP_DISTRIB_DIR)/$(WHEEL_NAME)-$(WHEEL_VERSION).tar.gz; \
+	      sh $(BASEDIR)/mk/spksrc.wheel/patch-sdist.sh "$$_patch_sdist" "$$_patch_dir" "$${localPATCHES[@]}" || exit 1 ; \
+	      _pip_requirement="$$_patch_dir" ; \
+	      _patch_pip="--no-index --find-links file://$$_patch_dir" ; \
+	   fi ; \
+	fi ; \
+	printf "[binaries]\npython = '$(abspath $(WORK_DIR)/crossenv-$*)/cross/bin/python3'\n" > $(MESON_PYTHON_CROSS_FILE) ; \
+	if [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_MESON))" ] && [ "$(WHEEL_TYPE)" != "build" ]; then \
+	   if [ -f "$(WORK_DIR)/tc_vars.meson-cross" ]; then \
+	      _meson_cross_args="--config-settings=setup-args=--cross-file=$(WORK_DIR)/tc_vars.meson-cross"; \
+	   fi ; \
+	   if [ -f "$(WORK_DIR)/tc_vars.meson-properties" ]; then \
+	      _meson_cross_args="$${_meson_cross_args} --config-settings=setup-args=--cross-file=$(WORK_DIR)/tc_vars.meson-properties"; \
+	   fi ; \
+	   if [ -f "$(MESON_PYTHON_CROSS_FILE)" ]; then \
+	      _meson_cross_args="$${_meson_cross_args} --config-settings=setup-args=--cross-file=$(MESON_PYTHON_CROSS_FILE)"; \
+	   fi ; \
+	fi ; \
+	_wheel_pkgconfig="$(call wheel_crossenv_pkgconfig,$(abspath $(WORK_DIR)/crossenv-$*))" ; \
+	_wheel_config_args="$(call wheel_config_args,$(WHEEL_NAME))"; \
+	if [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION))" ]; then \
+	   export SETUPTOOLS_SCM_PRETEND_VERSION="$(WHEEL_VERSION)" ; \
+	fi ; \
 	$(MSG) \
+	   LD_LIBRARY_PATH=$(STAGING_INSTALL_PREFIX)/lib:$${LD_LIBRARY_PATH} \
+	   PKG_CONFIG_PATH="$${_wheel_pkgconfig}:$(STAGING_INSTALL_PREFIX)/lib/pkgconfig:$${PKG_CONFIG_PATH}" \
 	   $$(which $(if $(filter wheelhouse,$(WHEEL_TYPE)),cross,$(WHEEL_TYPE))-python) -m pip install \
 	   --cache-dir $(PIP_CACHE_DIR) \
 	   $(EXTRA_PIP_ARGS) \
+	   $${_patch_pip} \
+	   $${_meson_cross_args} \
+	   $${_wheel_config_args} \
 	   --no-build-isolation \
 	   --disable-pip-version-check \
-	   $(WHEEL_NAME)==$(WHEEL_VERSION) ; \
+	   $${_pip_requirement} ; \
 	$(RUN) \
+	   LD_LIBRARY_PATH=$(STAGING_INSTALL_PREFIX)/lib:$${LD_LIBRARY_PATH} \
+	   PKG_CONFIG_PATH="$${_wheel_pkgconfig}:$(STAGING_INSTALL_PREFIX)/lib/pkgconfig:$${PKG_CONFIG_PATH}" \
 	   PATH=$${PATH} \
 	   $$(which $(if $(filter wheelhouse,$(WHEEL_TYPE)),cross,$(WHEEL_TYPE))-python) -m pip install \
 	   --cache-dir $(PIP_CACHE_DIR) \
 	   $(EXTRA_PIP_ARGS) \
+	   $${_patch_pip} \
+	   $${_meson_cross_args} \
+	   $${_wheel_config_args} \
 	   --no-build-isolation \
 	   --disable-pip-version-check \
-	   $(WHEEL_NAME)==$(WHEEL_VERSION) ; \
+	   $${_pip_requirement} ; \
 	} > >(tee --append $(CROSSENV_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
 
 ##

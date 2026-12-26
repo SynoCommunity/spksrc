@@ -107,47 +107,73 @@ endif
 ##   2) access to maturin from crossenv/build/bin -> ${CROSSENV_PATH}/build/bin
 ##   3) access to crossenv/bin/cross* tools, mainly cross-pip -> ${CROSSENV_PATH}/bin
 ##
+##   4) per-wheel setup.py options from any [$(WHEEL_NAME)] section in
+##      $(WHEELS_BUILD_ARGS), forwarded as --config-settings=--global-option=*
+##      (pip silently ignores bare --global-option under PEP 517, so the
+##      --config-settings passthrough is required for setuptools-backed
+##      wheels; other backends ignore unknown settings)
+##
 cross-compile-wheel-%: SHELL:=/bin/bash
 cross-compile-wheel-%:
 	@$(MSG) Cross-compiling Python wheel [$(WHEEL_NAME)], version [$(WHEEL_VERSION)], type [$(WHEEL_TYPE)]
 	$(foreach e,$(shell cat $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(e)))
 	@. $(CROSSENV) ; \
 	if [ -e "$(CROSSENV)" ] ; then \
-	   export PATH=$$(echo $${PATH}:$(call merge, $(ENV), PATH, :):$(CROSSENV_PATH)/build/bin | awk -v RS=':' '!seen[$$0]++' | paste -sd ':') ; \
-	   $(MSG) "PATH: [$${PATH}]" ; \
-	   $(MSG) "environment: [$(TC_VARS_ENV)]" ; \
-	   $(MSG) "crossenv: [$(CROSSENV)]" ; \
-	   $(MSG) "python: [$$(which cross-python)]" ; \
-	else \
-	   echo "ERROR: crossenv not found!" ; \
-	   exit 2 ; \
+	   export PATH=$$(echo $(CROSSENV_PATH)/build/bin:$${PATH}:$(call merge, $(ENV), PATH, :) | awk -v RS=':' '!seen[$$0]++' | paste -sd ':') ; \
+	   extra_args=""; \
+	   pip_global_option=$$(echo $(WHEELS_BUILD_ARGS) | sed -e 's/ \[/\n\[/g' | grep -i $(WHEEL_NAME) | cut -f2 -d] | sed -e 's/[^ ][^ ]*/--config-settings=--global-option=&/g') ; \
+	   _pip_requirement="$(REQUIREMENT)"; \
+	   localPATCHES=($(call wheel_patch_files,$(WHEEL_NAME))) ; \
+	   if [ $${#localPATCHES[@]} -gt 0 ] && [ "$(WHEEL_TYPE)" != "build" ] && [ -z "$(WHEEL_URL)" ]; then \
+	      _patch_dir=$(WORK_DIR)/patched-wheels/$(WHEEL_NAME)-$(WHEEL_VERSION); \
+	      _patch_sdist=$(PIP_DISTRIB_DIR)/$(WHEEL_NAME)-$(WHEEL_VERSION).tar.gz; \
+	      sh $(BASEDIR)/mk/spksrc.wheel/patch-sdist.sh "$$_patch_sdist" "$$_patch_dir" "$${localPATCHES[@]}" || exit 1 ; \
+	      _pip_requirement="$$_patch_dir" ; \
+	   fi ; \
+	$(MESON_PYTHON_CROSS_FILE_CMD) ; \
+	_pip_args="$(PIP_WHEEL_ARGS_CROSSENV)"; \
+	extra_args=""; \
+	if [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_MESON))" ]; then \
+	   extra_args="$(MESON_CROSS_ARGS)"; \
 	fi ; \
-	if [ "$(PIP_GLOBAL_OPTION)" ]; then \
-	   pip_global_option=$$(echo $(PIP_GLOBAL_OPTION) | sed 's/=\([^ ]*\)/="\1"/g; s/[^ ]*/--global-option=&/g') ; \
-	   pip_global_option=$${pip_global_option}" --no-use-pep517" ; \
+	if [ -n "$(filter [$(WHEEL_NAME)],$(WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION))" ]; then \
+	   export SETUPTOOLS_SCM_PRETEND_VERSION="$(WHEEL_VERSION)"; \
 	fi ; \
+	_wheel_config_args="$(call wheel_config_args,$(WHEEL_NAME))"; \
+	_wheel_pkgconfig="$(call wheel_crossenv_pkgconfig,$(CROSSENV_PATH))"; \
 	$(MSG) \
 	   _PYTHON_HOST_PLATFORM=\"$(TC_TARGET)\" \
+	   PKG_CONFIG_PATH="$${_wheel_pkgconfig}:$(STAGING_INSTALL_PREFIX)/lib/pkgconfig" \
+	   PYTHONPATH=$(CROSSENV_PATH)/build/$(PYTHON_LIB_DIR)/site-packages:$${PYTHONPATH} \
+	   LD_LIBRARY_PATH=$(STAGING_INSTALL_PREFIX)/lib:$${LD_LIBRARY_PATH} \
 	   PATH=$${PATH} \
 	   CMAKE_TOOLCHAIN_FILE=$(CMAKE_TOOLCHAIN_FILE) \
-	   MESON_CROSS_FILE=$(MESON_CROSS_FILE) \
-	   $$(which cross-python) -m pip \
-	   $(PIP_WHEEL_ARGS_CROSSENV) \
+	   MESON_CROSS_FILE=$${MESON_CROSS_FILE} \
+	   $(CROSSENV_PATH)/bin/cross-python -m pip \
+	   $${_pip_args} \
 	   $${pip_global_option} \
 	   --no-build-isolation \
+	   $${extra_args} \
+	   $${_wheel_config_args} \
 	   $(ABI3) \
-	   $(REQUIREMENT) ; \
+	   $${_pip_requirement} ; \
 	$(RUN) \
 	   _PYTHON_HOST_PLATFORM="$(TC_TARGET)" \
-	   PATH=$${PATH} \
+	   PKG_CONFIG_PATH="$${_wheel_pkgconfig}:$(STAGING_INSTALL_PREFIX)/lib/pkgconfig" \
+	   PYTHONPATH=$(CROSSENV_PATH)/build/$(PYTHON_LIB_DIR)/site-packages:$${PYTHONPATH} \
+	   LD_LIBRARY_PATH=$(STAGING_INSTALL_PREFIX)/lib:$${LD_LIBRARY_PATH} \
+	   PATH="$(CROSSENV_PATH)/build/bin:$(CROSSENV_PATH)/cross/bin:$${PATH}" \
 	   CMAKE_TOOLCHAIN_FILE=$(CMAKE_TOOLCHAIN_FILE) \
-	   MESON_CROSS_FILE=$(MESON_CROSS_FILE) \
-	   $$(which cross-python) -m pip \
-	   $(PIP_WHEEL_ARGS_CROSSENV) \
+	   MESON_CROSS_FILE=$${MESON_CROSS_FILE} \
+	   $(CROSSENV_PATH)/bin/cross-python -m pip \
+	   $${_pip_args} \
 	   $${pip_global_option} \
 	   --no-build-isolation \
+	   $${extra_args} \
+	   $${_wheel_config_args} \
 	   $(ABI3) \
-	   $(REQUIREMENT)
+	   $${_pip_requirement} ; \
+	fi
 
 pure-build-wheel-%: SHELL:=/bin/bash
 pure-build-wheel-%:

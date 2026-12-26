@@ -117,6 +117,23 @@ WHEELS_CFLAGS  = [llfuse] -std=gnu99 -DCYTHON_ATOMICS=0
 WHEELS_CFLAGS += [msgpack] -std=gnu99
 ```
 
+### Per-wheel metadata
+
+Optional wheel metadata may be provided in `python/<wheel>/wheel.mk`,
+`python/<wheel>/wheel-<version>.mk`, or a versioned wheel directory such as
+`python/<wheel>-*/wheel-<version>.mk`. Keeping this separate from the wheel's
+`Makefile` lets the same settings serve every consumer and allows
+version-specific overrides without editing a package Makefile.
+
+Supported metadata variables:
+
+| Variable | Purpose |
+|----------|---------|
+| `WHEELS_MESON` | Add Meson cross-file args for the wheel |
+| `WHEELS_CONFIG_SETTINGS` | Add pip/python-build config settings for the wheel |
+| `WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION` | Set `SETUPTOOLS_SCM_PRETEND_VERSION` for the wheel |
+| `WHEELS_PATCH_DIR_<wheel>` | Conditional sdist patch directory for the wheel |
+
 ### Service setup
 
 Point the service at the bundled Python and let the helper build the runtime
