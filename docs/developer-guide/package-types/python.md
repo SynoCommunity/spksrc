@@ -210,6 +210,13 @@ make WHEEL_NAME=lxml WHEEL_VERSION=5.2.2 crossenv-x64-7.2
 > `WHEEL_NAME` / `WHEEL_VERSION` pair — this is what the framework passes
 > internally when building a `python/<module>` wheel.
 
+To inspect the selected definition, requirement files, bootstrap versions, and
+build settings without starting a build:
+
+```bash
+make show-crossenv WHEEL_NAME=scipy WHEEL_VERSION=1.17.1
+```
+
 ### Cleanup
 
 ```bash
@@ -222,13 +229,21 @@ make crossenvcleanall   # wheelcleanall + crossenvclean (everything)
 
 ### Crossenv requirement files
 
-Each Python meta carries the crossenv definitions used to compile wheels, under
-`spk/<python_package>/crossenv/` (e.g. `spk/python314/crossenv/`). When building
-a wheel, the framework selects the **most specific** matching file:
+Crossenv definitions live in `python/crossenv/`. A wheel-specific override may be
+placed under `python/<wheel>/crossenv/` or a versioned `python/<wheel>-*/crossenv/`;
+legacy `spk/<python_package>/crossenv/` files remain supported as a fallback.
+When building a wheel, the framework selects the **most specific** matching file:
 
-1. `requirements-<wheel>-<version>.txt` — one exact version (e.g. `requirements-numpy-1.26.4.txt`)
-2. `requirements-<wheel>.txt` — any version of that wheel
-3. `requirements-default.txt` — everything else
+1. wheel-local `requirements-<wheel>-<version>-py<abi>.txt`
+2. wheel-local `requirements-<wheel>-<version>.txt`
+3. wheel-local `requirements-<wheel>-py<abi>.txt`
+4. wheel-local `requirements-<wheel>.txt`
+5. shared `python/crossenv/` equivalents, in the same order
+6. legacy `spk/<python_package>/crossenv/` equivalents
+7. `requirements-default.txt` (preferring `python/crossenv/`)
+
+The optional `-py<abi>` tag matches the active Python version, for example
+`requirements-atom-py314.txt` for Python 3.14.
 
 Within a file, each line targets a part of the crossenv via a prefix:
 
