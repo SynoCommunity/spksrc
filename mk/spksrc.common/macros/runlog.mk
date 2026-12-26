@@ -57,7 +57,7 @@ endef
 #   	  <command> ; \
 #   	$(call RUNLOG_END,$(WHEEL_LOG))
 #
-# For the crossenv and the wheels, whose logs are written beside the build's: unlike RUNLOG,
+# For the crossenv and the wheels, whose logs are written apart from the build's: unlike RUNLOG,
 # under LOGGING_ENABLED too. The recipe fails when the block does.
 RUNLOG_BEGIN = set -o pipefail ; {
-RUNLOG_END   = } > >($(call _log_tee,$(1))) 2>&1
+RUNLOG_END   = } > >(mkdir -p "$(dir $(1))" ; $(call _log_tee,$(1))) 2>&1

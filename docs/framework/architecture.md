@@ -294,8 +294,8 @@ DISABLE_PARALLEL_MAKE = 1
 Build output is logged to:
 
 - `build-<arch>-<tcversion>.log` - Everything the package's build prints
-- `build-<arch>-<tcversion>_crossenv-<name>.log` - The making of one crossenv, `default` or a wheel's own
-- `build-<arch>-<tcversion>_wheel-<name>.log` - The compilation and installation of one wheel; `pure` for all those not compiled
+- `work-<arch>-<tcversion>/logs/crossenv-<name>.log` - The making of one crossenv, `default` or a wheel's own
+- `work-<arch>-<tcversion>/logs/wheel-<name>.log` - The compilation and installation of one wheel; `pure` for all those not compiled
 - `build-native.log` - A host tool's build, in its own `native/<name>/`
 - `status-build.log` - When each package started and ended
 

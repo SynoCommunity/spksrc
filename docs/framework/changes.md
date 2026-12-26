@@ -128,15 +128,16 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log (#7952)"
 
-    - **What:** `build-<arch>_crossenv-<name>.log` holds the whole making of a crossenv, one
-      file each, and `build-<arch>_wheel-<name>.log` the compilation of a wheel, not only its
-      installation; the pure ones share `_wheel-pure.log`. Host tools and overlays log in their own directory
-      (`native/<name>/build-native.log`), beside the work directory other packages reuse.
+    - **What:** each crossenv and each wheel has a complete log of its own, in the work dir:
+      `work-<arch>-<vers>/logs/crossenv-<name>.log` and `wheel-<name>.log`, `wheel-pure.log`
+      for those not compiled. Only `build-<arch>.log`, the whole build, and
+      `status-build.log` stay beside the Makefile. Host tools and overlays log in their own
+      directory (`native/<name>/build-native.log`), beside the work dir other packages reuse.
       Every log goes through one filter: no colours, cursor codes or carriage returns. The
       screen is unchanged.
     - **How:** `runlog.mk` gains `$(RUNLOG_BEGIN)` ... `$(call RUNLOG_END,<log>)`, around a
       recipe's commands.
-    - **Renamed:** `build-<arch>-crossenv.log` and `build-<arch>-wheel.log`.
+    - **Replaces:** `build-<arch>-crossenv.log` and `build-<arch>-wheel.log`.
 
 ??? note "December 26th 2026 — nothing is written where nothing is built (#7954)"
 

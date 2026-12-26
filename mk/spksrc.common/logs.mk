@@ -57,9 +57,11 @@ else ifeq ($(call tree),kernel)
 else
   DEFAULT_LOG = $(LOG_DIR)/build$(or $(ARCH_SUFFIX),-noarch-$(TCVERSION)).log
 endif
-CROSSENV_LOG = $(LOG_DIR)/build$(ARCH_SUFFIX)_crossenv-$(CROSSENV_WHEEL).log
-# One per wheel, a python/ package's named after it; the pure ones, not compiled, share theirs.
-WHEEL_LOG    = $(LOG_DIR)/build$(ARCH_SUFFIX)_wheel-$(if $(filter pure,$(WHEEL_TYPE)),pure,$(or $(WHEEL_NAME),$(PKG_REAL_NAME),$(PKG_NAME))).log
+# The parts of a build, in its work dir; the whole of it and STATUS_LOG stay beside the
+# Makefile. One per crossenv and per wheel, a python/ package's named after it; the pure
+# wheels, not compiled, share theirs.
+CROSSENV_LOG = $(WORK_DIR)/logs/crossenv-$(CROSSENV_WHEEL).log
+WHEEL_LOG    = $(WORK_DIR)/logs/wheel-$(if $(filter pure,$(WHEEL_TYPE)),pure,$(or $(WHEEL_NAME),$(PKG_REAL_NAME),$(PKG_NAME))).log
 STATUS_LOG   = $(LOG_DIR)/status-build.log
 
 # Enable stats over parallel build mode
