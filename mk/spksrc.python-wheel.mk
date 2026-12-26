@@ -48,7 +48,7 @@ prepare_crossenv:
 build_python_wheel_target: SHELL:=/bin/bash
 build_python_wheel_target: prepare_crossenv
 	$(foreach e,$(shell cat $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(e)))
-	@set -o pipefail; { \
+	@$(RUNLOG_BLOCK) \
 	. $(CROSSENV) ; \
 	if [ -e "$(CROSSENV)" ] ; then \
 	   export PATH=$${PATH}:$(CROSSENV_PATH)/build/bin ; \
@@ -63,15 +63,15 @@ build_python_wheel_target: prepare_crossenv
 	          --no-isolation \
 	          --wheel $(WHEELS_BUILD_ARGS) \
 	          --outdir $(WHEELHOUSE) ; \
-	$(RUN) _PYTHON_HOST_PLATFORM=$(TC_TARGET) $$(which cross-python) -m build $(BUILD_ARGS) \
+	$(RUN) $(WHEEL_COLOR) _PYTHON_HOST_PLATFORM=$(TC_TARGET) $$(which cross-python) -m build $(BUILD_ARGS) \
 	          --no-isolation \
 	          --wheel $(WHEELS_BUILD_ARGS) \
 	          --outdir $(WHEELHOUSE) ; \
-	} > >(tee --append $(WHEEL_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
+	$(call RUNLOG_BLOCK_END,$(WHEEL_LOG))
 
 install_python_wheel_target: SHELL:=/bin/bash
 install_python_wheel_target:
-	@set -o pipefail; { \
+	@$(RUNLOG_BLOCK) \
 	$(MSG) $(MAKE) REQUIREMENT=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))==$(PKG_VERS)\" \
 	               WHEEL_NAME=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))\" \
 	               WHEEL_VERSION=\"$(PKG_VERS)\" \
@@ -83,7 +83,7 @@ install_python_wheel_target:
 	                   WHEEL_TYPE="cross" \
 	                   --no-print-directory \
 	                   wheel_install ; \
-	} > >(tee --append $(WHEEL_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
+	$(call RUNLOG_BLOCK_END,$(WHEEL_LOG))
 
 ###
 

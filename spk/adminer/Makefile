@@ -1,6 +1,6 @@
 SPK_NAME = adminer
 SPK_VERS = 6.2.0
-SPK_REV = 11
+SPK_REV = 12
 SPK_ICON = src/adminer.png
 DSM_UI_DIR = app
 
