@@ -32,10 +32,10 @@ endif
 .PHONY: status
 .PHONY: $(PRE_STATUS_TARGET) $(STATUS_TARGET) $(POST_STATUS_TARGET)
 
-# syno-qoriq-6.2.4_rust-1.82_gcc-4.9.3: arch qoriq-6.2.4, overlay rust-1.82_gcc-4.9.3
+# syno-qoriq-6.2.4_rust-1.82_gcc-4.9.3: arch qoriq-6.2.4, overlay rust-1.82 for gcc-4.9.3
 _STATUS_TC_DIR  = $(notdir $(CURDIR))
 _STATUS_TC_ARCH = $(patsubst syno-%,%,$(firstword $(subst _, ,$(_STATUS_TC_DIR))))
-_STATUS_OVERLAY = $(filter-out $(_STATUS_TC_DIR),$(patsubst syno-$(_STATUS_TC_ARCH)_%,%,$(_STATUS_TC_DIR)))
+_STATUS_OVERLAY = $(subst _gcc-, for gcc-,$(filter-out $(_STATUS_TC_DIR),$(patsubst syno-$(_STATUS_TC_ARCH)_%,%,$(_STATUS_TC_DIR))))
 
 pre_status_target:
 
