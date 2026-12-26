@@ -1,6 +1,8 @@
 [{
     "step_title": "Updating Prowlarr",
     "items": [{
-        "desc": "Keep Prowlarr up-to-date by using Prowlarr's built-in updater.<br>Navigate to System>Updates in the Prowlarr UI."
+        "desc": "This package update refreshes the DSM integration and package scripts. It does not modify your current Prowlarr version."
+    },{
+        "desc": "Keep Prowlarr up-to-date by using Prowlarr's built-in updater.<br>Navigate to <b>System &gt; Updates</b> in the Prowlarr UI."
     }]
 }]
