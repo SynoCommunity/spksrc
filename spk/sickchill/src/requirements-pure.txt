@@ -42,20 +42,20 @@ putio_py==8.9.0
 pycparser==3.12
 # pymediainfo is optional at runtime (wrapped in try/except); where no bundled
 # wheel matches the target glibc, pip builds its no-library sdist instead.
-pymediainfo==7.0.1
+pymediainfo==8.0.0
 # 1.9.1 is the CPython >= 3.15 pin; 1.8.1 is the lock pin for Python 3.12.
 pysubs2==1.8.1
 python_dateutil==4.0.0
 # python312 ships python-discovery 1.9.5, which meets >=1.6.1.
 #python_discovery==1.9.10              ==> python312 (virtualenv dependency)
-python_slugify==9.2.0
+python_slugify==9.2.1
 qbittorrent_api==2026.11.0
 rarfile==4.5
 rebulk==6.0.3
 requests==2.34.2
 requests_oauthlib==2.0.0
 send2trash==2.2.0
-soupsieve==4.1.4
+soupsieve==4.1.5
 srt==3.5.3
 stevedore==5.10.0
 subliminal==2.8.0
@@ -68,5 +68,5 @@ typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
 # python312 ships virtualenv 21.10.0, below the >=21.15.1 floor.
-virtualenv==21.16.0
+virtualenv==21.19.0
 werkzeug==3.1.9

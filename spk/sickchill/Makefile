@@ -1,6 +1,6 @@
 SPK_NAME = sickchill
-SPK_VERS = 20261212
-SPK_REV = 15
+SPK_VERS = 20261224
+SPK_REV = 16
 SPK_ICON = src/sickchill.png
 
 PYTHON_PACKAGE = python312
@@ -14,8 +14,7 @@ MAINTAINER = miigotu
 DESCRIPTION = Automatic Video Library Manager for TV Shows. It watches for new episodes of your favorite shows, and when they are posted it does its magic.
 STARTABLE = yes
 DISPLAY_NAME = SickChill
-CHANGELOG = "1. Update to 2026.12.12. <br/>"
-CHANGELOG += "2. Replace Webserver Tornado with Flask."
+CHANGELOG = "1. Update to 2026.12.24."
 
 HOMEPAGE = https://sickchill.github.io/
 LICENSE = GPLv3+
@@ -58,7 +57,7 @@ endif
 DEPENDS += cross/libyaml
 
 # [sqlalchemy]
-# 2026.12.12 requires SQLAlchemy>=2.1.9,<3. 2.1.10 builds its C extensions
+# 2026.12.24 requires SQLAlchemy>-2.1.10,<3. 2.1.10 builds its C extensions
 # with Cython >= 3.3 (see requirements-sqlalchemy-2.1.10.txt). Cython 3.1+
 # output does not compile with GCC 4.x, so DSM 6.2.4 ships the supported
 # pure-Python wheel of the same version. greenlet is only the asyncio extra;
