@@ -45,13 +45,24 @@ service_preupgrade ()
     rsync -aX "${SYNOPKG_PKGDEST}/share" "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/" 2>&1
 }
 
-service_postupgrade ()
+service_restore ()
 {
-    # Restore the Radarr distribution.
+    # Restore the Radarr distribution before the generic DSM6->DSM7 var
+    # migration copies the temporary upgrade folder into @appdata.
     if [ -d "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/share" ]; then
         echo "Restore previous distribution from ${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
         rm -rf "${SYNOPKG_PKGDEST}/share/Radarr/bin" 2>&1
         # Prevent overwrite of the updated package_info.
         rsync -aX --exclude=package_info "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/share/" "${SYNOPKG_PKGDEST}/share" 2>&1
+    fi
+    rm -rf "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup" 2>&1
+}
+
+service_postupgrade ()
+{
+    # Clean up the copy of the backup folder created by earlier packages.
+    if [ -d "${SYNOPKG_PKGVAR}/backup/share/Radarr" ]; then
+        echo "Remove stale distribution backup from ${SYNOPKG_PKGVAR}/backup"
+        rm -rf "${SYNOPKG_PKGVAR}/backup" 2>&1
     fi
 }
