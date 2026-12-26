@@ -134,7 +134,7 @@ WHEELS_CFLAGS  = [llfuse] -std=gnu99 -DCYTHON_ATOMICS=0
 WHEELS_CFLAGS += [msgpack] -std=gnu99
 ```
 
-### Per-wheel metadata
+### Per-wheel metadata and autodetection
 
 Optional wheel metadata may be provided in `python/<wheel>/wheel.mk`,
 `python/<wheel>/wheel-<version>.mk`, or a versioned wheel directory such as
@@ -151,6 +151,14 @@ Supported metadata variables:
 | `WHEELS_SETUPTOOLS_SCM_PRETEND_VERSION` | Set `SETUPTOOLS_SCM_PRETEND_VERSION` for the wheel |
 | `WHEELS_PATCH_DIR_<wheel>` | Conditional sdist patch directory for the wheel |
 | `WHEELS_BUILD_FRONTEND` | Override the wheel build frontend (`pip` or `build`) |
+
+Automatic build-backend detection is enabled by default (`WHEELS_AUTODETECT ?= 1`).
+It inspects the source archive's PEP 517 metadata to detect pure Python,
+setuptools, Meson, CMake/scikit-build, or Rust/maturin builds, applies Meson
+cross-file arguments when needed, and installs declared build requirements when
+no explicit requirement definition is selected. Explicit `wheel.mk` and
+requirement metadata remain authoritative; set `WHEELS_AUTODETECT=0` to disable
+probing.
 
 ### Service setup
 

@@ -1,6 +1,8 @@
 #!/bin/bash
 # Shared shell helpers for Python wheel build recipes.
 
+_wheel_helpers_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
 # Split shell-style quoted arguments without losing spaces inside quotes.
 _wheel_split_args() {
     python3 "$_wheel_helpers_dir/split-args.py" "$1"
@@ -86,6 +88,41 @@ wheel_find_sdist() {
             fi
         done
     done
+}
+
+# Inspect an sdist/source tree and set WHEEL_KIND and WHEEL_AUTO_REQS.
+wheel_detect_backend() {
+    local script=$1
+    local source=$2
+    local profile
+
+    WHEEL_KIND=unknown
+    WHEEL_AUTO_REQS=()
+    [ -n "$source" ] || return 0
+    profile=$(python3 "$script" "$source" 2>/dev/null || echo "unknown unknown")
+    read -r WHEEL_KIND _ <<< "$profile"
+    mapfile -t WHEEL_AUTO_REQS < <(printf '%s\n' "$profile" | sed -n 's/^requires //p')
+}
+
+wheel_report_backend() {
+    echo "===>  Detected wheel build backend: [$WHEEL_KIND]"
+    if (( ${#WHEEL_AUTO_REQS[@]} > 0 )); then
+        echo "===>  Detected wheel build requirements: [${WHEEL_AUTO_REQS[*]}]"
+    fi
+}
+
+# Filter detected requirements down to distributions not already installed, or
+# installed at an older version than a requested minimum, in the given Python
+# environment. Never requests downgrading an installed tool so explicit
+# crossenv pins remain authoritative. Sets WHEEL_MISSING_REQS.
+wheel_missing_reqs() {
+    local python_bin=$1
+    shift
+
+    WHEEL_MISSING_REQS=()
+    [ $# -gt 0 ] || return 0
+    mapfile -t WHEEL_MISSING_REQS < <("$python_bin" \
+        "$_wheel_helpers_dir/check-wheel-requirements.py" "$@")
 }
 
 # Validate WHEELS_BUILD_FRONTEND and fall back to pip when the build frontend
