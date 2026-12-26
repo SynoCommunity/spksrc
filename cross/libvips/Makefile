@@ -1,5 +1,5 @@
 PKG_NAME = libvips
-PKG_VERS = 8.18.7
+PKG_VERS = 8.19.0
 PKG_EXT = tar.xz
 PKG_DIST_NAME = vips-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/libvips/libvips/releases/download/v$(PKG_VERS)
@@ -50,5 +50,5 @@ include ../../mk/spksrc.cross-meson.mk
 .PHONY: libvips_post_install
 libvips_post_install:
 	@cd $(STAGING_INSTALL_PREFIX)/lib && \
-	patchelf --set-soname libvips-cpp.so.8.18.7 libvips-cpp.so.42.20.7 && \
-	ln -sf libvips-cpp.so.42.20.7 libvips-cpp.so.8.18.7
+	patchelf --set-soname libvips-cpp.so.8.19.0 libvips-cpp.so.42.21.0 && \
+	ln -sf libvips-cpp.so.42.21.0 libvips-cpp.so.8.19.0

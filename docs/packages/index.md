@@ -59,7 +59,7 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr data-category="Network"><td><a href="caddy/">Caddy</a></td><td>Network</td><td>Web server with automatic HTTPS</td></tr>
     <tr data-category="Network"><td><a href="cloudflared/">Cloudflare Tunnel</a></td><td>Network</td><td>Cloudflare Tunnel client</td></tr>
     <tr data-category="Media"><td><a href="comskip/">Comskip</a></td><td>Media</td><td>Commercial detector for recorded TV</td></tr>
-    <tr data-category="Desktop"><td><a href="dsm-dark-mode/">Dark Mode for DSM</a></td><td>Desktop</td><td>Dark theme for the DSM 7 desktop</td></tr>
+    <tr data-category="Desktop"><td><a href="dsm-dark-mode/">Dark Mode for DSM</a></td><td>Desktop</td><td>Dark theme for the DSM desktop</td></tr>
     <tr data-category="Downloads"><td><a href="deluge/">Deluge</a></td><td>Downloads</td><td>Feature-rich BitTorrent client</td></tr>
     <tr data-category="Network"><td><a href="dnscrypt-proxy/">dnscrypt-proxy</a></td><td>Network</td><td>DNS encryption proxy</td></tr>
     <tr data-category="Backup"><td><a href="duplicity/">Duplicity</a></td><td>Backup</td><td>Encrypted bandwidth-efficient backup</td></tr>
@@ -89,11 +89,12 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr data-category="Network"><td><a href="openssh/">OpenSSH</a></td><td>Network</td><td>OpenSSH server and client with post-quantum key exchange</td></tr>
     <tr data-category="Web Apps"><td><a href="owncloud/">ownCloud</a></td><td>Web Apps</td><td>File sync and share platform</td></tr>
     <tr data-category="Development"><td><a href="postgresql/">PostgreSQL</a></td><td>Development</td><td>Relational database with PostGIS and pgvector</td></tr>
-    <tr data-category="Media Management"><td><a href="radarr-sonarr/">Radarr/Sonarr</a></td><td>Media Management</td><td>Movie &amp; TV series management</td></tr>
+    <tr data-category="Media Management"><td><a href="servarr/">Radarr/Lidarr/Prowlarr</a></td><td>Media Management</td><td>Servarr media management</td></tr>
     <tr data-category="Backup"><td><a href="rclone/">rclone</a></td><td>Backup</td><td>Cloud storage sync tool</td></tr>
     <tr data-category="Downloads"><td><a href="rutorrent/">ruTorrent</a></td><td>Downloads</td><td>Web-based BitTorrent client</td></tr>
     <tr data-category="Automation"><td><a href="salt/">Salt</a></td><td>Automation</td><td>Infrastructure automation</td></tr>
     <tr data-category="Media Management"><td><a href="sickbeard-custom/">SickBeard Custom</a></td><td>Media Management</td><td>SickBeard fork selector (archived)</td></tr>
+    <tr data-category="Media Management"><td><a href="sonarr/">Sonarr</a></td><td>Media Management</td><td>TV series management</td></tr>
     <tr data-category="Sync"><td><a href="syncthing/">Syncthing</a></td><td>Sync</td><td>Continuous file synchronization</td></tr>
     <tr data-category="CLI"><td><a href="synocli-devel/">SynoCli Development Tools</a></td><td>CLI</td><td>Development tools</td></tr>
     <tr data-category="CLI"><td><a href="synocli-disk/">SynoCli Disk Tools</a></td><td>CLI</td><td>Disk utilities</td></tr>
