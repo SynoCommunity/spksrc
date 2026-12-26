@@ -35,6 +35,18 @@ ifndef WORK_DIR
 WORK_DIR = $(CURDIR)/work$(ARCH_SUFFIX)
 endif
 
+# These keep what they make in their own work dir, for others to use later: they log there
+# too, whoever asked. Without LOGGING_ENABLED RUNLOG writes that log, and what it shows goes on
+# to the log of the build that asked. The rest (cross, python, driver, kernel) builds into the
+# asking package's work dir and logs with it.
+ifneq ($(filter native overlay toolchain toolkit,$(call tree)),)
+ifneq ($(LOG_DIR),$(CURDIR))
+LOG_DIR := $(CURDIR)
+export LOG_DIR
+unexport LOGGING_ENABLED
+endif
+endif
+
 ifndef LOG_DIR
 LOG_DIR = $(CURDIR)
 # Exported so that a package build's dependency sub-makes aggregate their logs

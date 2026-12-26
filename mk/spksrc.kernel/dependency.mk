@@ -101,8 +101,7 @@ kernel-depend:
 	          ARCH=$$(echo $${depend} | cut -f1 -d-) \
 	          TCVERSION=$$(echo $${depend} | cut -f2 -d-) \
 	          -C ../../kernel/syno-$${depend} ; then \
-	        $(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, DEPEND: %s, NAME: %s - FAILED\n" \
-	          "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$${depend}" "kernel-modules") | tee --append $(STATUS_LOG) ; \
+	        $(call STATUS,$${depend},kernel-modules,[FAILED]) ; \
 	        exit 1 ; \
 	      fi ; \
 	      for driver in $(KERNEL_DRIVERS); \
@@ -114,8 +113,7 @@ kernel-depend:
 	            ARCH=$$(echo $${depend} | cut -f1 -d-) \
 	            TCVERSION=$$(echo $${depend} | cut -f2 -d-) \
 	            -C ../../$${driver} ; then \
-	          $(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, DEPEND: %s, NAME: %s - FAILED\n" \
-	            "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$${depend}" "$${driver}") | tee --append $(STATUS_LOG) ; \
+	          $(call STATUS,$${depend},$${driver},[FAILED]) ; \
 	          exit 1 ; \
 	        fi ; \
 	      done ; \
@@ -124,7 +122,7 @@ kernel-depend:
 	        rm -rf $(CURDIR)/work$(ARCH_SUFFIX)/linux-$$(echo $${depend} | cut -f1 -d-) ; \
 	        find $(CURDIR)/work$(ARCH_SUFFIX) -mindepth 1 -maxdepth 1 -type d -name "*-$${depend}" -exec rm -rf {} + ; \
 	      fi ; \
-	    } > >(tee --append build-$${depend}.log) 2>&1 ; \
+	    } > >($(call _log_tee,build-$${depend}.log)) 2>&1 ; \
 	  done ; \
 	  rsync -ah work$(ARCH_SUFFIX)/tc_vars-backup/tc_vars* work$(ARCH_SUFFIX)/. ; \
 	}'

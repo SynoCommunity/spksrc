@@ -47,8 +47,8 @@ make download-wheels
 make crossenv-x64-7.2
 
 # Cleanup (increasing scope)
-make wheelclean         # built wheels + wheel status cookies
-make crossenvclean      # the above + the crossenv dirs and their cookies
+make wheelclean         # built wheels, their logs and status cookies
+make crossenvclean      # the above + the crossenv dirs, their logs and cookies
 make wheelcleancache    # the local pip cache (work-*/pip)
 make crossenvcleanall   # everything: wheels, crossenv, and all caches
 ```

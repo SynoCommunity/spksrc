@@ -126,6 +126,26 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log (#7952)"
+
+    - **What:** each crossenv and each wheel has a complete log of its own, in the work dir:
+      `work-<arch>-<vers>/logs/crossenv-<name>.log` and `wheel-<name>.log`, `wheel-pure.log`
+      for those not compiled. Only `build-<arch>.log`, the whole build, and
+      `status-build.log` stay beside the Makefile. `build-<arch>.log` gathers all the build
+      sets off, host tools, toolchain and overlays included, now seen on the screen too; each
+      of these keeps a copy in its own directory (`native/<name>/build-native.log`), as do
+      `status-build.log` lines.
+      An overlay's reads `ARCH: qoriq-6.2.4, NAME: overlay (rust-1.82 for gcc-4.9.3) [ACTIVE]`,
+      `[ACTIVE]` when the build that installs it uses it.
+      Every status line comes from one macro, `$(call STATUS,<arch>,<name>)`, and reads alike:
+      `ARCH: noarch-7.2`, `NAME: crossenv (default)`, `[FAILED]`.
+      `make wheel-<arch>` and `crossenv-<arch>` by hand write `build-<arch>.log` too.
+      Every log goes through one filter: no colours, cursor codes or carriage returns. The
+      screen is unchanged.
+    - **How:** `runlog.mk` gains `$(RUNLOG_BEGIN)` ... `$(call RUNLOG_END,<log>)`, around a
+      recipe's commands.
+    - **Replaces:** `build-<arch>-crossenv.log` and `build-<arch>-wheel.log`.
+
 ??? note "December 26th 2026 — nothing is written where nothing is built (#7954)"
 
     - **What:** the walks that decide between a `$(call depend,...)`'s alternatives, and
