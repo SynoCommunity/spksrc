@@ -2,8 +2,8 @@
 """spksrc.common/help.py -- prints make help. Views:
 
   root      the root Makefile's targets
-  package   a package's targets, by the tree it lives in
-  end       the last line of a package's help, after its overlays and check
+  package   a package's targets, by the tree it lives in; with an arch, help.mk runs its
+            overlay and check after it
 """
 
 import re
@@ -130,16 +130,14 @@ def package(v):
         item("download", "fetch the source archive(s)")
         item("digests", "regenerate the digests file (auto-runs download)")
         hint("  to refresh digests: make clean, delete the file in distrib/, then make digests")
-    # With an arch, help.mk prints that arch's overlays and check under this heading.
+    out("\nRun %smake help%s at the spksrc root for repo-wide targets (setup, ...)" % (CYAN, RST))
+    # The heading of what help.mk runs next.
     if packages and v["ARCH"]:
         section(target)
-    return 0
-
-
-def end(v):
-    out("\nRun %smake help%s at the spksrc root for repo-wide targets (setup, ...)\n" % (CYAN, RST))
+    else:
+        out()
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(run({"root": root, "package": package, "end": end}))
+    sys.exit(run({"root": root, "package": package}))

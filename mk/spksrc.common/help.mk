@@ -39,7 +39,6 @@ ifneq ($(filter $(call tree),cross spk diyspk),)
 	  $(MAKE) --no-print-directory check ; \
 	fi
 endif
-	@$(call report,help,end) </dev/null
 
 # The goal-shaped form of 'make help ARCH=<arch> TCVERSION=<tcvers>', which it runs as is.
 help-%:
