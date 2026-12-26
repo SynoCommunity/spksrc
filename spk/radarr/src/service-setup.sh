@@ -9,9 +9,6 @@ CONFIG_DIR="${HOME_DIR}/.config"
 RADARR_CONFIG_DIR="${CONFIG_DIR}/Radarr"
 PID_FILE="${HOME_DIR}/radarr-service.pid"
 
-# Legacy placement used before the config was moved to @appdata.
-LEGACY_CONFIG_DIR="${SYNOPKG_PKGDEST}/var/.config"
-
 SVC_BACKGROUND=y
 SVC_WAIT_TIMEOUT=90
 
@@ -29,14 +26,6 @@ service_postinst ()
 
 service_preupgrade ()
 {
-    # Ensure the config is in the @appdata folder.
-    if [ -d "${LEGACY_CONFIG_DIR}" ]; then
-        if [ "$(realpath "${LEGACY_CONFIG_DIR}")" != "$(realpath "${CONFIG_DIR}")" ]; then
-            echo "Move ${LEGACY_CONFIG_DIR} to ${CONFIG_DIR}"
-            mv "${LEGACY_CONFIG_DIR}" "${CONFIG_DIR}" 2>&1
-        fi
-    fi
-
     # Preserve the Radarr distribution; package updates must not replace the
     # version managed by Radarr's internal updater.
     backup_dir="${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
