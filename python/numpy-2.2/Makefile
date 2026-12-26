@@ -1,5 +1,5 @@
 # Reminder to update wheelhouse:numpy==<version>
-# in python31*/crossenv/requirements-scipy.txt
+# in python/crossenv/requirements-scipy.txt
 PKG_NAME = numpy-$(PKG_VERS)
 PKG_REAL_NAME = numpy
 # version >= 2.3 -> Requires gcc >= 9.4 -> DSM-7.2
