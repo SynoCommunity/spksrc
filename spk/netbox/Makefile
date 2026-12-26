@@ -11,7 +11,7 @@ MIN_GLIBC_VERSION = 2.34
 MAINTAINER = sgabenov
 DISPLAY_NAME = NetBox
 DESCRIPTION = Network infrastructure management, IP address management and data center inventory.
-CHANGELOG = "Initial release of NetBox for DSM 7.2 on x86-64."
+CHANGELOG = "Initial release of NetBox for DSM 7.2 on x86-64 and ARM64."
 HOMEPAGE = https://netboxlabs.com/
 SUPPORTURL = https://docs.synocommunity.com/packages/netbox/
 LICENSE = Apache-2.0
@@ -29,9 +29,11 @@ DSM_UI_CONFIG = src/app/config
 POST_STRIP_TARGET = netbox_extra_install
 
 include ../../mk/spksrc.common.mk
-# The pinned binary wheels target CPython 3.14 on Linux x86-64.
-UNSUPPORTED_ARCHS_REASON = Bundled CPython wheels require x86-64
-UNSUPPORTED_ARCHS = $(filter-out $(x64_ARCHS),$(ALL_ARCHS))
+
+UNSUPPORTED_ARCHS_REASON = Missing 32-bit CPython 3.14 wheels for psycopg-binary and other dependencies
+UNSUPPORTED_ARCHS = $(32bit_ARCHS)
+
+NETBOX_WHEEL_ARCH = $(if $(filter $(ARCH),$(ARMv8_ARCHS)),aarch64,x86_64)
 
 include ../../mk/spksrc.spk.mk
 
@@ -43,5 +45,7 @@ netbox_extra_install:
 	install -m 644 src/requirements.txt $(STAGING_DIR)/share/netbox/
 	pip3 download --disable-pip-version-check --only-binary=:all: --no-deps --require-hashes \
 		--python-version 3.14 --implementation cp --abi cp314 \
-		--platform manylinux_2_34_x86_64 --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 \
+		--platform manylinux_2_34_$(NETBOX_WHEEL_ARCH) \
+		--platform manylinux_2_28_$(NETBOX_WHEEL_ARCH) \
+		--platform manylinux_2_17_$(NETBOX_WHEEL_ARCH) \
 		-r src/requirements.txt -d $(STAGING_DIR)/share/netbox/wheels

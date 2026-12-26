@@ -1,8 +1,10 @@
 # NetBox
 
 [NetBox](https://netboxlabs.com/) keeps track of devices, sites, connections and IP addresses.
-This package requires DSM 7.2 or later on **x86-64**. The bundled Python wheels target
-that architecture. ARM systems, including aarch64, are currently unsupported.
+This package requires DSM 7.2 or later on **x86-64** or **ARM64 (aarch64)**.
+Use the SPK for your NAS architecture. Each SPK includes its own Python wheels
+for offline installation. Some dependencies, including `psycopg-binary`, lack
+compatible wheels for 32-bit ARM.
 
 ## Installation
 
