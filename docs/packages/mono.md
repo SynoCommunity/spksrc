@@ -37,6 +37,15 @@ There are several options:
 - Create a **Scheduled Task** in the DSM Task Scheduler to execute this script manually or with a schedule
 - Manually download and install the mono package of the already installed version. This will "update" the package with the same version, and the ca certificate update is run again.
 
+## Downgrade Mono Without Uninstalling (Advanced)
+
+Instead of uninstalling the higher version, you can fake a lower version number by modifying the INFO file:
+
+1. SSH into the diskstation
+2. `sudo vi /var/packages/mono/INFO`
+3. Modify version from "5.20.1.34" to "5.8.0.108" and save
+4. Then it will display as 5.8.0.108 in DSM package center and you can manually downgrade
+
 ## History
 
 There were some long lasting issues that are now fixed:
