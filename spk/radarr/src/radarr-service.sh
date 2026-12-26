@@ -9,23 +9,48 @@ HOME_DIR="$1"
 RADARR="$2"
 CONFIG_DIR="$3"
 SERVICE_PID_FILE="$4"
+WAIT_TIMEOUT="${5:-90}"
 RADARR_PID_FILE="${CONFIG_DIR}/radarr.pid"
+
+case "${WAIT_TIMEOUT}" in
+    ''|*[!0-9]*) WAIT_TIMEOUT=90 ;;
+esac
+if [ "${WAIT_TIMEOUT}" -gt 10 ]; then
+    STOP_TIMEOUT=$((WAIT_TIMEOUT - 10))
+else
+    STOP_TIMEOUT="${WAIT_TIMEOUT}"
+fi
+[ "${STOP_TIMEOUT}" -lt 1 ] && STOP_TIMEOUT=1
 
 child=""
 child_started=0
-stopping=0
+
+child_running ()
+{
+    [ -r "/proc/${child}/stat" ] || return 1
+    state=$(awk '{print $3}' "/proc/${child}/stat" 2>/dev/null)
+    [ -n "${state}" ] && [ "${state}" != "Z" ]
+}
 
 stop_service ()
 {
-    stopping=1
-    if [ -n "${child}" ] && kill -0 "${child}" 2>/dev/null; then
+    if [ -n "${child}" ] && child_running; then
         kill -TERM "${child}" 2>/dev/null
+        i=0
+        while [ "${i}" -lt "${STOP_TIMEOUT}" ] && child_running; do
+            sleep 1
+            i=$((i + 1))
+        done
+        if child_running; then
+            echo "Radarr did not stop within ${STOP_TIMEOUT}s; killing"
+            kill -KILL "${child}" 2>/dev/null
+        fi
         wait "${child}" 2>/dev/null
     fi
-    rm -f "${SERVICE_PID_FILE}" "${RADARR_PID_FILE}"
     exit 0
 }
 
+trap 'rm -f "${SERVICE_PID_FILE}" "${RADARR_PID_FILE}"' EXIT
 trap stop_service TERM INT
 
 while :; do
@@ -37,7 +62,7 @@ while :; do
         # Wait for Radarr to create its PID file before reporting the service
         # as started, matching the generic start-stop-status readiness check.
         i=0
-        while [ "${i}" -lt 90 ]; do
+        while [ "${i}" -lt "${WAIT_TIMEOUT}" ]; do
             if ! kill -0 "${child}" 2>/dev/null; then
                 break
             fi
@@ -52,7 +77,6 @@ while :; do
         if [ "${child_started}" -eq 0 ]; then
             kill -TERM "${child}" 2>/dev/null
             wait "${child}" 2>/dev/null
-            rm -f "${SERVICE_PID_FILE}" "${RADARR_PID_FILE}"
             exit 1
         fi
     fi
@@ -60,10 +84,8 @@ while :; do
     wait "${child}" 2>/dev/null
     status=$?
     child=""
-    [ "${stopping}" -eq 1 ] && stop_service
 
     if [ "${status}" -eq 0 ]; then
-        rm -f "${SERVICE_PID_FILE}" "${RADARR_PID_FILE}"
         exit 0
     fi
 
@@ -74,6 +96,5 @@ while :; do
     fi
 
     echo "Radarr exited with status ${status}"
-    rm -f "${SERVICE_PID_FILE}" "${RADARR_PID_FILE}"
     exit "${status}"
 done

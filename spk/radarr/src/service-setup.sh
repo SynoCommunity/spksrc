@@ -8,15 +8,14 @@ HOME_DIR="${SYNOPKG_PKGVAR}"
 CONFIG_DIR="${HOME_DIR}/.config"
 RADARR_CONFIG_DIR="${CONFIG_DIR}/Radarr"
 PID_FILE="${HOME_DIR}/radarr-service.pid"
-CMD_ARGS="-nobrowser -data=${RADARR_CONFIG_DIR}"
 
 # Legacy placement used before the config was moved to @appdata.
 LEGACY_CONFIG_DIR="${SYNOPKG_PKGDEST}/var/.config"
 
-SERVICE_COMMAND="${RADARR_SERVICE} ${HOME_DIR} ${RADARR} ${RADARR_CONFIG_DIR} ${PID_FILE}"
-
 SVC_BACKGROUND=y
 SVC_WAIT_TIMEOUT=90
+
+SERVICE_COMMAND="${RADARR_SERVICE} ${HOME_DIR} ${RADARR} ${RADARR_CONFIG_DIR} ${PID_FILE} ${SVC_WAIT_TIMEOUT}"
 
 service_postinst ()
 {
@@ -40,23 +39,52 @@ service_preupgrade ()
 
     # Preserve the Radarr distribution; package updates must not replace the
     # version managed by Radarr's internal updater.
-    [ -d "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup" ] && rm -rf "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
-    echo "Backup existing distribution to ${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
-    mkdir -p "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup" 2>&1
-    rsync -aX "${SYNOPKG_PKGDEST}/share" "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/" 2>&1
+    backup_dir="${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
+    [ -d "${backup_dir}" ] && rm -rf "${backup_dir}"
+    echo "Backup existing distribution to ${backup_dir}"
+    mkdir -p "${backup_dir}" 2>&1
+    if ! rsync -aX "${SYNOPKG_PKGDEST}/share" "${backup_dir}/" 2>&1; then
+        echo "Failed to backup existing Radarr distribution; keeping packaged distribution"
+        rm -rf "${backup_dir}" 2>&1
+    fi
 }
 
 service_restore ()
 {
     # Restore the Radarr distribution before the generic DSM6->DSM7 var
     # migration copies the temporary upgrade folder into @appdata.
-    if [ -d "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/share" ]; then
-        echo "Restore previous distribution from ${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
-        rm -rf "${SYNOPKG_PKGDEST}/share/Radarr/bin" 2>&1
-        # Prevent overwrite of the updated package_info.
-        rsync -aX --exclude=package_info "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/share/" "${SYNOPKG_PKGDEST}/share" 2>&1
+    backup_dir="${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
+    current_bin="${SYNOPKG_PKGDEST}/share/Radarr/bin"
+    restore_bin="${SYNOPKG_PKGDEST}/share/Radarr/bin.restore"
+    old_bin="${SYNOPKG_PKGDEST}/share/Radarr/bin.old"
+
+    rm -rf "${restore_bin}" "${old_bin}" 2>&1
+    if [ ! -d "${backup_dir}/share/Radarr/bin" ]; then
+        rm -rf "${backup_dir}" 2>&1
+        return 0
     fi
-    rm -rf "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup" 2>&1
+
+    echo "Restore previous distribution from ${backup_dir}"
+    mkdir -p "${restore_bin}" 2>&1
+    if ! rsync -aX "${backup_dir}/share/Radarr/bin/" "${restore_bin}/" 2>&1; then
+        echo "Failed to copy previous Radarr distribution; keeping packaged distribution"
+        rm -rf "${restore_bin}" "${backup_dir}" 2>&1
+        return 1
+    fi
+
+    if [ -d "${current_bin}" ] && ! mv "${current_bin}" "${old_bin}" 2>&1; then
+        echo "Failed to stage packaged Radarr distribution; keeping packaged distribution"
+        rm -rf "${restore_bin}" "${backup_dir}" 2>&1
+        return 1
+    fi
+    if ! mv "${restore_bin}" "${current_bin}" 2>&1; then
+        echo "Failed to restore previous Radarr distribution; keeping packaged distribution"
+        rm -rf "${current_bin}" 2>&1
+        [ -d "${old_bin}" ] && mv "${old_bin}" "${current_bin}" 2>&1
+        rm -rf "${restore_bin}" "${backup_dir}" 2>&1
+        return 1
+    fi
+    rm -rf "${old_bin}" "${backup_dir}" 2>&1
 }
 
 service_postupgrade ()
