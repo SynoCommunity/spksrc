@@ -229,9 +229,11 @@ make crossenvcleanall   # wheelcleanall + crossenvclean (everything)
 
 ### Crossenv requirement files
 
-Crossenv definitions live in `python/crossenv/`. A wheel-specific override may be
-placed under `python/<wheel>/crossenv/` or a versioned `python/<wheel>-*/crossenv/`;
-legacy `spk/<python_package>/crossenv/` files remain supported as a fallback.
+Default crossenv definitions and shared wheel-specific definitions live in
+`python/crossenv/`. A wheel package under `python/<wheel>/` may keep its
+definitions beside the package in `python/<wheel>/crossenv/` (or a versioned
+`python/<wheel>-*/crossenv/`), which are looked up first. Legacy
+`spk/<python_package>/crossenv/` files remain supported as a fallback.
 When building a wheel, the framework selects the **most specific** matching file:
 
 1. wheel-local `requirements-<wheel>-<version>-py<abi>.txt`
@@ -243,9 +245,19 @@ When building a wheel, the framework selects the **most specific** matching file
 7. `requirements-default.txt` (preferring `python/crossenv/`)
 
 The optional `-py<abi>` tag matches the active Python version, for example
-`requirements-atom-py314.txt` for Python 3.14.
+`requirements-atom-py314.txt` for Python 3.14. With split files the tag goes
+before the type suffix, for example `requirements-atom-py314-build.txt`.
 
-Within a file, each line targets a part of the crossenv via a prefix:
+A definition can be a legacy combined file or a set of standard per-type files
+sharing the same base name:
+
+- `requirements-<name>.txt` — bootstrap packages (for example pinned `pip` / `setuptools` / `wheel`)
+- `requirements-<name>-build.txt` — build-side requirements
+- `requirements-<name>-cross.txt` — cross-side requirements
+- `requirements-<name>-wheelhouse.txt` — wheelhouse requirements
+
+Split files contain normal, unprefixed pip requirements. Legacy combined files
+still support the prefix syntax below:
 
 | Prefix | Installed into | Purpose |
 |--------|----------------|---------|

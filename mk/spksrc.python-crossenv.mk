@@ -38,13 +38,21 @@ PYTHON_NATIVE               = $(PYTHON_NATIVE_PATH)/python3
 PYTHON_LIB_NATIVE           = $(abspath $(PYTHON_WORK_DIR)/$(PYTHON_PKG_DIR)/build/lib.linux-$(HOST_ARCH)-$(PYTHON_PKG_VERS_MAJOR_MINOR))
 PYTHON_LIB_CROSS            = $(abspath $(PYTHON_WORK_DIR)/$(PYTHON_PKG_DIR)/build/lib.linux-$(shell expr "$(TC_TARGET)" : '\([^-]*\)' )-$(PYTHON_PKG_VERS_MAJOR_MINOR))
 
-# wheel crossenv definitions: 
+# wheel crossenv definitions:
 # *** Not to be confused with dynamically-created crossenv for building wheels ***
 #   Use PYTHON_PACKAGE_DIR from spksrc.spk-meta/python.mk
-#   OR use local to current package build crossenv definition directory
+#   OR use local to current package build crossenv definition directory.
 CROSSENV_CONFIG_PATH = $(realpath $(or $(PYTHON_PACKAGE_DIR),$(WORK_DIR)/..)/crossenv)
 CROSSENV_COMMON_PATH = $(BASEDIR)/python/crossenv
-CROSSENV_CONFIG_DEFAULT = $(firstword $(wildcard $(CROSSENV_COMMON_PATH)/requirements-default.txt) $(CROSSENV_CONFIG_PATH)/requirements-default.txt)
+
+# A requirement definition is a combined legacy file or a set of standard
+# requirement files sharing one base name: .txt (bootstrap), -build.txt,
+# -cross.txt and -wheelhouse.txt.
+_crossenv_req_set = $(wildcard $(1).txt $(1)-build.txt $(1)-cross.txt $(1)-wheelhouse.txt)
+_crossenv_first_req = $(if $(strip $(1)),$(if $(call _crossenv_req_set,$(firstword $(1))),$(call _crossenv_req_set,$(firstword $(1))),$(call _crossenv_first_req,$(wordlist 2,$(words $(1)),$(1)))))
+CROSSENV_COMMON_DEFAULT = $(call _crossenv_req_set,$(CROSSENV_COMMON_PATH)/requirements-default)
+CROSSENV_LEGACY_DEFAULT = $(call _crossenv_req_set,$(CROSSENV_CONFIG_PATH)/requirements-default)
+CROSSENV_CONFIG_DEFAULT = $(or $(CROSSENV_COMMON_DEFAULT),$(CROSSENV_LEGACY_DEFAULT))
 CROSSENV_PATH = $(abspath $(WORK_DIR)/crossenv-$(CROSSENV_WHEEL)/)
 
 # Shared and wheel-local crossenv requirements, searched before the legacy
@@ -55,29 +63,23 @@ CROSSENV_PATH = $(abspath $(WORK_DIR)/crossenv-$(CROSSENV_WHEEL)/)
 # python312-style names so versioned wheel requirements can still be selected.
 CROSSENV_PYTHON_MAJOR_MINOR = $(or $(shell echo '$(PYTHON_PACKAGE)' | sed -nE 's/^python([0-9])([0-9]+)$$/\1.\2/p'),$(PYTHON_PKG_VERS_MAJOR_MINOR))
 CROSSENV_PYTHON_TAG = $(subst .,,$(CROSSENV_PYTHON_MAJOR_MINOR))
+CROSSENV_WHEEL_NAMES = $(WHEEL_NAME) $(if $(findstring _,$(WHEEL_NAME)),$(subst _,-,$(WHEEL_NAME)))
+CROSSENV_WHEEL_DIRS = $(foreach n,$(CROSSENV_WHEEL_NAMES),$(wildcard \
+	$(BASEDIR)/python/$(n)-*/crossenv \
+	$(BASEDIR)/python/$(n)/crossenv))
 
-CROSSENV_WHEEL_DIRS = $(wildcard \
-	$(BASEDIR)/python/$(WHEEL_NAME)-*/crossenv \
-	$(BASEDIR)/python/$(subst _,-,$(WHEEL_NAME))-*/crossenv \
-	$(BASEDIR)/python/$(WHEEL_NAME)/crossenv \
-	$(BASEDIR)/python/$(subst _,-,$(WHEEL_NAME))/crossenv)
-CROSSENV_WHEEL_REQUIREMENTS = $(firstword \
-	$(wildcard $(addsuffix /requirements-$(WHEEL_NAME)-$(WHEEL_VERSION)-py$(CROSSENV_PYTHON_TAG).txt,$(CROSSENV_WHEEL_DIRS))) \
-	$(wildcard $(addsuffix /requirements-$(WHEEL_NAME)-$(WHEEL_VERSION).txt,$(CROSSENV_WHEEL_DIRS))) \
-	$(wildcard $(BASEDIR)/python/$(WHEEL_NAME)/crossenv/requirements-$(WHEEL_NAME)-py$(CROSSENV_PYTHON_TAG).txt \
-	           $(BASEDIR)/python/$(subst _,-,$(WHEEL_NAME))/crossenv/requirements-$(WHEEL_NAME)-py$(CROSSENV_PYTHON_TAG).txt) \
-	$(wildcard $(BASEDIR)/python/$(WHEEL_NAME)/crossenv/requirements-$(WHEEL_NAME).txt \
-	           $(BASEDIR)/python/$(subst _,-,$(WHEEL_NAME))/crossenv/requirements-$(WHEEL_NAME).txt))
-CROSSENV_SHARED_VERSION_REQUIREMENTS = $(firstword \
-	$(wildcard $(CROSSENV_COMMON_PATH)/requirements-$(WHEEL_NAME)-$(WHEEL_VERSION)-py$(CROSSENV_PYTHON_TAG).txt \
-	           $(CROSSENV_COMMON_PATH)/requirements-$(subst _,-,$(WHEEL_NAME))-$(WHEEL_VERSION)-py$(CROSSENV_PYTHON_TAG).txt) \
-	$(wildcard $(CROSSENV_COMMON_PATH)/requirements-$(WHEEL_NAME)-$(WHEEL_VERSION).txt \
-	           $(CROSSENV_COMMON_PATH)/requirements-$(subst _,-,$(WHEEL_NAME))-$(WHEEL_VERSION).txt))
-CROSSENV_SHARED_REQUIREMENTS = $(firstword \
-	$(wildcard $(CROSSENV_COMMON_PATH)/requirements-$(WHEEL_NAME)-py$(CROSSENV_PYTHON_TAG).txt \
-	           $(CROSSENV_COMMON_PATH)/requirements-$(subst _,-,$(WHEEL_NAME))-py$(CROSSENV_PYTHON_TAG).txt) \
-	$(wildcard $(CROSSENV_COMMON_PATH)/requirements-$(WHEEL_NAME).txt \
-	           $(CROSSENV_COMMON_PATH)/requirements-$(subst _,-,$(WHEEL_NAME)).txt))
+CROSSENV_WHEEL_VERSION_PY_REQUIREMENTS = $(call _crossenv_first_req,$(foreach d,$(CROSSENV_WHEEL_DIRS),$(foreach n,$(CROSSENV_WHEEL_NAMES),$(d)/requirements-$(n)-$(WHEEL_VERSION)-py$(CROSSENV_PYTHON_TAG))))
+CROSSENV_WHEEL_VERSION_REQUIREMENTS = $(call _crossenv_first_req,$(foreach d,$(CROSSENV_WHEEL_DIRS),$(foreach n,$(CROSSENV_WHEEL_NAMES),$(d)/requirements-$(n)-$(WHEEL_VERSION))))
+CROSSENV_WHEEL_PY_REQUIREMENTS = $(call _crossenv_first_req,$(foreach d,$(CROSSENV_WHEEL_DIRS),$(foreach n,$(CROSSENV_WHEEL_NAMES),$(d)/requirements-$(n)-py$(CROSSENV_PYTHON_TAG))))
+CROSSENV_WHEEL_REQUIREMENTS = $(call _crossenv_first_req,$(foreach d,$(CROSSENV_WHEEL_DIRS),$(foreach n,$(CROSSENV_WHEEL_NAMES),$(d)/requirements-$(n))))
+
+CROSSENV_SHARED_VERSION_PY_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_COMMON_PATH)/requirements-$(n)-$(WHEEL_VERSION)-py$(CROSSENV_PYTHON_TAG)))
+CROSSENV_SHARED_VERSION_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_COMMON_PATH)/requirements-$(n)-$(WHEEL_VERSION)))
+CROSSENV_SHARED_PY_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_COMMON_PATH)/requirements-$(n)-py$(CROSSENV_PYTHON_TAG)))
+CROSSENV_SHARED_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_COMMON_PATH)/requirements-$(n)))
+
+CROSSENV_LEGACY_VERSION_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_CONFIG_PATH)/requirements-$(n)-$(WHEEL_VERSION)))
+CROSSENV_LEGACY_REQUIREMENTS = $(call _crossenv_first_req,$(foreach n,$(CROSSENV_WHEEL_NAMES),$(CROSSENV_CONFIG_PATH)/requirements-$(n)))
 
 ###
 
@@ -101,24 +103,39 @@ endif
 
 # Check wheel-local <wheel>-<version> files first, then shared python/crossenv
 # <wheel>-<version>, <wheel>, then the legacy Python SPK files and default.
-ifneq ($(strip $(CROSSENV_WHEEL_REQUIREMENTS)),)
+ifneq ($(strip $(CROSSENV_WHEEL_VERSION_PY_REQUIREMENTS)),)
 CROSSENV_WHEEL = $(WHEEL_NAME)-$(WHEEL_VERSION)
+CROSSENV_REQUIREMENTS = $(CROSSENV_WHEEL_VERSION_PY_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_WHEEL_VERSION_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)-$(WHEEL_VERSION)
+CROSSENV_REQUIREMENTS = $(CROSSENV_WHEEL_VERSION_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_WHEEL_PY_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)
+CROSSENV_REQUIREMENTS = $(CROSSENV_WHEEL_PY_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_WHEEL_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)
 CROSSENV_REQUIREMENTS = $(CROSSENV_WHEEL_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_SHARED_VERSION_PY_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)-$(WHEEL_VERSION)
+CROSSENV_REQUIREMENTS = $(CROSSENV_SHARED_VERSION_PY_REQUIREMENTS)
 else ifneq ($(strip $(CROSSENV_SHARED_VERSION_REQUIREMENTS)),)
 CROSSENV_WHEEL = $(WHEEL_NAME)-$(WHEEL_VERSION)
 CROSSENV_REQUIREMENTS = $(CROSSENV_SHARED_VERSION_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_SHARED_PY_REQUIREMENTS)),)
+CROSSENV_WHEEL = $(WHEEL_NAME)
+CROSSENV_REQUIREMENTS = $(CROSSENV_SHARED_PY_REQUIREMENTS)
 else ifneq ($(strip $(CROSSENV_SHARED_REQUIREMENTS)),)
 CROSSENV_WHEEL = $(WHEEL_NAME)
 CROSSENV_REQUIREMENTS = $(CROSSENV_SHARED_REQUIREMENTS)
-else ifneq ($(wildcard $(CROSSENV_CONFIG_PATH)/requirements-$(WHEEL_NAME)-$(WHEEL_VERSION).txt),)
+else ifneq ($(strip $(CROSSENV_LEGACY_VERSION_REQUIREMENTS)),)
 CROSSENV_WHEEL = $(WHEEL_NAME)-$(WHEEL_VERSION)
-CROSSENV_REQUIREMENTS = $(CROSSENV_CONFIG_PATH)/requirements-$(CROSSENV_WHEEL).txt
-else ifneq ($(wildcard $(CROSSENV_CONFIG_PATH)/requirements-$(WHEEL_NAME).txt),)
+CROSSENV_REQUIREMENTS = $(CROSSENV_LEGACY_VERSION_REQUIREMENTS)
+else ifneq ($(strip $(CROSSENV_LEGACY_REQUIREMENTS)),)
 CROSSENV_WHEEL = $(WHEEL_NAME)
-CROSSENV_REQUIREMENTS = $(CROSSENV_CONFIG_PATH)/requirements-$(WHEEL_NAME).txt
+CROSSENV_REQUIREMENTS = $(CROSSENV_LEGACY_REQUIREMENTS)
 else
 CROSSENV_WHEEL = default
-CROSSENV_REQUIREMENTS = $(if $(wildcard $(CROSSENV_CONFIG_DEFAULT)),$(CROSSENV_CONFIG_DEFAULT))
+CROSSENV_REQUIREMENTS = $(CROSSENV_CONFIG_DEFAULT)
 endif
 
 # Completion status file
@@ -128,13 +145,17 @@ CROSSENV_COOKIE = $(WORK_DIR)/.crossenv-$(CROSSENV_WHEEL)_done
 
 # default pip, setuptools and wheel packages to
 # install in crossenv/build and crossenv/cross
-ifneq ($(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)),)
-CROSSENV_BUILD_PIP_VERSION = $(shell grep -h -E "(^build:|^)pip[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//')
-CROSSENV_CROSS_PIP_VERSION = $(or $(shell grep -h -E "(^cross:)pip[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//'), $(CROSSENV_BUILD_PIP_VERSION))
-CROSSENV_BUILD_SETUPTOOLS_VERSION = $(shell grep -h -E "(^build:|^)setuptools[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//')
-CROSSENV_CROSS_SETUPTOOLS_VERSION = $(or $(shell grep -h -E "(^cross:)setuptools[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//'), $(CROSSENV_BUILD_SETUPTOOLS_VERSION))
-CROSSENV_BUILD_WHEEL_VERSION = $(shell grep -h -E "(^build:|^)wheel[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//')
-CROSSENV_CROSS_WHEEL_VERSION = $(or $(shell grep -h -E "(^cross:)wheel[<>=]=" $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT)) | head -1 | sed -E 's/.*[<>=]=//'), $(CROSSENV_BUILD_WHEEL_VERSION))
+CROSSENV_ALL_REQUIREMENTS = $(wildcard $(CROSSENV_REQUIREMENTS) $(CROSSENV_CONFIG_DEFAULT))
+CROSSENV_BUILD_REQUIREMENTS = $(filter-out %-cross.txt %-wheelhouse.txt,$(CROSSENV_ALL_REQUIREMENTS))
+CROSSENV_CROSS_REQUIREMENTS = $(filter %-cross.txt,$(CROSSENV_ALL_REQUIREMENTS))
+_crossenv_grep_version = $(if $(strip $(2)),$(shell grep -h -E '$(1)' $(2) | head -1 | sed -E 's/.*[<>=]=//'))
+ifneq ($(strip $(CROSSENV_ALL_REQUIREMENTS)),)
+CROSSENV_BUILD_PIP_VERSION = $(call _crossenv_grep_version,(^build:|^)pip[<>=]=,$(CROSSENV_BUILD_REQUIREMENTS))
+CROSSENV_CROSS_PIP_VERSION = $(or $(call _crossenv_grep_version,(^cross:|^)pip[<>=]=,$(CROSSENV_CROSS_REQUIREMENTS)),$(call _crossenv_grep_version,^cross:pip[<>=]=,$(CROSSENV_ALL_REQUIREMENTS)),$(CROSSENV_BUILD_PIP_VERSION))
+CROSSENV_BUILD_SETUPTOOLS_VERSION = $(call _crossenv_grep_version,(^build:|^)setuptools[<>=]=,$(CROSSENV_BUILD_REQUIREMENTS))
+CROSSENV_CROSS_SETUPTOOLS_VERSION = $(or $(call _crossenv_grep_version,(^cross:|^)setuptools[<>=]=,$(CROSSENV_CROSS_REQUIREMENTS)),$(call _crossenv_grep_version,^cross:setuptools[<>=]=,$(CROSSENV_ALL_REQUIREMENTS)),$(CROSSENV_BUILD_SETUPTOOLS_VERSION))
+CROSSENV_BUILD_WHEEL_VERSION = $(call _crossenv_grep_version,(^build:|^)wheel[<>=]=,$(CROSSENV_BUILD_REQUIREMENTS))
+CROSSENV_CROSS_WHEEL_VERSION = $(or $(call _crossenv_grep_version,(^cross:|^)wheel[<>=]=,$(CROSSENV_CROSS_REQUIREMENTS)),$(call _crossenv_grep_version,^cross:wheel[<>=]=,$(CROSSENV_ALL_REQUIREMENTS)),$(CROSSENV_BUILD_WHEEL_VERSION))
 endif
 
 CROSSENV_BUILD_PIP ?= pip$(if $(CROSSENV_BUILD_PIP_VERSION),==$(CROSSENV_BUILD_PIP_VERSION))
