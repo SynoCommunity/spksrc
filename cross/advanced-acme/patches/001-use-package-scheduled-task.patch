@@ -1,0 +1,835 @@
+Use the scheduled task of this package.
+
+Upstream creates its own task in the DSM Task Scheduler from the web interface. Here
+the wizards of the package do it (SCHEDULED_TASK_BOOTUP in spk/advanced-acme), so the
+interface only uses the task: it recognizes it by its heartbeat in /run/advanced-acme
+and no longer offers to create, update or remove one. Two texts change in all languages.
+
+To be dropped once upstream supports a task created by the package.
+
+diff --git src/acme-hooks/deploy/advanced_acme_dsm.sh src/acme-hooks/deploy/advanced_acme_dsm.sh
+index d70ce49..3c70f04 100644
+--- src/acme-hooks/deploy/advanced_acme_dsm.sh
++++ src/acme-hooks/deploy/advanced_acme_dsm.sh
+@@ -10,8 +10,8 @@
+ #  - picks the DSM certificate description chosen in the GUI,
+ #  - records the deploy result for the GUI and remembers new 2FA device tokens.
+ #
+-# Without a DSM account the certificate is handed to the DSM task "Advanced
+-# ACME" instead (see lib/dsmtask.sh), which installs it as root.
++# Without a DSM account the certificate is handed to the DSM task of the
++# package instead (see lib/dsmtask.sh), which installs it as root.
+ #
+ # Usage: acme.sh --deploy -d example.com --deploy-hook advanced_acme_dsm
+ 
+@@ -28,13 +28,14 @@ advanced_acme_dsm_deploy() {
+     return 1
+   fi
+ 
+-  if [ -f "$_aad_var/dsm-task/task.conf" ]; then
++  if [ -z "$(_aad_kv "$_aad_secrets" user)" ] &&
++    [ -n "$(_aad_kv "${AACME_TASK_RUN:-/run/advanced-acme}/heartbeat" time)" ]; then
+     _aad_task_deploy "$@"
+     return $?
+   fi
+ 
+   if [ ! -f "$_aad_secrets" ]; then
+-    _err "No DSM account configured. Open Advanced ACME > Settings > DSM account."
++    _err "No DSM account configured and the DSM task of the package is not running."
+     _aad_status "fail" "dsm_no_credentials"
+     return 1
+   fi
+@@ -145,7 +146,7 @@ _aad_task_deploy() {
+     printf 'cert_b64=%s\n' "$(base64 <"$3" | tr -d '\n')"
+     printf 'chain_b64=%s\n' "$(base64 <"$4" | tr -d '\n')"
+   } >"$_aad_req" && chmod 600 "$_aad_req" && mv -f "$_aad_req" "$_aad_q/${_aad_name}.req"
+-  _info "Handed over to the DSM task \"Advanced ACME\", waiting for it to install the certificate..."
++  _info "Handed over to the DSM task \"advanced-acme-bootup\", waiting for it to install the certificate..."
+   _aad_i=0
+   while [ "$_aad_i" -lt "${AACME_TASK_WAIT:-150}" ]; do
+     if [ "$(_aad_kv "$_aad_run/${_aad_name}.result" nonce)" = "$_aad_nonce" ]; then
+diff --git src/lib/dsm.sh src/lib/dsm.sh
+index d2c8aeb..3b7c9a8 100644
+--- src/lib/dsm.sh
++++ src/lib/dsm.sh
+@@ -289,8 +289,6 @@ cmd_dsm_check() {
+     kv_set "$DSM_CONF" user "$user"
+     kv_set "$DSM_CONF" pass "$(b64enc "$pass")"
+     activity_log dsm_account_saved user "$user"
+-    # An account replaces the DSM task.
+-    task_configured && task_remove
+   fi
+   [ -n "$new_device" ] && kv_set "$DSM_CONF" device_id "$new_device"
+   case "$list" in
+@@ -428,7 +426,6 @@ cmd_dsm_create_service() {
+   kv_set "$DSM_CONF" pass "$(b64enc "$pw")"
+   kv_set "$DSM_CONF" managed 1
+   activity_log dsm_account_created user "$SVC_NAME"
+-  task_configured && task_remove
+   case "$list" in
+     \{*\}) ;;
+     *) list='{}' ;;
+@@ -476,6 +473,5 @@ cmd_dsm_forget() {
+     activity_log dsm_account_forgotten user "$user"
+   fi
+   rm -f "$DSM_CONF"
+-  task_remove
+   printf '{"ok":true,"user":%s,"managed":%s,"removed":%s}' "$(json_str "$user")" "$managed" "$removed"
+ }
+diff --git src/lib/dsmtask.sh src/lib/dsmtask.sh
+index 5b90961..e423194 100644
+--- src/lib/dsmtask.sh
++++ src/lib/dsmtask.sh
+@@ -1,58 +1,28 @@
+ #!/bin/bash
+ # DSM task: the alternative to a DSM account for installing certificates.
+ #
+-# For NAS that enforce 2-step verification for all administrators, Advanced
+-# ACME can create a task "Advanced ACME" in the DSM Task Scheduler. It runs
+-# as root and imports certificates locally with synowebapi, the way DSM
+-# installs its own Let's Encrypt certificates. Creating it needs an
+-# administrator sign-in once; nothing of that sign-in is stored.
++# The install wizard of this package creates the boot-up task
++# "advanced-acme-bootup" in the DSM Task Scheduler, the uninstall wizard
++# deletes it. Its script (scripts/scheduled_task_bootup) belongs to root,
++# stays in the background and imports certificates locally with synowebapi.
++# It works when DSM enforces 2-step verification for all administrators.
+ #
+-# The task is a triggered task (event "boot-up"): DSM starts it at boot and
+-# Advanced ACME starts it once when it sets it up. It then stays in the
+-# background and looks for requests every few seconds without touching the
+-# disks, so they can go to sleep. (Script version 1 was a scheduled task that
+-# ran every minute; DSM records every run on the system partition.)
+-#
+-# The task's script (share/dsm-task.sh) is stored in the task itself and only
+-# reads data from the package folder, so the package user cannot change what
+-# runs as root. Requests go to $AACME_TASK_Q/queue, results come back in
+-# $AACME_TASK_RUN (owned by root). The task deletes itself when the package
+-# is uninstalled or when $AACME_TASK_Q/remove exists.
++# Requests go to $AACME_TASK_Q/queue, results come back in $AACME_TASK_RUN,
++# which belongs to root and is empty again after a reboot: once there is a
++# heartbeat in it, the task is set up.
+ 
+ AACME_TASK_Q="${AACME_VAR}/dsm-task"
+ AACME_TASK_RUN="${AACME_TASK_RUN:-/run/advanced-acme}"
+-AACME_TASK_CONF="${AACME_TASK_Q}/task.conf"
+ AACME_TASK_INTERVAL="${AACME_TASK_INTERVAL:-5}"
+-# A package update replaces the package folder only for a moment.
+-AACME_TASK_GRACE="${AACME_TASK_GRACE:-120}"
+-TASK_NAME="Advanced ACME"
+-TASK_SCRIPT_VERSION=2
++TASK_NAME="advanced-acme-bootup"
+ 
+-task_configured() { [ -f "$AACME_TASK_CONF" ]; }
++task_available() { [ -n "$(task_heartbeat time)" ]; }
+ 
+-# task_script: the root script with this NAS's paths filled in.
+-task_script() {
+-  sed -e "s|@QUEUE@|${AACME_TASK_Q}|g" -e "s|@RUN@|${AACME_TASK_RUN}|g" \
+-    -e "s|@SYNOWEBAPI@|${AACME_SYNOWEBAPI:-/usr/syno/bin/synowebapi}|g" \
+-    -e "s|@PKGDIR@|${AACME_TASK_PKGDIR:-/var/packages/${AACME_PKG}}|g" \
+-    -e "s|@NAME@|${TASK_NAME}|g" -e "s|@SCRIPT_VERSION@|${TASK_SCRIPT_VERSION}|g" \
+-    -e "s|@INTERVAL@|${AACME_TASK_INTERVAL}|g" -e "s|@GRACE@|${AACME_TASK_GRACE}|g" \
+-    "${AACME_TARGET}/share/dsm-task.sh"
+-}
++# An account the user has chosen takes precedence over the task.
++task_configured() { ! dsm_has_credentials && task_available; }
+ 
+ task_heartbeat() { kv_get "${AACME_TASK_RUN}/heartbeat" "$1"; }
+ 
+-# task_wait_heartbeat SINCE SECONDS: wait for a sign of life after SINCE.
+-task_wait_heartbeat() {
+-  local since="$1" i t
+-  for i in $(seq 1 "$2"); do
+-    t="$(task_heartbeat time)"
+-    [[ "$t" =~ ^[0-9]+$ ]] && [ "$t" -ge "$since" ] && return 0
+-    sleep 1
+-  done
+-  return 1
+-}
+-
+ # task_alive: the task gave a sign of life recently (it does so every minute).
+ task_alive() {
+   local t
+@@ -60,119 +30,6 @@ task_alive() {
+   [[ "$t" =~ ^[0-9]+$ ]] && [ $(($(date +%s) - t)) -le 180 ]
+ }
+ 
+-# task_find_id: id of a scheduled task of script version 1 in the current
+-# administrator session. The list also contains triggered tasks (type
+-# "event_script"), so only scheduled scripts count.
+-task_find_id() {
+-  DSM_API_VERSION=3 dsm_call SYNO.Core.TaskScheduler list offset=0 limit=-1 |
+-    jq -r --arg n "$TASK_NAME" '[.data.tasks[]? | select(.name == $n and .owner == "root" and .type == "script")][0].id // empty' 2>/dev/null
+-}
+-
+-# task_exists: the triggered task is set up in DSM (administrator session).
+-task_exists() {
+-  [ "$(DSM_API_VERSION=1 dsm_call SYNO.Core.EventScheduler get "task_name=$(json_str "$TASK_NAME")" |
+-    jq -r '.data.task_name // empty' 2>/dev/null)" = "$TASK_NAME" ]
+-}
+-
+-# cmd_dsm_create_task USER PASS [OTP]: create (or update) the DSM task with a
+-# one-time administrator sign-in and switch to it.
+-cmd_dsm_create_task() {
+-  local admin="$1" apass="$2" otp="$3" resp token id old method started i
+-  if [ -z "$admin" ] || [ -z "$apass" ]; then
+-    printf '{"ok":false,"error":"dsm_no_credentials"}'
+-    return 0
+-  fi
+-  if ! DSM_LAN=1 DSM_NO_DEVICE=1 dsm_login "$admin" "$apass" "$otp"; then
+-    printf '{"ok":false,"error":"dsm_auth_%s"}' "$(json_escape "$DSM_ERR")"
+-    return 0
+-  fi
+-  # DSM asks for the password again before it saves a task that runs as root.
+-  # DSM 7 stores such tasks through EventScheduler.Root; DSM 6 has only
+-  # EventScheduler, where an administrator may set root as owner.
+-  local sched=SYNO.Core.EventScheduler.Root confirm_ver=2
+-  if [ -z "$(dsm_api_max SYNO.Core.EventScheduler.Root)" ]; then
+-    sched=SYNO.Core.EventScheduler
+-    confirm_ver="$(dsm_api_max SYNO.Core.User.PasswordConfirm)"
+-    [[ "$confirm_ver" =~ ^[0-9]+$ ]] || confirm_ver=1
+-  fi
+-  resp="$(DSM_API_VERSION=$confirm_ver dsm_call SYNO.Core.User.PasswordConfirm auth "password=$(json_str "$apass")")"
+-  token="$(json_field "$resp" SynoConfirmPWToken)"
+-  # DSM 6 confirms the session itself and returns no token.
+-  if [ -z "$token" ] && ! { [ "$sched" = SYNO.Core.EventScheduler ] && dsm_ok "$resp"; }; then
+-    dsm_logout
+-    printf '{"ok":false,"error":"dsm_task_confirm","code":%s}' "$(json_str "$(dsm_error_code "$resp")")"
+-    return 0
+-  fi
+-  rm -f "${AACME_TASK_Q}/remove"
+-  mkdir -p "${AACME_TASK_Q}/queue"
+-  local args=("task_name=$(json_str "$TASK_NAME")" 'owner={"0":"root"}' 'event="bootup"' enable=true
+-    'depend_on_task=""' notify_enable=false 'notify_mail=""' notify_if_error=false 'operation_type="script"')
+-  [ -n "$token" ] && args+=("SynoConfirmPWToken=$(json_str "$token")")
+-  method=set
+-  resp='{"success":true}'
+-  # DSM 7.2 aborts "create" with a script of a few kilobytes but stores it
+-  # with "set": create the task with a placeholder first.
+-  if ! task_exists; then
+-    method=create
+-    resp="$(DSM_API_VERSION=1 dsm_call "$sched" create "${args[@]}" 'operation="exit 0"')"
+-  fi
+-  dsm_ok "$resp" && resp="$(DSM_API_VERSION=1 dsm_call "$sched" set "${args[@]}" \
+-    "old_task_name=$(json_str "$TASK_NAME")" "operation=$(task_script | jq -Rs .)")"
+-  if ! dsm_ok "$resp"; then
+-    dsm_logout
+-    printf '{"ok":false,"error":"dsm_task_create","code":%s}' "$(json_str "$(dsm_error_code "$resp")")"
+-    return 0
+-  fi
+-  [ "$method" = set ] && activity_log dsm_task_updated name "$TASK_NAME" || activity_log dsm_task_created name "$TASK_NAME"
+-  # Script version 1 was a scheduled task of the same name; it is replaced.
+-  id="$(task_find_id)"
+-  if [ -n "$id" ]; then
+-    DSM_API_VERSION=2 dsm_call SYNO.Core.TaskScheduler delete "tasks=[{\"id\":${id},\"real_owner\":\"root\"}]" \
+-      "SynoConfirmPWToken=$(json_str "$token")" >/dev/null
+-  fi
+-  # DSM does not start a task that is still running: ask a running instance
+-  # to end (it removes its start marker), then start the new script.
+-  old="$(task_heartbeat pid)"
+-  : >"${AACME_TASK_Q}/restart"
+-  if [[ "$old" =~ ^[0-9]+$ ]]; then
+-    for i in $(seq 1 $((AACME_TASK_INTERVAL * 3 + 5))); do
+-      [ -e "${AACME_TASK_RUN}/.started.${old}" ] || break
+-      sleep 1
+-    done
+-  fi
+-  # DSM notes the end of the old instance a moment later and ignores "run"
+-  # until then: try again until the new instance reports.
+-  started="$(date +%s)"
+-  for i in 1 2 3 4 5; do
+-    DSM_API_VERSION=1 dsm_call SYNO.Core.EventScheduler run "task_name=$(json_str "$TASK_NAME")" >/dev/null
+-    task_wait_heartbeat "$started" 6 && break
+-  done
+-  dsm_logout
+-
+-  rm -f "$AACME_TASK_CONF"
+-  kv_set "$AACME_TASK_CONF" version "$TASK_SCRIPT_VERSION"
+-  kv_set "$AACME_TASK_CONF" created "$started"
+-  # The task replaces a stored DSM account.
+-  if [ -f "$DSM_CONF" ]; then
+-    if [ "$(kv_get "$DSM_CONF" managed)" = 1 ]; then
+-      dsm_remove_service
+-    else
+-      activity_log dsm_account_forgotten user "$(kv_get "$DSM_CONF" user)"
+-    fi
+-    rm -f "$DSM_CONF"
+-  fi
+-
+-  if ! task_wait_heartbeat "$started" 45; then
+-    printf '{"ok":false,"error":"dsm_task_no_run"}'
+-    return 0
+-  fi
+-  if [ -n "$(task_heartbeat error)" ]; then
+-    printf '{"ok":false,"error":"dsm_task_%s"}' "$(json_escape "$(task_heartbeat error)")"
+-    return 0
+-  fi
+-  printf '{"ok":true,"mode":"task","dsm":{"data":%s}}' "$(task_certs_json)"
+-}
+-
+ task_certs_json() {
+   local j
+   j="$(cat "${AACME_TASK_RUN}/certs.json" 2>/dev/null)"
+@@ -193,27 +50,13 @@ task_certs_json_fresh() {
+   task_certs_json
+ }
+ 
+-# task_remove: ask the task to delete itself (it checks every few seconds).
+-task_remove() {
+-  task_configured || return 0
+-  : >"${AACME_TASK_Q}/remove"
+-  rm -f "$AACME_TASK_CONF" "${AACME_TASK_Q}"/queue/*.req
+-  activity_log dsm_task_remove_requested name "$TASK_NAME"
+-}
+-
+-cmd_dsm_task_remove() {
+-  task_remove
+-  printf '{"ok":true}'
+-}
+-
+ # task_collect: pick up results of the DSM task, log them and clean up.
+ task_collect() {
+-  local req name nonce result status code meta removed
++  local req name nonce result status code meta
+   for req in "${AACME_TASK_Q}"/queue/*.req; do
+     [ -f "$req" ] || continue
+     name="$(basename "$req" .req)"
+-    # The task skips names it does not accept (0.1.7 and earlier queued
+-    # wildcard certificates as "*.domain"); such a request would wait forever.
++    # The task skips names it does not accept.
+     if [[ ! "$name" =~ ^[A-Za-z0-9._-]+$ ]]; then
+       rm -f "$req"
+       continue
+@@ -236,33 +79,11 @@ task_collect() {
+     fi
+     rm -f "$req"
+   done
+-  # The task confirmed that it deletes itself. The marker stays, so a task that
+-  # could not delete itself tries again; creating a task clears it.
+-  removed="$(kv_get "${AACME_TASK_RUN}/removed" time)"
+-  # The package was uninstalled with the data kept: the task deleted itself
+-  # after it was created, so it is no longer set up.
+-  if task_configured && [[ "$removed" =~ ^[0-9]+$ ]] &&
+-    [ "$removed" -ge "$(kv_get "$AACME_TASK_CONF" created 0)" ]; then
+-    rm -f "$AACME_TASK_CONF"
+-    activity_log dsm_task_removed name "$TASK_NAME"
+-    return 0
+-  fi
+-  if [ -f "${AACME_TASK_Q}/remove" ] && [ "$(kv_get "${AACME_TASK_Q}/remove" logged)" != 1 ] &&
+-    [[ "$removed" =~ ^[0-9]+$ ]] && [ "$removed" -ge "$(stat -c %Y "${AACME_TASK_Q}/remove")" ]; then
+-    kv_set "${AACME_TASK_Q}/remove" logged 1
+-    activity_log dsm_task_removed name "$TASK_NAME"
+-  fi
+   return 0
+ }
+ 
+ # task_status_json: state of the DSM task for the GUI.
+ task_status_json() {
+-  local last version error
+-  last="$(task_heartbeat time)"
+-  version="$(task_heartbeat version)"
+-  error="$(task_heartbeat error)"
+-  printf '{"configured":%s,"name":%s,"last_run":%s,"version":%s,"current_version":%s,"error":%s,"removing":%s}' \
+-    "$(json_bool "$(task_configured && echo 1)")" "$(json_str "$TASK_NAME")" "$(json_num "$last")" \
+-    "$(json_num "$version")" "$TASK_SCRIPT_VERSION" "$(json_str "$error")" \
+-    "$(json_bool "$([ -f "${AACME_TASK_Q}/remove" ] && [ "$(kv_get "${AACME_TASK_Q}/remove" logged)" != 1 ] && echo 1)")"
++  printf '{"available":%s,"name":%s,"last_run":%s,"error":%s}' "$(json_bool "$(task_available && echo 1)")" \
++    "$(json_str "$TASK_NAME")" "$(json_num "$(task_heartbeat time)")" "$(json_str "$(task_heartbeat error)")"
+ }
+diff --git src/ui/api.cgi src/ui/api.cgi
+index f212dd3..9ba1142 100755
+--- src/ui/api.cgi
++++ src/ui/api.cgi
+@@ -240,8 +240,6 @@ case "$(p action)" in
+   dsm_check) respond "$(cmd_dsm_check "$(p user)" "$(p pass)" "$(p otp)")" ;;
+   dsm_create_service) respond "$(cmd_dsm_create_service "$(p user)" "$(p pass)" "$(p otp)")" ;;
+   dsm_forget) respond "$(cmd_dsm_forget)" ;;
+-  dsm_create_task) respond "$(cmd_dsm_create_task "$(p user)" "$(p pass)" "$(p otp)")" ;;
+-  dsm_task_remove) respond "$(cmd_dsm_task_remove)" ;;
+   activity) respond "$(cmd_activity)" ;;
+   ionos_zones)
+     IONOS_PREFIX="$(p prefix)" IONOS_SECRET="$(p secret)"
+diff --git src/ui/app.js src/ui/app.js
+index 71eb608..cdbc0d4 100644
+--- src/ui/app.js
++++ src/ui/app.js
+@@ -1289,20 +1289,17 @@
+     add(body, wizNav(2, next));
+   }
+ 
+-  // Form for the way certificates get into DSM, used by the wizard and the
+-  // settings page. By default Advanced ACME creates a DSM task (no account is
+-  // stored) with a one-time sign-in. An account of its own ("advanced-acme") or
+-  // an existing account are offered under "more options". When DSM refuses the
+-  // account because it enforces 2-step verification for all administrators, the
+-  // form switches to a focused view with only what the task needs; "aside" lists
+-  // elements around the form that are hidden in that view.
+-  function dsmAccountForm(onSuccess, compact, startMode, aside) {
++  // Form for an account that installs certificates in DSM, used by the wizard
++  // and the settings page: one of its own ("advanced-acme") or an existing one.
++  // Normally the DSM task does it, which the install wizard of the package has
++  // created; the form then only appears when the user wants to change it.
++  function dsmAccountForm(onSuccess, compact) {
+     const userIn = input({ autocomplete: "username" });
+     const passIn = input({ type: "password", autocomplete: "current-password" });
+     const otpIn = input({ inputmode: "numeric", maxlength: "8", placeholder: t("dsm.otp_placeholder") });
+     const result = el("div");
+     const name = "m" + Math.random().toString(36).slice(2, 8);
+-    let mode = startMode || "task";
++    let mode = "auto";
+ 
+     const intro = el("p", { class: "muted" });
+     const dedicated = el("details", { class: "advanced" }, el("summary", null, t("dsm.dedicated_title")),
+@@ -1323,81 +1320,40 @@
+       return el("label", { class: "radio-card" }, radio,
+         el("div", null, el("strong", null, title), el("div", { class: "sub" }, sub)));
+     }
+-    const accountOpts = [
+-      opt("auto", t("dsm.mode_auto"), t("dsm.mode_auto_help")),
+-      opt("existing", t("dsm.mode_existing"), t("dsm.mode_existing_help"))];
+     const choice = el("div", { class: "radio-list" },
+-      opt("task", t("dsm.mode_task"), t("dsm.mode_task_help")), accountOpts);
+-    let accountsShown = mode !== "task";
+-    const moreLink = el("button", { type: "button", class: "link-button",
+-      onclick: () => { accountsShown = true; render(); } }, t("dsm.more_options"));
+-
+-    // Focused view for the DSM task.
+-    const focusInfo = el("div");
+-    const how = el("details", { class: "advanced" }, el("summary", null, t("dsm.task_how")),
+-      el("p", null, t("dsm.task_intro", { name: "Advanced ACME" })),
+-      el("p", null, t("dsm.task_exempt")));
+-    const backLink = el("button", { type: "button", class: "link-button", onclick: () => unfocus() },
+-      t("dsm.back_to_choice"));
+-    let focused = false;
+-
+-    function focusTask(refused) {
+-      focused = true;
+-      mode = "task";
+-      radios.task.checked = true;
+-      fill(focusInfo, notice("info", refused ? t("dsm.task_focus_otp") : t("dsm.task_focus")));
+-      fill(result);
+-      render();
+-      (userIn.value ? passIn : userIn).focus();
+-    }
+-
+-    function unfocus() {
+-      focused = false;
+-      accountsShown = true;
+-      fill(focusInfo);
+-      render();
+-    }
++      opt("auto", t("dsm.mode_auto"), t("dsm.mode_auto_help")),
++      opt("existing", t("dsm.mode_existing"), t("dsm.mode_existing_help")));
+ 
+     function render() {
+-      for (const e of [choice, intro].concat(aside || [])) e.hidden = focused;
+-      for (const e of accountOpts) e.hidden = !accountsShown;
+-      moreLink.hidden = focused || accountsShown;
+       if (compact) intro.hidden = true;
+-      how.hidden = backLink.hidden = !focused;
+-      intro.textContent = mode === "auto" ? t("dsm.auto_intro", { name: "advanced-acme" }) :
+-        mode === "task" ? t("dsm.task_intro", { name: "Advanced ACME" }) : t("dsm.intro");
++      intro.textContent = mode === "auto" ? t("dsm.auto_intro", { name: "advanced-acme" }) : t("dsm.intro");
+       dedicated.hidden = mode !== "existing";
+       userLabel.textContent = mode === "existing" ? t("dsm.user") : t("dsm.admin_user");
+       otpHelp.textContent = mode === "existing" ? t("dsm.otp_help") : t("dsm.otp_once_help");
+-      submit.textContent = mode === "auto" ? t("dsm.create") : mode === "task" ? t("dsm.task_create") : t("dsm.check");
++      submit.textContent = mode === "auto" ? t("dsm.create") : t("dsm.check");
+     }
+ 
+     async function run() {
+       if (!userIn.value.trim() || !passIn.value) return toast(t("dsm.missing"), "error");
+-      const action = { auto: "dsm_create_service", existing: "dsm_check", task: "dsm_create_task" }[mode];
+-      const busy = mode === "auto" ? t("dsm.creating") : mode === "task" ? t("dsm.task_creating") : t("dsm.checking");
++      const action = { auto: "dsm_create_service", existing: "dsm_check" }[mode];
++      const busy = mode === "auto" ? t("dsm.creating") : t("dsm.checking");
+       fill(result, el("div", { class: "loading" }, el("span", { class: "spinner" }), busy));
+       const r = await api(action, { user: userIn.value.trim(), pass: passIn.value, otp: otpIn.value.trim() });
+       passIn.value = "";
+       otpIn.value = "";
+-      // DSM enforces 2-step verification for every administrator: go straight
+-      // to the DSM task instead of showing an error.
+-      if (!r.ok && r.error === "dsm_svc_otp") return focusTask(true);
+       if (!r.ok) {
+         // The DSM error code helps to tell DSM policies apart.
+         fill(result, notice("error", errText(r.error), r.code ? " (DSM " + r.code + ")" : null));
+         return;
+       }
+       if (mode !== "existing") userIn.value = "";
+-      fill(result, notice("ok", mode === "auto" ? t("dsm.created", { user: r.user }) :
+-        mode === "task" ? t("dsm.task_ok", { name: "Advanced ACME" }) : t("dsm.ok", { user: r.user })));
++      fill(result, notice("ok", mode === "auto" ? t("dsm.created", { user: r.user }) : t("dsm.ok", { user: r.user })));
+       onSuccess(r);
+     }
+ 
+     const wrap = el("div", null,
++      state.status.dsm.task.available ? null : notice("info", t("dsm.task_by_wizard", { name: state.status.dsm.task.name })),
+       choice,
+-      moreLink,
+-      focusInfo,
+       intro,
+       dedicated,
+       el("div", { class: "form" },
+@@ -1405,17 +1361,14 @@
+         field(t("dsm.password"), passIn),
+         field(t("dsm.otp"), otpIn, otpHelp)),
+       result,
+-      el("div", { class: "actions" }, submit),
+-      backLink,
+-      how);
+-    if (startMode === "task") focusTask(false);
+-    else render();
++      el("div", { class: "actions" }, submit));
++    render();
+     return wrap;
+   }
+ 
+   // Short line about how certificates get into DSM (account or DSM task).
+   function dsmConnectedNotice(r) {
+-    return r.mode === "task" ? t("dsm.task_ok", { name: "Advanced ACME" }) : t("dsm.ok", { user: r.user });
++    return r.mode === "task" ? t("dsm.task_ok", { name: state.status.dsm.task.name }) : t("dsm.ok", { user: r.user });
+   }
+ 
+   // Step 5: DSM installation
+@@ -1556,8 +1509,19 @@
+ 
+     // DSM account or DSM task, with the history of these steps
+     const dsmBox = el("section", { class: "panel" }, el("h2", null, t("wiz.dsm.title")));
+-    const showForm = (startMode) => fill(dsmBox, el("h2", null, t("wiz.dsm.title")),
+-      dsmAccountForm(async () => { await refresh(); renderDsm(); }, true, startMode), activityBox());
++    const showForm = () => fill(dsmBox, el("h2", null, t("wiz.dsm.title")),
++      dsmAccountForm(async () => { await refresh(); renderDsm(); }, true), activityBox());
++
++    async function forgetAccount(question) {
++      if (question && !confirm(question)) return;
++      const r = await api("dsm_forget");
++      if (r.ok && r.managed) {
++        toast(r.removed ? t("settings.dsm_removed", { user: r.user })
++          : t("settings.dsm_remove_manual", { user: r.user }), r.removed ? "" : "error");
++      }
++      await refresh();
++      renderDsm();
++    }
+ 
+     function renderDsm() {
+       const st = state.status.dsm;
+@@ -1567,27 +1531,16 @@
+         const stale = !task.last_run || Date.now() / 1000 - task.last_run > 600;
+         add(dsmBox, notice("ok", t("settings.dsm_task_active", { name: task.name })),
+           stale ? notice("warn", t("settings.dsm_task_not_running", { name: task.name }), " ",
+-            button(t("settings.dsm_task_setup_again"), { small: true, onclick: () => showForm("task") })) :
++            t("dsm.task_by_wizard", { name: task.name })) :
+             el("p", { class: "muted" }, t("settings.dsm_task_last_run", { time: fmtDate(task.last_run) })),
+-          task.version && task.version < task.current_version ? notice("info", t("settings.dsm_task_outdated")) : null,
+-          el("div", { class: "actions" },
+-            task.version && task.version < task.current_version ?
+-              button(t("settings.dsm_task_update"), { kind: "primary", onclick: () => showForm("task") }) : null,
+-            button(t("settings.dsm_change_method"), { onclick: () => showForm() }),
+-            button(t("settings.dsm_task_remove"), {
+-              kind: "danger",
+-              onclick: async () => {
+-                if (!confirm(t("settings.dsm_task_remove_confirm", { name: task.name }))) return;
+-                await api("dsm_task_remove");
+-                toast(t("settings.dsm_task_removing"));
+-                await refresh();
+-                renderDsm();
+-              }
+-            })));
++          task.error ? notice("error", errText("dsm_task_" + task.error)) : null,
++          el("div", { class: "actions" }, button(t("settings.dsm_change_method"), { onclick: () => showForm() })));
+       } else if (st.configured) {
++        const question = st.managed ? t("settings.dsm_forget_managed_confirm", { user: st.user })
++          : t("settings.dsm_forget_confirm");
+         add(dsmBox, notice("ok", t("settings.dsm_configured", { user: st.user })),
+-          notice("info", t("settings.dsm_switch_task"), " ",
+-            button(t("settings.dsm_switch_task_action"), { small: true, onclick: () => showForm("task") })),
++          st.task.available ? notice("info", t("settings.dsm_switch_task"), " ",
++            button(t("settings.dsm_switch_task_action"), { small: true, onclick: () => forgetAccount() })) : null,
+           st.managed ? el("p", { class: "muted" }, t("settings.dsm_managed")) : null,
+           st.two_factor_token ? el("p", { class: "muted" }, t("settings.dsm_2fa_token")) : null,
+           el("div", { class: "actions" },
+@@ -1600,22 +1553,10 @@
+             button(t("dsm.change_account"), { onclick: () => showForm() }),
+             button(t("settings.dsm_forget"), {
+               kind: "danger",
+-              onclick: async () => {
+-                const q = st.managed ? t("settings.dsm_forget_managed_confirm", { user: st.user })
+-                  : t("settings.dsm_forget_confirm");
+-                if (!confirm(q)) return;
+-                const r = await api("dsm_forget");
+-                if (r.ok && r.managed) {
+-                  toast(r.removed ? t("settings.dsm_removed", { user: r.user })
+-                    : t("settings.dsm_remove_manual", { user: r.user }), r.removed ? "" : "error");
+-                }
+-                await refresh();
+-                renderDsm();
+-              }
++              onclick: () => forgetAccount(question)
+             })));
+       } else {
+         add(dsmBox, notice("warn", t("settings.dsm_missing")),
+-          st.task && st.task.removing ? el("p", { class: "muted" }, t("settings.dsm_task_removing")) : null,
+           dsmAccountForm(async () => { await refresh(); renderDsm(); }));
+       }
+       add(dsmBox, activityBox());
+diff --git src/ui/i18n/cs.json src/ui/i18n/cs.json
+index d0d55f5..7c04c44 100644
+--- src/ui/i18n/cs.json
++++ src/ui/i18n/cs.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "Úloha DSM „{name}“ je nastavena a funguje.",
++  "dsm.task_by_wizard": "Úloha DSM „{name}“ instaluje certifikáty bez uloženého účtu. Vytváří ji průvodce instalací tohoto balíčku. Pokud chybí, nainstalujte balíček znovu; data si můžete ponechat.",
+   "dsm.task_focus_otp": "Váš NAS vyžaduje dvoufázové ověření pro všechny správce, takže Advanced ACME nemůže použít vlastní účet. Úloha DSM funguje bez něj: přihlaste se ještě jednou heslem a novým kódem.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "V DSM mohou certifikáty instalovat jen správci, proto se Advanced ACME musí přihlásit jako správce. Aby se vaše vlastní heslo nikdy neukládalo, vytvoří průvodce samostatný účet „advanced-acme“ s dlouhým náhodným heslem. Najdete ho v části Ovládací panel > Uživatel a skupina. Odeberte ho tlačítkem „Odebrat účet“ v nastavení; pokud balíček odinstalujete a smažete jeho data, smaže se také.",
+-  "help.dsm_task.a": "Ve výchozím nastavení vytvoří Advanced ACME úlohu „Advanced ACME“ v Plánovači úloh DSM, takže není třeba ukládat žádný účet DSM. Spouští se se systémem DSM, čeká na pozadí jako root bez přístupu k diskům a instaluje obnovené certifikáty nástroji DSM, stejně jako to DSM dělá pro Let's Encrypt. Její skript je uložen v samotné úloze, nespouští žádné soubory balíčku a čte jen předané certifikáty. Když ji odeberete v Advanced ACME nebo odinstalujete balíček, sama se smaže. Každý krok najdete v Nastavení > Historie.",
++  "help.dsm_task.a": "Průvodce instalací tohoto balíčku vytvoří v Plánovači úloh DSM úlohu „advanced-acme-bootup“, takže není třeba ukládat účet DSM. Spouští se s DSM, čeká na pozadí jako root bez přístupu na disky a instaluje obnovené certifikáty vlastními nástroji DSM, stejně jako to DSM dělá pro Let's Encrypt. Její skript patří uživateli root a čte pouze předané certifikáty. Při odinstalaci balíčku se úloha odstraní.",
+   "help.dsm_task.q": "Co je úloha DSM?",
+diff --git src/ui/i18n/da.json src/ui/i18n/da.json
+index 90226d0..d2348ef 100644
+--- src/ui/i18n/da.json
++++ src/ui/i18n/da.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "DSM-opgaven »{name}« er sat op og virker.",
++  "dsm.task_by_wizard": "DSM-opgaven “{name}” installerer certifikater uden en gemt konto. Installationsguiden til denne pakke opretter den. Mangler den, så geninstaller pakken; du kan beholde dataene.",
+   "dsm.task_focus_otp": "Din NAS kræver totrinsbekræftelse for alle administratorer, så Advanced ACME kan ikke bruge en egen konto. En DSM-opgave virker uden: log ind én gang til med din adgangskode og en ny kode.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "I DSM må kun administratorer installere certifikater, så Advanced ACME skal logge ind som administrator. For at din egen adgangskode aldrig gemmes, opretter assistenten den separate konto »advanced-acme« med en lang tilfældig adgangskode. Den vises under Kontrolpanel > Bruger og gruppe. Fjern den med »Fjern konto« i indstillingerne; hvis du afinstallerer pakken og sletter dens data, slettes den også.",
+-  "help.dsm_task.a": "Som standard opretter Advanced ACME opgaven “Advanced ACME” i DSM's Opgaveplanlægning, så ingen DSM-konto skal gemmes. Den starter med DSM, venter i baggrunden som root uden at bruge diskene og installerer fornyede certifikater med DSM's egne værktøjer, som DSM gør for Let's Encrypt. Dens script ligger i selve opgaven, kører ingen filer fra pakken og læser kun de overleverede certifikater. Fjerner du den i Advanced ACME eller afinstallerer pakken, sletter den sig selv. Hvert trin vises under Indstillinger > Historik.",
++  "help.dsm_task.a": "Installationsguiden til denne pakke opretter opgaven “advanced-acme-bootup” i DSM Opgavestyring, så der ikke skal gemmes en DSM-konto. Den starter med DSM, venter i baggrunden som root uden at bruge diskene og installerer fornyede certifikater med DSM's egne værktøjer, som DSM gør for Let's Encrypt. Dens script tilhører root og læser kun de overdragne certifikater. Når du afinstallerer pakken, slettes opgaven.",
+   "help.dsm_task.q": "Hvad er DSM-opgaven?",
+diff --git src/ui/i18n/de.json src/ui/i18n/de.json
+index d0a6b78..4f219e3 100644
+--- src/ui/i18n/de.json
++++ src/ui/i18n/de.json
+@@ -297,2 +297,3 @@
+   "dsm.task_ok": "Die DSM-Aufgabe „{name}“ ist eingerichtet und funktioniert.",
++  "dsm.task_by_wizard": "Die DSM-Aufgabe „{name}“ installiert Zertifikate ohne gespeichertes Konto. Der Installationsassistent dieses Pakets legt sie an. Fehlt sie, installieren Sie das Paket neu; die Daten können Sie behalten.",
+   "dsm.task_focus_otp": "Ihre NAS verlangt die 2-Faktor-Authentifizierung für alle Administratoren, daher kann Advanced ACME kein eigenes Konto nutzen. Mit einer DSM-Aufgabe geht es ohne: Melden Sie sich dafür noch einmal mit Passwort und einem neuen Code an.",
+@@ -401,3 +402,3 @@
+   "help.dsm_account.a": "Zertifikate dürfen in DSM nur Administratoren installieren, deshalb muss sich Advanced ACME als Administrator anmelden. Damit Ihr eigenes Passwort nie gespeichert wird, legt der Assistent das separate Konto „advanced-acme“ mit einem langen Zufallspasswort an. Es erscheint unter Systemsteuerung > Benutzer und Gruppe. Entfernen Sie es über „Konto entfernen“ in den Einstellungen; wenn Sie das Paket deinstallieren und die Daten löschen, wird es ebenfalls gelöscht.",
+-  "help.dsm_task.a": "Standardmäßig legt Advanced ACME die Aufgabe „Advanced ACME“ im DSM-Aufgabenplaner an, damit kein DSM-Konto gespeichert werden muss. Sie startet mit DSM, wartet als root im Hintergrund, ohne auf die Festplatten zuzugreifen, und installiert erneuerte Zertifikate mit den Werkzeugen von DSM, so wie DSM es für Let's Encrypt tut. Ihr Skript steht in der Aufgabe selbst, führt keine Dateien des Pakets aus und liest nur die übergebenen Zertifikate. Entfernen Sie sie in Advanced ACME oder deinstallieren Sie das Paket, löscht sie sich selbst. Jeder Schritt steht unter Einstellungen > Verlauf.",
++  "help.dsm_task.a": "Der Installationsassistent dieses Pakets legt die Aufgabe „advanced-acme-bootup“ im DSM-Aufgabenplaner an, damit kein DSM-Konto gespeichert werden muss. Sie startet mit DSM, wartet als root im Hintergrund, ohne auf die Festplatten zuzugreifen, und installiert erneuerte Zertifikate mit den Werkzeugen von DSM, so wie DSM es für Let's Encrypt tut. Ihr Skript gehört root und liest nur die übergebenen Zertifikate. Wenn Sie das Paket deinstallieren, wird die Aufgabe gelöscht.",
+   "help.dsm_task.q": "Was ist die DSM-Aufgabe?",
+diff --git src/ui/i18n/en.json src/ui/i18n/en.json
+index 647cd24..1705eec 100644
+--- src/ui/i18n/en.json
++++ src/ui/i18n/en.json
+@@ -297,2 +297,3 @@
+   "dsm.task_ok": "The DSM task “{name}” is set up and works.",
++  "dsm.task_by_wizard": "The DSM task “{name}” installs certificates without a stored account. The installation wizard of this package creates it. If it is missing, reinstall the package; you can keep its data.",
+   "dsm.task_focus_otp": "Your NAS requires 2-step verification for all administrators, so Advanced ACME cannot use an account of its own. A DSM task works without one: sign in once more with your password and a new code.",
+@@ -401,3 +402,3 @@
+   "help.dsm_account.a": "DSM lets only administrators install certificates, so Advanced ACME has to sign in as an administrator. So that your own password is never stored, the assistant creates the separate account “advanced-acme” with a long random password. It is listed in Control Panel > User & Group. Remove it with “Remove account” in Settings; if you uninstall the package and delete its data, it is deleted as well.",
+-  "help.dsm_task.a": "By default, Advanced ACME creates the task “Advanced ACME” in the DSM Task Scheduler, so no DSM account has to be stored. It starts with DSM, waits in the background as root without accessing the disks, and installs renewed certificates with DSM's own tools, as DSM does for Let's Encrypt. Its script is stored in the task, runs no files of the package and only reads the certificates handed over. When you remove it in Advanced ACME or uninstall the package, it deletes itself. Every step is listed under Settings > History.",
++  "help.dsm_task.a": "The installation wizard of this package creates the task “advanced-acme-bootup” in the DSM Task Scheduler, so no DSM account has to be stored. It starts with DSM, waits in the background as root without accessing the disks, and installs renewed certificates with DSM's own tools, as DSM does for Let's Encrypt. Its script belongs to root and only reads the certificates handed over. When you uninstall the package, the task is deleted.",
+   "help.dsm_task.q": "What is the DSM task?",
+diff --git src/ui/i18n/es.json src/ui/i18n/es.json
+index 1a6fe1a..d8e9c5e 100644
+--- src/ui/i18n/es.json
++++ src/ui/i18n/es.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "La tarea de DSM «{name}» está configurada y funciona.",
++  "dsm.task_by_wizard": "La tarea de DSM «{name}» instala certificados sin una cuenta guardada. La crea el asistente de instalación de este paquete. Si falta, vuelva a instalar el paquete; puede conservar los datos.",
+   "dsm.task_focus_otp": "Tu NAS exige la verificación en dos pasos a todos los administradores, así que Advanced ACME no puede usar una cuenta propia. Una tarea de DSM funciona sin cuenta: inicia sesión una vez más con tu contraseña y un código nuevo.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "En DSM solo los administradores pueden instalar certificados, por lo que Advanced ACME tiene que iniciar sesión como administrador. Para que tu propia contraseña nunca se guarde, el asistente crea la cuenta independiente «advanced-acme» con una contraseña aleatoria larga. Aparece en Panel de control > Usuario y grupo. Elimínala con «Eliminar cuenta» en los ajustes; si desinstalas el paquete y borras sus datos, también se elimina.",
+-  "help.dsm_task.a": "De forma predeterminada, Advanced ACME crea la tarea «Advanced ACME» en el Programador de tareas de DSM, de modo que no hay que guardar ninguna cuenta de DSM. Se inicia con DSM, espera en segundo plano como root sin acceder a los discos e instala los certificados renovados con las herramientas de DSM, como hace DSM con Let's Encrypt. Su script está guardado en la tarea, no ejecuta archivos del paquete y solo lee los certificados entregados. Si la eliminas en Advanced ACME o desinstalas el paquete, se elimina a sí misma. Cada paso aparece en Ajustes > Historial.",
++  "help.dsm_task.a": "El asistente de instalación de este paquete crea la tarea «advanced-acme-bootup» en el Programador de tareas de DSM, por lo que no hace falta guardar ninguna cuenta de DSM. Se inicia con DSM, espera en segundo plano como root sin acceder a los discos e instala los certificados renovados con las herramientas propias de DSM, como hace DSM con Let's Encrypt. Su script pertenece a root y solo lee los certificados entregados. Al desinstalar el paquete, la tarea se elimina.",
+   "help.dsm_task.q": "¿Qué es la tarea de DSM?",
+diff --git src/ui/i18n/fr.json src/ui/i18n/fr.json
+index 72f528b..6a7d673 100644
+--- src/ui/i18n/fr.json
++++ src/ui/i18n/fr.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "La tâche DSM « {name} » est configurée et fonctionne.",
++  "dsm.task_by_wizard": "La tâche DSM « {name} » installe les certificats sans compte enregistré. L’assistant d’installation de ce paquet la crée. Si elle manque, réinstallez le paquet ; vous pouvez conserver ses données.",
+   "dsm.task_focus_otp": "Votre NAS exige la validation en 2 étapes pour tous les administrateurs : Advanced ACME ne peut donc pas utiliser son propre compte. Une tâche DSM fonctionne sans compte : reconnectez-vous une fois avec votre mot de passe et un nouveau code.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "Dans DSM, seuls les administrateurs peuvent installer des certificats : Advanced ACME doit donc se connecter en tant qu'administrateur. Pour que votre propre mot de passe ne soit jamais enregistré, l'assistant crée le compte dédié « advanced-acme » avec un long mot de passe aléatoire. Il apparaît dans Panneau de configuration > Utilisateur et groupe. Supprimez-le avec « Supprimer le compte » dans les paramètres ; si vous désinstallez le paquet en supprimant ses données, il est également supprimé.",
+-  "help.dsm_task.a": "Par défaut, Advanced ACME crée la tâche « Advanced ACME » dans le Planificateur de tâches DSM ; aucun compte DSM ne doit donc être enregistré. Elle démarre avec DSM, attend en arrière-plan en tant que root sans accéder aux disques et installe les certificats renouvelés avec les outils de DSM, comme DSM le fait pour Let's Encrypt. Son script est enregistré dans la tâche, n'exécute aucun fichier du paquet et lit uniquement les certificats transmis. Si vous la supprimez dans Advanced ACME ou désinstallez le paquet, elle se supprime elle-même. Chaque étape figure sous Paramètres > Historique.",
++  "help.dsm_task.a": "L’assistant d’installation de ce paquet crée la tâche « advanced-acme-bootup » dans le Planificateur de tâches de DSM : aucun compte DSM n’a besoin d’être enregistré. Elle démarre avec DSM, attend en arrière-plan en tant que root sans accéder aux disques et installe les certificats renouvelés avec les outils de DSM, comme DSM le fait pour Let's Encrypt. Son script appartient à root et ne lit que les certificats transmis. La désinstallation du paquet supprime la tâche.",
+   "help.dsm_task.q": "Qu'est-ce que la tâche DSM ?",
+diff --git src/ui/i18n/hu.json src/ui/i18n/hu.json
+index a38ca14..4c0fd5d 100644
+--- src/ui/i18n/hu.json
++++ src/ui/i18n/hu.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "A(z) „{name}” DSM-feladat be van állítva és működik.",
++  "dsm.task_by_wizard": "A(z) „{name}” DSM-feladat tárolt fiók nélkül telepíti a tanúsítványokat. A csomag telepítővarázslója hozza létre. Ha hiányzik, telepítse újra a csomagot; az adatokat megtarthatja.",
+   "dsm.task_focus_otp": "A NAS minden rendszergazdától kétlépéses ellenőrzést követel, ezért az Advanced ACME nem használhat saját fiókot. A DSM-feladat fiók nélkül működik: jelentkezzen be még egyszer a jelszavával és egy új kóddal.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "A DSM-ben csak rendszergazdák telepíthetnek tanúsítványokat, ezért az Advanced ACME-nek rendszergazdaként kell bejelentkeznie. Hogy az Ön saját jelszava soha ne kerüljön mentésre, a varázsló létrehozza a különálló „advanced-acme” fiókot hosszú véletlenszerű jelszóval. A Vezérlőpult > Felhasználó és csoport részben látható. A beállításokban a „Fiók eltávolítása” gombbal távolíthatja el; ha a csomagot az adatok törlésével távolítja el, a fiók is törlődik.",
+-  "help.dsm_task.a": "Az Advanced ACME alapértelmezés szerint az „Advanced ACME” feladatot hozza létre a DSM Feladatütemezőjében, így nem kell DSM-fiókot tárolni. A DSM-mel együtt indul, rootként a háttérben várakozik a lemezek használata nélkül, és a DSM saját eszközeivel telepíti a megújított tanúsítványokat, ahogy a DSM a Let's Encrypt esetében teszi. A szkriptje magában a feladatban van, nem futtatja a csomag fájljait, és csak az átadott tanúsítványokat olvassa. Ha az Advanced ACME-ben eltávolítja, vagy eltávolítja a csomagot, törli önmagát. Minden lépés megtalálható a Beállítások > Előzmények alatt.",
++  "help.dsm_task.a": "A csomag telepítővarázslója létrehozza az „advanced-acme-bootup” feladatot a DSM Feladatütemezőjében, így nem kell DSM-fiókot tárolni. A DSM-mel együtt indul, root felhasználóként a háttérben várakozik a lemezek használata nélkül, és a DSM saját eszközeivel telepíti a megújított tanúsítványokat, ahogyan a DSM a Let's Encrypt esetében teszi. A szkriptje a root tulajdona, és csak az átadott tanúsítványokat olvassa. A csomag eltávolításakor a feladat törlődik.",
+   "help.dsm_task.q": "Mi a DSM-feladat?",
+diff --git src/ui/i18n/it.json src/ui/i18n/it.json
+index f9a89f2..4a67206 100644
+--- src/ui/i18n/it.json
++++ src/ui/i18n/it.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "L'attività DSM «{name}» è configurata e funziona.",
++  "dsm.task_by_wizard": "L'attività DSM “{name}” installa i certificati senza un account salvato. La crea la procedura guidata di installazione di questo pacchetto. Se manca, reinstalla il pacchetto; puoi conservarne i dati.",
+   "dsm.task_focus_otp": "Il tuo NAS richiede la verifica in 2 passaggi per tutti gli amministratori, quindi Advanced ACME non può usare un proprio account. Un'attività DSM funziona senza: accedi ancora una volta con la password e un nuovo codice.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "In DSM solo gli amministratori possono installare certificati, quindi Advanced ACME deve accedere come amministratore. Perché la tua password non venga mai salvata, l'assistente crea l'account dedicato «advanced-acme» con una lunga password casuale. Compare in Pannello di controllo > Utente e gruppo. Rimuovilo con «Rimuovi account» nelle impostazioni; se disinstalli il pacchetto eliminando i dati, viene eliminato anche l'account.",
+-  "help.dsm_task.a": "Per impostazione predefinita Advanced ACME crea l'attività “Advanced ACME” nell'Utilità di pianificazione DSM, quindi non è necessario memorizzare alcun account DSM. Si avvia con DSM, attende in background come root senza accedere ai dischi e installa i certificati rinnovati con gli strumenti di DSM, come fa DSM per Let's Encrypt. Il suo script è salvato nell'attività, non esegue file del pacchetto e legge solo i certificati consegnati. Se la rimuovi in Advanced ACME o disinstalli il pacchetto, si elimina da sola. Ogni passaggio è elencato in Impostazioni > Cronologia.",
++  "help.dsm_task.a": "La procedura guidata di installazione di questo pacchetto crea l'attività “advanced-acme-bootup” nell'Utilità di pianificazione di DSM, quindi non occorre salvare alcun account DSM. Si avvia con DSM, attende in background come root senza accedere ai dischi e installa i certificati rinnovati con gli strumenti di DSM, come fa DSM per Let's Encrypt. Il suo script appartiene a root e legge solo i certificati consegnati. Quando disinstalli il pacchetto, l'attività viene eliminata.",
+   "help.dsm_task.q": "Che cos'è l'attività DSM?",
+diff --git src/ui/i18n/ja.json src/ui/i18n/ja.json
+index 4027603..c241bff 100644
+--- src/ui/i18n/ja.json
++++ src/ui/i18n/ja.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "DSM タスク「{name}」が設定され、動作しています。",
++  "dsm.task_by_wizard": "DSM タスク「{name}」は、アカウントを保存せずに証明書をインストールします。このタスクは本パッケージのインストールウィザードが作成します。見つからない場合は、パッケージを再インストールしてください。データは残せます。",
+   "dsm.task_focus_otp": "この NAS はすべての管理者に 2 段階認証を求めているため、Advanced ACME は専用アカウントを使えません。DSM タスクならアカウントは不要です。パスワードと新しいコードでもう一度サインインしてください。",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "DSM では管理者だけが証明書をインストールできるため、Advanced ACME は管理者としてサインインする必要があります。あなた自身のパスワードが保存されないよう、アシスタントは長いランダムなパスワードを持つ専用アカウント「advanced-acme」を作成します。「コントロールパネル > ユーザーとグループ」に表示されます。設定の「アカウントを削除」で削除できます。パッケージをアンインストールしてデータを削除した場合も、このアカウントは削除されます。",
+-  "help.dsm_task.a": "Advanced ACME は既定で、DSM のタスク スケジューラにタスク「Advanced ACME」を作成します。そのため DSM アカウントを保存する必要はありません。このタスクは DSM の起動時に開始し、ディスクにアクセスせずに root としてバックグラウンドで待機し、DSM が Let's Encrypt で行うのと同じように、DSM 自身のツールで更新された証明書をインストールします。スクリプトはタスク内に保存され、パッケージのファイルは実行せず、渡された証明書を読み取るだけです。Advanced ACME で削除するか、パッケージをアンインストールすると、タスクは自身を削除します。各手順は「設定 > 履歴」に表示されます。",
++  "help.dsm_task.a": "本パッケージのインストールウィザードが DSM のタスクスケジューラに「advanced-acme-bootup」タスクを作成するため、DSM アカウントを保存する必要はありません。DSM とともに起動し、ディスクにアクセスせずに root としてバックグラウンドで待機し、DSM が Let's Encrypt で行うのと同じように、DSM 自身のツールで更新済みの証明書をインストールします。スクリプトは root が所有し、渡された証明書だけを読み取ります。パッケージをアンインストールすると、タスクは削除されます。",
+   "help.dsm_task.q": "DSM タスクとは何ですか?",
+diff --git src/ui/i18n/ko.json src/ui/i18n/ko.json
+index f704dc9..8845a4c 100644
+--- src/ui/i18n/ko.json
++++ src/ui/i18n/ko.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "DSM 작업 '{name}'이(가) 설정되었고 작동합니다.",
++  "dsm.task_by_wizard": "DSM 작업 “{name}”은(는) 저장된 계정 없이 인증서를 설치합니다. 이 패키지의 설치 마법사가 작업을 만듭니다. 작업이 없으면 패키지를 다시 설치하세요. 데이터는 유지할 수 있습니다.",
+   "dsm.task_focus_otp": "이 NAS는 모든 관리자에게 2단계 인증을 요구하므로 Advanced ACME가 자체 계정을 사용할 수 없습니다. DSM 작업은 계정 없이 작동합니다. 비밀번호와 새 코드로 한 번 더 로그인하세요.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "DSM에서는 관리자만 인증서를 설치할 수 있으므로 Advanced ACME는 관리자로 로그인해야 합니다. 사용자 자신의 비밀번호가 절대 저장되지 않도록 마법사가 긴 임의 비밀번호를 가진 별도 계정 'advanced-acme'를 만듭니다. 이 계정은 제어판 > 사용자 및 그룹에 표시됩니다. 설정의 '계정 제거'로 제거할 수 있으며, 패키지를 제거하면서 데이터를 삭제하면 이 계정도 함께 삭제됩니다.",
+-  "help.dsm_task.a": "기본적으로 Advanced ACME는 DSM 작업 스케줄러에 “Advanced ACME” 작업을 만들므로 DSM 계정을 저장할 필요가 없습니다. 이 작업은 DSM과 함께 시작되어 디스크에 접근하지 않고 root로 백그라운드에서 대기하며, DSM이 Let's Encrypt에 하는 것처럼 DSM 자체 도구로 갱신된 인증서를 설치합니다. 스크립트는 작업 안에 저장되고 패키지의 파일을 실행하지 않으며 전달된 인증서만 읽습니다. Advanced ACME에서 제거하거나 패키지를 제거하면 작업이 스스로 삭제됩니다. 모든 단계는 설정 > 기록에 표시됩니다.",
++  "help.dsm_task.a": "이 패키지의 설치 마법사가 DSM 작업 스케줄러에 “advanced-acme-bootup” 작업을 만들므로 DSM 계정을 저장할 필요가 없습니다. 이 작업은 DSM과 함께 시작되어 디스크에 접근하지 않고 root로 백그라운드에서 대기하며, DSM이 Let's Encrypt에 대해 하는 것처럼 DSM 자체 도구로 갱신된 인증서를 설치합니다. 스크립트는 root 소유이며 전달된 인증서만 읽습니다. 패키지를 제거하면 작업이 삭제됩니다.",
+   "help.dsm_task.q": "DSM 작업이란 무엇인가요?",
+diff --git src/ui/i18n/nb.json src/ui/i18n/nb.json
+index c4baac4..8d5f3cb 100644
+--- src/ui/i18n/nb.json
++++ src/ui/i18n/nb.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "DSM-oppgaven «{name}» er satt opp og fungerer.",
++  "dsm.task_by_wizard": "DSM-oppgaven «{name}» installerer sertifikater uten en lagret konto. Installasjonsveiviseren for denne pakken oppretter den. Hvis den mangler, installerer du pakken på nytt; du kan beholde dataene.",
+   "dsm.task_focus_otp": "NAS-en din krever totrinnsbekreftelse for alle administratorer, så Advanced ACME kan ikke bruke en egen konto. En DSM-oppgave fungerer uten: logg inn én gang til med passordet og en ny kode.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "I DSM kan bare administratorer installere sertifikater, så Advanced ACME må logge inn som administrator. For at ditt eget passord aldri skal lagres, oppretter assistenten den separate kontoen «advanced-acme» med et langt tilfeldig passord. Den vises under Kontrollpanel > Bruker og gruppe. Fjern den med «Fjern konto» i innstillingene; hvis du avinstallerer pakken og sletter dataene, slettes den også.",
+-  "help.dsm_task.a": "Som standard oppretter Advanced ACME oppgaven «Advanced ACME» i DSMs oppgaveplanlegger, slik at ingen DSM-konto må lagres. Den starter med DSM, venter i bakgrunnen som root uten å bruke diskene og installerer fornyede sertifikater med DSMs egne verktøy, slik DSM gjør for Let's Encrypt. Skriptet ligger i selve oppgaven, kjører ingen filer fra pakken og leser bare de overleverte sertifikatene. Fjerner du den i Advanced ACME eller avinstallerer pakken, sletter den seg selv. Hvert trinn vises under Innstillinger > Historikk.",
++  "help.dsm_task.a": "Installasjonsveiviseren for denne pakken oppretter oppgaven «advanced-acme-bootup» i Oppgaveplanlegger i DSM, så ingen DSM-konto trenger å lagres. Den starter med DSM, venter i bakgrunnen som root uten å bruke diskene og installerer fornyede sertifikater med DSMs egne verktøy, slik DSM gjør for Let's Encrypt. Skriptet tilhører root og leser bare sertifikatene som overleveres. Når du avinstallerer pakken, slettes oppgaven.",
+   "help.dsm_task.q": "Hva er DSM-oppgaven?",
+diff --git src/ui/i18n/nl.json src/ui/i18n/nl.json
+index 3907cc6..273d0ea 100644
+--- src/ui/i18n/nl.json
++++ src/ui/i18n/nl.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "De DSM-taak ‘{name}’ is ingesteld en werkt.",
++  "dsm.task_by_wizard": "De DSM-taak ‘{name}’ installeert certificaten zonder opgeslagen account. De installatiewizard van dit pakket maakt de taak aan. Ontbreekt die, installeer het pakket dan opnieuw; de gegevens kunt u behouden.",
+   "dsm.task_focus_otp": "Uw NAS vereist verificatie in twee stappen voor alle beheerders, dus Advanced ACME kan geen eigen account gebruiken. Een DSM-taak werkt zonder account: meld u nog één keer aan met uw wachtwoord en een nieuwe code.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "In DSM mogen alleen beheerders certificaten installeren, dus Advanced ACME moet zich als beheerder aanmelden. Zodat uw eigen wachtwoord nooit wordt opgeslagen, maakt de assistent het aparte account ‘advanced-acme’ met een lang willekeurig wachtwoord aan. Het staat onder Configuratiescherm > Gebruiker en groep. Verwijder het met ‘Account verwijderen’ in de instellingen; als u het pakket verwijdert en de gegevens wist, wordt het ook verwijderd.",
+-  "help.dsm_task.a": "Standaard maakt Advanced ACME de taak “Advanced ACME” aan in de DSM-taakplanner, zodat er geen DSM-account hoeft te worden opgeslagen. Deze start met DSM, wacht als root op de achtergrond zonder de schijven te gebruiken en installeert vernieuwde certificaten met de hulpmiddelen van DSM, zoals DSM dat voor Let's Encrypt doet. Het script staat in de taak zelf, voert geen bestanden van het pakket uit en leest alleen de aangeleverde certificaten. Verwijdert u de taak in Advanced ACME of verwijdert u het pakket, dan verwijdert de taak zichzelf. Elke stap staat onder Instellingen > Geschiedenis.",
++  "help.dsm_task.a": "De installatiewizard van dit pakket maakt de taak ‘advanced-acme-bootup’ aan in de Taakplanner van DSM, zodat er geen DSM-account hoeft te worden opgeslagen. De taak start met DSM, wacht als root op de achtergrond zonder de schijven te gebruiken en installeert verlengde certificaten met de eigen hulpmiddelen van DSM, zoals DSM dat voor Let's Encrypt doet. Het script is eigendom van root en leest alleen de overgedragen certificaten. Als u het pakket verwijdert, wordt de taak verwijderd.",
+   "help.dsm_task.q": "Wat is de DSM-taak?",
+diff --git src/ui/i18n/pl.json src/ui/i18n/pl.json
+index 45aa408..e359057 100644
+--- src/ui/i18n/pl.json
++++ src/ui/i18n/pl.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "Zadanie DSM „{name}” jest skonfigurowane i działa.",
++  "dsm.task_by_wizard": "Zadanie DSM „{name}” instaluje certyfikaty bez zapisanego konta. Tworzy je kreator instalacji tego pakietu. Jeśli go brakuje, zainstaluj pakiet ponownie; dane możesz zachować.",
+   "dsm.task_focus_otp": "Twój NAS wymaga weryfikacji dwuetapowej od wszystkich administratorów, więc Advanced ACME nie może użyć własnego konta. Zadanie DSM działa bez konta: zaloguj się jeszcze raz hasłem i nowym kodem.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "W DSM tylko administratorzy mogą instalować certyfikaty, więc Advanced ACME musi logować się jako administrator. Aby Twoje hasło nigdy nie było zapisywane, asystent tworzy osobne konto „advanced-acme” z długim losowym hasłem. Jest ono widoczne w Panel sterowania > Użytkownik i grupa. Usuń je przyciskiem „Usuń konto” w ustawieniach; jeśli odinstalujesz pakiet i usuniesz dane, zostanie usunięte również ono.",
+-  "help.dsm_task.a": "Domyślnie Advanced ACME tworzy zadanie „Advanced ACME” w Harmonogramie zadań DSM, więc nie trzeba zapisywać konta DSM. Uruchamia się razem z DSM, czeka w tle jako root bez dostępu do dysków i instaluje odnowione certyfikaty narzędziami DSM, tak jak DSM robi to dla Let's Encrypt. Jego skrypt jest zapisany w zadaniu, nie uruchamia plików pakietu i czyta tylko przekazane certyfikaty. Gdy usuniesz je w Advanced ACME lub odinstalujesz pakiet, usunie się samo. Każdy krok widać w Ustawienia > Historia.",
++  "help.dsm_task.a": "Kreator instalacji tego pakietu tworzy w Harmonogramie zadań DSM zadanie „advanced-acme-bootup”, więc nie trzeba zapisywać konta DSM. Uruchamia się razem z DSM, czeka w tle jako root bez korzystania z dysków i instaluje odnowione certyfikaty własnymi narzędziami DSM, tak jak DSM robi to dla Let's Encrypt. Jego skrypt należy do użytkownika root i odczytuje tylko przekazane certyfikaty. Odinstalowanie pakietu usuwa zadanie.",
+   "help.dsm_task.q": "Czym jest zadanie DSM?",
+diff --git src/ui/i18n/pt-BR.json src/ui/i18n/pt-BR.json
+index 8eb49db..876f963 100644
+--- src/ui/i18n/pt-BR.json
++++ src/ui/i18n/pt-BR.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "A tarefa do DSM “{name}” está configurada e funciona.",
++  "dsm.task_by_wizard": "A tarefa do DSM “{name}” instala certificados sem uma conta armazenada. O assistente de instalação deste pacote a cria. Se ela não existir, reinstale o pacote; você pode manter os dados.",
+   "dsm.task_focus_otp": "Seu NAS exige verificação em duas etapas de todos os administradores, então o Advanced ACME não pode usar uma conta própria. Uma tarefa do DSM funciona sem conta: entre mais uma vez com sua senha e um novo código.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "No DSM, apenas administradores podem instalar certificados, por isso o Advanced ACME precisa entrar como administrador. Para que sua própria senha nunca seja armazenada, o assistente cria a conta separada “advanced-acme” com uma senha aleatória longa. Ela aparece em Painel de Controle > Usuário e Grupo. Remova-a com “Remover conta” nas configurações; se você desinstalar o pacote e excluir os dados, ela também é excluída.",
+-  "help.dsm_task.a": "Por padrão, o Advanced ACME cria a tarefa “Advanced ACME” no Agendador de tarefas do DSM, portanto nenhuma conta do DSM precisa ser armazenada. Ela inicia com o DSM, aguarda em segundo plano como root sem acessar os discos e instala os certificados renovados com as ferramentas do DSM, como o DSM faz com o Let's Encrypt. O script fica armazenado na tarefa, não executa arquivos do pacote e só lê os certificados entregues. Se você a remover no Advanced ACME ou desinstalar o pacote, ela se exclui sozinha. Cada etapa aparece em Configurações > Histórico.",
++  "help.dsm_task.a": "O assistente de instalação deste pacote cria a tarefa “advanced-acme-bootup” no Agendador de Tarefas do DSM, portanto nenhuma conta do DSM precisa ser armazenada. Ela inicia com o DSM, aguarda em segundo plano como root sem acessar os discos e instala os certificados renovados com as ferramentas do próprio DSM, como o DSM faz para o Let's Encrypt. O script pertence ao root e lê apenas os certificados entregues. Ao desinstalar o pacote, a tarefa é excluída.",
+   "help.dsm_task.q": "O que é a tarefa do DSM?",
+diff --git src/ui/i18n/ru.json src/ui/i18n/ru.json
+index d99f28e..31fac5b 100644
+--- src/ui/i18n/ru.json
++++ src/ui/i18n/ru.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "Задача DSM «{name}» настроена и работает.",
++  "dsm.task_by_wizard": "Задача DSM «{name}» устанавливает сертификаты без сохранённой учётной записи. Её создаёт мастер установки этого пакета. Если её нет, переустановите пакет; данные можно сохранить.",
+   "dsm.task_focus_otp": "Ваш NAS требует двухэтапную проверку для всех администраторов, поэтому Advanced ACME не может использовать собственную учётную запись. Задача DSM работает без неё: войдите ещё раз с паролем и новым кодом.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "В DSM устанавливать сертификаты могут только администраторы, поэтому Advanced ACME должен входить как администратор. Чтобы ваш собственный пароль никогда не сохранялся, помощник создаёт отдельную учётную запись «advanced-acme» с длинным случайным паролем. Она видна в разделе Панель управления > Пользователь и группа. Удалите её кнопкой «Удалить учётную запись» в настройках; если вы удалите пакет вместе с данными, она тоже будет удалена.",
+-  "help.dsm_task.a": "По умолчанию Advanced ACME создаёт задачу «Advanced ACME» в планировщике задач DSM, поэтому сохранять учётную запись DSM не нужно. Она запускается вместе с DSM, ожидает в фоне от имени root, не обращаясь к дискам, и устанавливает обновлённые сертификаты средствами DSM, так же как DSM делает это для Let's Encrypt. Её скрипт хранится в самой задаче, не запускает файлы пакета и только читает переданные сертификаты. Если удалить её в Advanced ACME или удалить пакет, она удалит себя сама. Каждый шаг виден в разделе Настройки > История.",
++  "help.dsm_task.a": "Мастер установки этого пакета создаёт в Планировщике задач DSM задачу «advanced-acme-bootup», поэтому сохранять учётную запись DSM не нужно. Она запускается вместе с DSM, ожидает в фоне от имени root, не обращаясь к дискам, и устанавливает продлённые сертификаты собственными средствами DSM, как DSM делает это для Let's Encrypt. Её скрипт принадлежит root и читает только переданные сертификаты. При удалении пакета задача удаляется.",
+   "help.dsm_task.q": "Что такое задача DSM?",
+diff --git src/ui/i18n/sv.json src/ui/i18n/sv.json
+index f4379cc..76f9418 100644
+--- src/ui/i18n/sv.json
++++ src/ui/i18n/sv.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "DSM-uppgiften ”{name}” är konfigurerad och fungerar.",
++  "dsm.task_by_wizard": "DSM-uppgiften ”{name}” installerar certifikat utan ett sparat konto. Paketets installationsguide skapar den. Om den saknas installerar du om paketet; du kan behålla dess data.",
+   "dsm.task_focus_otp": "Din NAS kräver tvåstegsverifiering för alla administratörer, så Advanced ACME kan inte använda ett eget konto. En DSM-uppgift fungerar utan: logga in en gång till med ditt lösenord och en ny kod.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "I DSM får bara administratörer installera certifikat, så Advanced ACME måste logga in som administratör. För att ditt eget lösenord aldrig ska sparas skapar assistenten det separata kontot ”advanced-acme” med ett långt slumpmässigt lösenord. Det visas under Kontrollpanelen > Användare och grupp. Ta bort det med ”Ta bort konto” i inställningarna; om du avinstallerar paketet och raderar dess data tas det också bort.",
+-  "help.dsm_task.a": "Som standard skapar Advanced ACME uppgiften ”Advanced ACME” i DSM:s Aktivitetsschemaläggare, så att inget DSM-konto behöver sparas. Den startar med DSM, väntar i bakgrunden som root utan att använda diskarna och installerar förnyade certifikat med DSM:s egna verktyg, som DSM gör för Let's Encrypt. Skriptet finns i själva uppgiften, kör inga filer från paketet och läser bara de överlämnade certifikaten. Tar du bort den i Advanced ACME eller avinstallerar paketet tar den bort sig själv. Varje steg visas under Inställningar > Historik.",
++  "help.dsm_task.a": "Paketets installationsguide skapar uppgiften ”advanced-acme-bootup” i Schemaläggaren i DSM, så inget DSM-konto behöver sparas. Den startar med DSM, väntar i bakgrunden som root utan att använda diskarna och installerar förnyade certifikat med DSM:s egna verktyg, som DSM gör för Let's Encrypt. Dess skript tillhör root och läser bara de certifikat som lämnas över. När du avinstallerar paketet tas uppgiften bort.",
+   "help.dsm_task.q": "Vad är DSM-uppgiften?",
+diff --git src/ui/i18n/th.json src/ui/i18n/th.json
+index e09701d..79d62f5 100644
+--- src/ui/i18n/th.json
++++ src/ui/i18n/th.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "ตั้งค่างาน DSM “{name}” แล้วและทำงานได้",
++  "dsm.task_by_wizard": "งาน DSM “{name}” ติดตั้งใบรับรองโดยไม่ต้องบันทึกบัญชี ตัวช่วยติดตั้งของแพ็กเกจนี้เป็นผู้สร้างงาน หากไม่มีงานนี้ ให้ติดตั้งแพ็กเกจใหม่ โดยสามารถเก็บข้อมูลเดิมไว้ได้",
+   "dsm.task_focus_otp": "NAS ของคุณบังคับการยืนยันแบบ 2 ขั้นตอนสำหรับผู้ดูแลระบบทุกคน Advanced ACME จึงใช้บัญชีของตัวเองไม่ได้ งาน DSM ทำงานได้โดยไม่ต้องใช้บัญชี: ลงชื่อเข้าใช้อีกครั้งด้วยรหัสผ่านและรหัสใหม่",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "ใน DSM มีเพียงผู้ดูแลระบบเท่านั้นที่ติดตั้งใบรับรองได้ Advanced ACME จึงต้องลงชื่อเข้าใช้ในฐานะผู้ดูแลระบบ เพื่อไม่ให้รหัสผ่านของคุณถูกบันทึก ตัวช่วยจะสร้างบัญชีแยก “advanced-acme” พร้อมรหัสผ่านสุ่มที่ยาว บัญชีนี้แสดงอยู่ใน แผงควบคุม > ผู้ใช้และกลุ่ม นำออกได้ด้วย “นำบัญชีออก” ในการตั้งค่า หากคุณถอนการติดตั้งแพ็กเกจและลบข้อมูล บัญชีนี้จะถูกลบด้วย",
+-  "help.dsm_task.a": "โดยค่าเริ่มต้น Advanced ACME จะสร้างงาน “Advanced ACME” ในตัวจัดกำหนดการงานของ DSM จึงไม่ต้องจัดเก็บบัญชี DSM หาก DSM บังคับการยืนยันแบบ 2 ขั้นตอนสำหรับผู้ดูแลระบบทุกคน Advanced ACME จะใช้บัญชีของตัวเองไม่ได้ แต่สามารถสร้างงาน “Advanced ACME” ในตัวจัดกำหนดการงานของ DSM แทน งานนี้เริ่มพร้อมกับ DSM และรอในเบื้องหลังในฐานะ root โดยไม่เข้าถึงดิสก์ แล้วติดตั้งใบรับรองที่ต่ออายุแล้วด้วยเครื่องมือของ DSM เอง เหมือนที่ DSM ทำกับ Let's Encrypt สคริปต์ของงานเก็บอยู่ในตัวงาน ไม่เรียกใช้ไฟล์ใดของแพ็กเกจ และอ่านเฉพาะใบรับรองที่ส่งมา เมื่อคุณนำออกใน Advanced ACME หรือถอนการติดตั้งแพ็กเกจ งานจะลบตัวเอง ทุกขั้นตอนแสดงอยู่ใน การตั้งค่า > ประวัติ",
++  "help.dsm_task.a": "ตัวช่วยติดตั้งของแพ็กเกจนี้สร้างงาน “advanced-acme-bootup” ในตัวกำหนดเวลางานของ DSM จึงไม่ต้องบันทึกบัญชี DSM งานนี้เริ่มพร้อมกับ DSM รออยู่เบื้องหลังในฐานะ root โดยไม่เข้าถึงดิสก์ และติดตั้งใบรับรองที่ต่ออายุแล้วด้วยเครื่องมือของ DSM เอง เช่นเดียวกับที่ DSM ทำกับ Let's Encrypt สคริปต์ของงานเป็นของ root และอ่านเฉพาะใบรับรองที่ส่งมอบให้เท่านั้น เมื่อถอนการติดตั้งแพ็กเกจ งานจะถูกลบ",
+   "help.dsm_task.q": "งาน DSM คืออะไร",
+diff --git src/ui/i18n/tr.json src/ui/i18n/tr.json
+index 4a96424..ab4b1b9 100644
+--- src/ui/i18n/tr.json
++++ src/ui/i18n/tr.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "“{name}” DSM görevi ayarlandı ve çalışıyor.",
++  "dsm.task_by_wizard": "“{name}” DSM görevi, kayıtlı bir hesap olmadan sertifikaları yükler. Görevi bu paketin kurulum sihirbazı oluşturur. Görev yoksa paketi yeniden kurun; verilerini koruyabilirsiniz.",
+   "dsm.task_focus_otp": "NAS'ınız tüm yöneticiler için iki adımlı doğrulama istiyor, bu yüzden Advanced ACME kendi hesabını kullanamaz. DSM görevi hesapsız çalışır: parolanız ve yeni bir kodla bir kez daha oturum açın.",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "DSM'de sertifikaları yalnızca yöneticiler yükleyebilir, bu yüzden Advanced ACME'nin yönetici olarak oturum açması gerekir. Kendi parolanız hiçbir zaman kaydedilmesin diye asistan, uzun ve rastgele parolalı ayrı “advanced-acme” hesabını oluşturur. Hesap Denetim Masası > Kullanıcı ve Grup bölümünde görünür. Ayarlar'daki “Hesabı kaldır” ile kaldırın; paketi kaldırıp verilerini silerseniz hesap da silinir.",
+-  "help.dsm_task.a": "Advanced ACME varsayılan olarak DSM Görev Zamanlayıcı'da “Advanced ACME” görevini oluşturur; böylece DSM hesabı saklanması gerekmez. Görev DSM ile başlar, diskleri kullanmadan root olarak arka planda bekler ve yenilenen sertifikaları DSM'nin kendi araçlarıyla yükler; DSM'nin Let's Encrypt için yaptığı gibi. Betiği görevin içinde saklanır, paketin hiçbir dosyasını çalıştırmaz ve yalnızca teslim edilen sertifikaları okur. Advanced ACME'de kaldırırsanız veya paketi kaldırırsanız kendini siler. Her adım Ayarlar > Geçmiş altında listelenir.",
++  "help.dsm_task.a": "Bu paketin kurulum sihirbazı, DSM Görev Zamanlayıcı'da “advanced-acme-bootup” görevini oluşturur; bu nedenle bir DSM hesabının kaydedilmesi gerekmez. Görev DSM ile başlar, disklere erişmeden arka planda root olarak bekler ve DSM'nin Let's Encrypt için yaptığı gibi yenilenen sertifikaları DSM'nin kendi araçlarıyla yükler. Betiği root'a aittir ve yalnızca teslim edilen sertifikaları okur. Paketi kaldırdığınızda görev silinir.",
+   "help.dsm_task.q": "DSM görevi nedir?",
+diff --git src/ui/i18n/zh-CN.json src/ui/i18n/zh-CN.json
+index 1aab1e8..3b3598c 100644
+--- src/ui/i18n/zh-CN.json
++++ src/ui/i18n/zh-CN.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "DSM 任务“{name}”已设置并正常工作。",
++  "dsm.task_by_wizard": "DSM 任务“{name}”无需保存账户即可安装证书。该任务由本套件的安装向导创建。如果任务不存在，请重新安装本套件；数据可以保留。",
+   "dsm.task_focus_otp": "您的 NAS 要求所有管理员使用两步验证，因此 Advanced ACME 无法使用自己的账户。DSM 任务无需账户：请再用密码和新的代码登录一次。",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "在 DSM 中只有管理员可以安装证书，因此 Advanced ACME 必须以管理员身份登录。为了绝不保存您自己的密码，向导会创建一个使用长随机密码的独立账户“advanced-acme”。它显示在“控制面板 > 用户与群组”中。可在设置中通过“移除账户”将其移除；如果卸载套件并删除数据，该账户也会被删除。",
+-  "help.dsm_task.a": "默认情况下，Advanced ACME 会在 DSM 任务计划中创建任务“Advanced ACME”，因此无需存储 DSM 账户。该任务随 DSM 启动，以 root 身份在后台等待且不访问硬盘，使用 DSM 自带的工具安装续订后的证书，就像 DSM 为 Let's Encrypt 所做的那样。它的脚本保存在任务本身中，不运行套件的任何文件，只读取交给它的证书。在 Advanced ACME 中移除它或卸载套件时，它会自行删除。每个步骤都列在“设置 > 历史记录”中。",
++  "help.dsm_task.a": "本套件的安装向导会在 DSM 任务计划中创建任务“advanced-acme-bootup”，因此无需保存 DSM 账户。它随 DSM 启动，以 root 身份在后台等待而不访问硬盘，并使用 DSM 自带的工具安装续期后的证书，与 DSM 处理 Let's Encrypt 的方式相同。其脚本归 root 所有，只读取移交的证书。卸载本套件时，该任务会被删除。",
+   "help.dsm_task.q": "什么是 DSM 任务？",
+diff --git src/ui/i18n/zh-TW.json src/ui/i18n/zh-TW.json
+index c3f1943..c99bdc5 100644
+--- src/ui/i18n/zh-TW.json
++++ src/ui/i18n/zh-TW.json
+@@ -301,2 +301,3 @@
+   "dsm.task_ok": "DSM 任務「{name}」已設定並正常運作。",
++  "dsm.task_by_wizard": "DSM 任務「{name}」不需儲存帳號即可安裝憑證。此任務由本套件的安裝精靈建立。如果任務不存在，請重新安裝本套件；資料可以保留。",
+   "dsm.task_focus_otp": "您的 NAS 要求所有管理員使用兩步驟驗證，因此 Advanced ACME 無法使用自己的帳號。DSM 任務不需帳號：請再以密碼和新的代碼登入一次。",
+@@ -405,3 +406,3 @@
+   "help.dsm_account.a": "在 DSM 中只有管理員可以安裝憑證，因此 Advanced ACME 必須以管理員身分登入。為了絕不儲存您自己的密碼，精靈會建立一個使用長隨機密碼的獨立帳號「advanced-acme」。它會顯示在「控制台 > 使用者與群組」中。可在設定中透過「移除帳號」將其移除；如果解除安裝套件並刪除資料，此帳號也會一併刪除。",
+-  "help.dsm_task.a": "預設情況下，Advanced ACME 會在 DSM 任務排程表中建立任務「Advanced ACME」，因此不需儲存 DSM 帳號。此任務隨 DSM 啟動，以 root 身分在背景等待且不存取硬碟，使用 DSM 本身的工具安裝更新後的憑證，就像 DSM 為 Let's Encrypt 所做的一樣。它的指令碼儲存在任務本身，不會執行套件的任何檔案，只讀取交給它的憑證。在 Advanced ACME 中移除它或解除安裝套件時，它會自行刪除。每個步驟都列在「設定 > 歷史紀錄」中。",
++  "help.dsm_task.a": "本套件的安裝精靈會在 DSM 任務排程表中建立任務「advanced-acme-bootup」，因此不需儲存 DSM 帳號。它會隨 DSM 啟動，以 root 身分在背景等待而不存取硬碟，並使用 DSM 內建的工具安裝更新後的憑證，與 DSM 處理 Let's Encrypt 的方式相同。其指令碼屬於 root，只讀取移交的憑證。解除安裝本套件時，該任務會被刪除。",
+   "help.dsm_task.q": "什麼是 DSM 任務？",

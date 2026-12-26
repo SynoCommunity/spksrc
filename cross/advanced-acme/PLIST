@@ -1,0 +1,7 @@
+rsc:bin/advanced-acme
+rsc:lib/
+rsc:share/
+rsc:tools/oathtool
+rsc:ui/
+rsc:LICENSE
+rsc:VERSION

@@ -1,0 +1,215 @@
+2-factor authentication for DNS plugins, EAB credentials through the environment.
+
+- acme.sh finds the oathtool of this package (src/oathtool), which the plugins for INWX,
+  cyon and 1984 Hosting need for accounts with 2-factor authentication. The interface
+  explains what storing the secret means, in all languages.
+- The EAB credentials go to acme.sh through the environment instead of the command line
+  (see cross/acme.sh/patches/002-credentials-through-a-pipe.patch).
+
+To be dropped once the upstream release has both.
+
+diff --git src/lib/common.sh src/lib/common.sh
+index c554dba..aad9891 100644
+--- src/lib/common.sh
++++ src/lib/common.sh
+@@ -257,8 +257,9 @@ valid_keylength() {
+ # --- acme.sh -----------------------------------------------------------------
+ 
+ # Run the bundled acme.sh with the package's home and config directories.
++# tools/ holds the oathtool that some DNS plugins need for 2-factor authentication.
+ acme() {
+-  "${ACME_HOME}/acme.sh" --home "$ACME_HOME" --config-home "$ACME_CFG" "$@" </dev/null
++  PATH="${AACME_TARGET}/tools:${PATH}" "${ACME_HOME}/acme.sh" --home "$ACME_HOME" --config-home "$ACME_CFG" "$@" </dev/null
+ }
+ 
+ # acme_sh_version [HOME]: version of the acme.sh in HOME (default: active one).
+diff --git src/lib/jobs.sh src/lib/jobs.sh
+index 84a6765..ae54aef 100644
+--- src/lib/jobs.sh
++++ src/lib/jobs.sh
+@@ -146,10 +146,8 @@ job_register() {
+   args=(--register-account --server "$server")
+   echo "@@STEP register"
+   [ -n "$email" ] && args+=(--accountemail "$email")
+-  if [ -n "${AACME_EAB_KID:-}" ]; then
+-    args+=(--eab-kid "$AACME_EAB_KID" --eab-hmac-key "$AACME_EAB_HMAC")
+-  fi
+-  if acme "${args[@]}"; then
++  # The environment, unlike the command line, is readable for the package user only.
++  if ACME_EAB_KID="${AACME_EAB_KID:-}" ACME_EAB_HMAC_KEY="${AACME_EAB_HMAC:-}" acme "${args[@]}"; then
+     echo "@@DONE"
+     return 0
+   fi
+diff --git src/ui/app.js src/ui/app.js
+index 562582f..d050653 100644
+--- src/ui/app.js
++++ src/ui/app.js
+@@ -1081,6 +1081,8 @@
+     add(area, group(t("wiz.dns.options"), plugin.options),
+       plugin.optionsAlt.length ? group(t("wiz.dns.options_alt"), plugin.optionsAlt) : null);
+     if (!keys.length) add(area, notice("info", t("wiz.dns.no_options")));
++    // Secret for the codes of a 2-factor authentication (INWX, cyon, 1984 Hosting)
++    if (keys.some((k) => /(shared|otp)_secret$/i.test(k))) add(area, notice("info", t("wiz.dns.otp_secret")));
+ 
+     add(area, aliasSection(), dnsCheckSection());
+     add(area, wizNav(1, () => {
+diff --git src/ui/i18n/cs.json src/ui/i18n/cs.json
+index 7c04c44..b6ffc40 100644
+--- src/ui/i18n/cs.json
++++ src/ui/i18n/cs.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Tento plugin nepotřebuje přístupové údaje nebo je čte z vlastní konfigurace.",
++  "wiz.dns.otp_secret": "Pomocí tajného klíče pro dvoufázové ověření si Advanced ACME vytváří kódy pro obnovení samo. Klíč je na tomto NASu uložen vedle hesla; kdo může číst obojí, může se přihlásit u vašeho poskytovatele. Bezpečnější: samostatný uživatel u poskytovatele, který smí měnit jen záznamy DNS. „oathtool“ je součástí tohoto balíčku.",
+ 
+diff --git src/ui/i18n/da.json src/ui/i18n/da.json
+index d2348ef..d3d068c 100644
+--- src/ui/i18n/da.json
++++ src/ui/i18n/da.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Dette plugin kræver ingen adgangsoplysninger eller læser dem fra sin egen konfiguration.",
++  "wiz.dns.otp_secret": "Med 2-faktor-hemmeligheden laver Advanced ACME selv koderne til fornyelser. Hemmeligheden gemmes sammen med adgangskoden på denne NAS, så den, der kan læse begge, kan logge ind hos din udbyder. Sikrere: en separat bruger hos udbyderen, som kun må ændre DNS-poster. “oathtool” følger med i denne pakke.",
+ 
+diff --git src/ui/i18n/de.json src/ui/i18n/de.json
+index 4f219e3..e4977bc 100644
+--- src/ui/i18n/de.json
++++ src/ui/i18n/de.json
+@@ -205,2 +205,3 @@
+   "wiz.dns.no_options": "Dieses Plugin braucht keine Zugangsdaten oder liest sie aus seiner eigenen Konfiguration.",
++  "wiz.dns.otp_secret": "Mit dem 2-Faktor-Geheimnis erzeugt Advanced ACME die Codes für Erneuerungen selbst. Das Geheimnis liegt neben dem Passwort auf dieser NAS; wer beides lesen kann, kann sich bei Ihrem Anbieter anmelden. Sicherer: ein eigener Benutzer beim Anbieter, der nur DNS-Einträge ändern darf. „oathtool“ ist in diesem Paket enthalten.",
+ 
+diff --git src/ui/i18n/en.json src/ui/i18n/en.json
+index 1705eec..e2b1456 100644
+--- src/ui/i18n/en.json
++++ src/ui/i18n/en.json
+@@ -205,2 +205,3 @@
+   "wiz.dns.no_options": "This plugin needs no access data, or reads it from its own configuration.",
++  "wiz.dns.otp_secret": "With the 2-factor secret, Advanced ACME creates the codes for renewals itself. The secret is stored next to the password on this NAS, so whoever can read both can sign in to your provider. Safer: a separate user at the provider that may only change DNS entries. “oathtool” is included in this package.",
+ 
+diff --git src/ui/i18n/es.json src/ui/i18n/es.json
+index d8e9c5e..fcaf98f 100644
+--- src/ui/i18n/es.json
++++ src/ui/i18n/es.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Este plugin no necesita datos de acceso o los lee de su propia configuración.",
++  "wiz.dns.otp_secret": "Con el secreto de la verificación en dos pasos, Advanced ACME genera por sí mismo los códigos para las renovaciones. El secreto se guarda junto a la contraseña en este NAS; quien pueda leer ambos puede iniciar sesión en su proveedor. Más seguro: un usuario aparte en el proveedor que solo pueda cambiar entradas DNS. «oathtool» está incluido en este paquete.",
+ 
+diff --git src/ui/i18n/fr.json src/ui/i18n/fr.json
+index 6a7d673..c1de859 100644
+--- src/ui/i18n/fr.json
++++ src/ui/i18n/fr.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Ce plugin ne nécessite pas d'identifiants ou les lit dans sa propre configuration.",
++  "wiz.dns.otp_secret": "Avec le secret de l’authentification à 2 facteurs, Advanced ACME crée lui-même les codes pour les renouvellements. Le secret est enregistré à côté du mot de passe sur ce NAS ; quiconque peut lire les deux peut se connecter chez votre fournisseur. Plus sûr : un utilisateur distinct chez le fournisseur, autorisé uniquement à modifier les entrées DNS. « oathtool » est inclus dans ce paquet.",
+ 
+diff --git src/ui/i18n/hu.json src/ui/i18n/hu.json
+index 4c0fd5d..c128582 100644
+--- src/ui/i18n/hu.json
++++ src/ui/i18n/hu.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Ennek a bővítménynek nincs szüksége hozzáférési adatokra, vagy a saját konfigurációjából olvassa be őket.",
++  "wiz.dns.otp_secret": "A kétfaktoros titokkal az Advanced ACME maga állítja elő a megújításokhoz szükséges kódokat. A titok a jelszó mellett tárolódik ezen a NAS-on; aki mindkettőt el tudja olvasni, be tud jelentkezni a szolgáltatójánál. Biztonságosabb: külön felhasználó a szolgáltatónál, aki csak DNS-bejegyzéseket módosíthat. Az „oathtool” része ennek a csomagnak.",
+ 
+diff --git src/ui/i18n/it.json src/ui/i18n/it.json
+index 4a67206..a899156 100644
+--- src/ui/i18n/it.json
++++ src/ui/i18n/it.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Questo plugin non richiede dati di accesso o li legge dalla propria configurazione.",
++  "wiz.dns.otp_secret": "Con il segreto della verifica in due passaggi, Advanced ACME crea da solo i codici per i rinnovi. Il segreto è salvato accanto alla password su questo NAS: chi può leggere entrambi può accedere al tuo fornitore. Più sicuro: un utente separato presso il fornitore che possa modificare solo le voci DNS. “oathtool” è incluso in questo pacchetto.",
+ 
+diff --git src/ui/i18n/ja.json src/ui/i18n/ja.json
+index c241bff..f4b7f0e 100644
+--- src/ui/i18n/ja.json
++++ src/ui/i18n/ja.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "このプラグインはアクセス情報を必要としないか、独自の設定から読み込みます。",
++  "wiz.dns.otp_secret": "2 要素認証のシークレットを使うと、Advanced ACME が更新用のコードを自動で作成します。シークレットはパスワードと並んでこの NAS に保存されるため、両方を読める人はプロバイダーにサインインできます。より安全な方法は、DNS レコードの変更だけが許可された専用ユーザーをプロバイダーで用意することです。「oathtool」は本パッケージに含まれています。",
+ 
+diff --git src/ui/i18n/ko.json src/ui/i18n/ko.json
+index 8845a4c..9b144b9 100644
+--- src/ui/i18n/ko.json
++++ src/ui/i18n/ko.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "이 플러그인은 접속 정보가 필요 없거나 자체 구성에서 읽어 옵니다.",
++  "wiz.dns.otp_secret": "2단계 인증 비밀 키가 있으면 Advanced ACME가 갱신에 필요한 코드를 직접 만듭니다. 비밀 키는 이 NAS에 비밀번호와 함께 저장되므로 둘 다 읽을 수 있는 사람은 공급자에 로그인할 수 있습니다. 더 안전한 방법은 DNS 항목만 변경할 수 있는 별도 사용자를 공급자에 만드는 것입니다. “oathtool”은 이 패키지에 포함되어 있습니다.",
+ 
+diff --git src/ui/i18n/nb.json src/ui/i18n/nb.json
+index 8d5f3cb..cef4b13 100644
+--- src/ui/i18n/nb.json
++++ src/ui/i18n/nb.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Denne pluginen trenger ingen tilgangsopplysninger eller leser dem fra sin egen konfigurasjon.",
++  "wiz.dns.otp_secret": "Med 2-faktorhemmeligheten lager Advanced ACME kodene for fornyelser selv. Hemmeligheten lagres ved siden av passordet på denne NAS-en, så den som kan lese begge, kan logge på hos leverandøren din. Tryggere: en egen bruker hos leverandøren som bare kan endre DNS-oppføringer. «oathtool» følger med i denne pakken.",
+ 
+diff --git src/ui/i18n/nl.json src/ui/i18n/nl.json
+index 273d0ea..3e6fb28 100644
+--- src/ui/i18n/nl.json
++++ src/ui/i18n/nl.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Deze plugin heeft geen toegangsgegevens nodig of leest ze uit zijn eigen configuratie.",
++  "wiz.dns.otp_secret": "Met het 2-factor-geheim maakt Advanced ACME de codes voor verlengingen zelf aan. Het geheim staat naast het wachtwoord op deze NAS; wie beide kan lezen, kan bij uw provider inloggen. Veiliger: een aparte gebruiker bij de provider die alleen DNS-records mag wijzigen. ‘oathtool’ is in dit pakket inbegrepen.",
+ 
+diff --git src/ui/i18n/pl.json src/ui/i18n/pl.json
+index e359057..ec63b6e 100644
+--- src/ui/i18n/pl.json
++++ src/ui/i18n/pl.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Ta wtyczka nie potrzebuje danych dostępowych lub odczytuje je z własnej konfiguracji.",
++  "wiz.dns.otp_secret": "Dzięki sekretowi weryfikacji dwuetapowej Advanced ACME sam tworzy kody potrzebne do odnowień. Sekret jest zapisany obok hasła na tym serwerze NAS; kto może odczytać oba, może zalogować się u Twojego dostawcy. Bezpieczniej: osobny użytkownik u dostawcy, który może zmieniać tylko wpisy DNS. „oathtool” jest zawarty w tym pakiecie.",
+ 
+diff --git src/ui/i18n/pt-BR.json src/ui/i18n/pt-BR.json
+index 876f963..b575f19 100644
+--- src/ui/i18n/pt-BR.json
++++ src/ui/i18n/pt-BR.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Este plugin não precisa de dados de acesso ou os lê da própria configuração.",
++  "wiz.dns.otp_secret": "Com o segredo da verificação em duas etapas, o Advanced ACME cria sozinho os códigos para as renovações. O segredo fica armazenado ao lado da senha neste NAS; quem puder ler ambos pode entrar no seu provedor. Mais seguro: um usuário separado no provedor que só possa alterar entradas DNS. O “oathtool” está incluído neste pacote.",
+ 
+diff --git src/ui/i18n/ru.json src/ui/i18n/ru.json
+index 31fac5b..7996c6c 100644
+--- src/ui/i18n/ru.json
++++ src/ui/i18n/ru.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Этому плагину не нужны данные доступа, либо он читает их из собственной конфигурации.",
++  "wiz.dns.otp_secret": "С секретом двухфакторной аутентификации Advanced ACME сам создаёт коды для продления. Секрет хранится на этом NAS рядом с паролем: тот, кто может прочитать и то и другое, сможет войти к вашему провайдеру. Безопаснее: отдельный пользователь у провайдера, которому разрешено менять только записи DNS. «oathtool» входит в этот пакет.",
+ 
+diff --git src/ui/i18n/sv.json src/ui/i18n/sv.json
+index 76f9418..a45e150 100644
+--- src/ui/i18n/sv.json
++++ src/ui/i18n/sv.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Det här pluginet behöver inga inloggningsuppgifter eller läser dem från sin egen konfiguration.",
++  "wiz.dns.otp_secret": "Med tvåfaktorshemligheten skapar Advanced ACME själv koderna för förnyelser. Hemligheten sparas bredvid lösenordet på denna NAS, så den som kan läsa båda kan logga in hos din leverantör. Säkrare: en egen användare hos leverantören som bara får ändra DNS-poster. ”oathtool” ingår i det här paketet.",
+ 
+diff --git src/ui/i18n/th.json src/ui/i18n/th.json
+index 79d62f5..c79adc2 100644
+--- src/ui/i18n/th.json
++++ src/ui/i18n/th.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "ปลั๊กอินนี้ไม่ต้องใช้ข้อมูลเข้าถึง หรืออ่านจากการกำหนดค่าของตัวเอง",
++  "wiz.dns.otp_secret": "เมื่อมีข้อมูลลับของการยืนยันตัวตนแบบ 2 ขั้นตอน Advanced ACME จะสร้างรหัสสำหรับการต่ออายุเอง ข้อมูลลับถูกเก็บไว้ข้างรหัสผ่านบน NAS นี้ ผู้ที่อ่านได้ทั้งสองอย่างจึงลงชื่อเข้าใช้ผู้ให้บริการของคุณได้ วิธีที่ปลอดภัยกว่าคือใช้ผู้ใช้แยกต่างหากที่ผู้ให้บริการซึ่งแก้ไขได้เฉพาะระเบียน DNS “oathtool” รวมอยู่ในแพ็กเกจนี้แล้ว",
+ 
+diff --git src/ui/i18n/tr.json src/ui/i18n/tr.json
+index ab4b1b9..6dcbce2 100644
+--- src/ui/i18n/tr.json
++++ src/ui/i18n/tr.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "Bu eklenti erişim bilgisi gerektirmez ya da bunları kendi yapılandırmasından okur.",
++  "wiz.dns.otp_secret": "2 faktörlü doğrulama gizli anahtarıyla Advanced ACME, yenileme kodlarını kendisi oluşturur. Gizli anahtar bu NAS'ta parolanın yanında saklanır; ikisini de okuyabilen kişi sağlayıcınızda oturum açabilir. Daha güvenlisi: sağlayıcıda yalnızca DNS kayıtlarını değiştirebilen ayrı bir kullanıcı. “oathtool” bu pakete dahildir.",
+ 
+diff --git src/ui/i18n/zh-CN.json src/ui/i18n/zh-CN.json
+index 3b3598c..5fad8b5 100644
+--- src/ui/i18n/zh-CN.json
++++ src/ui/i18n/zh-CN.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "此插件不需要访问信息，或从自身配置中读取。",
++  "wiz.dns.otp_secret": "有了双重验证密钥，Advanced ACME 会自行生成续期所需的验证码。该密钥与密码一起保存在这台 NAS 上，能同时读取两者的人即可登录您的提供商。更安全的做法：在提供商处使用只能修改 DNS 记录的单独用户。“oathtool”已包含在本套件中。",
+ 
+diff --git src/ui/i18n/zh-TW.json src/ui/i18n/zh-TW.json
+index c99bdc5..b4f68c2 100644
+--- src/ui/i18n/zh-TW.json
++++ src/ui/i18n/zh-TW.json
+@@ -209,2 +209,3 @@
+   "wiz.dns.no_options": "此外掛程式不需要存取資訊，或會從自身設定中讀取。",
++  "wiz.dns.otp_secret": "有了雙重驗證密鑰，Advanced ACME 會自行產生更新所需的驗證碼。該密鑰與密碼一起儲存在這台 NAS 上，能同時讀取兩者的人即可登入您的供應商。更安全的做法：在供應商處使用只能修改 DNS 記錄的獨立使用者。「oathtool」已包含在本套件中。",
+ 
