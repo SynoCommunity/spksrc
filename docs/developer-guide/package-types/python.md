@@ -287,6 +287,16 @@ still support the prefix syntax below:
 `pure:`, `abi3:` and `crossenv:` may also prefix a line to force that wheel's
 build type.
 
+The split requirement files under `python/crossenv/` and wheel-local
+`python/<wheel>/crossenv/` directories are monitored by Dependabot for updates
+to the controlled crossenv build and test tooling. `pip`, `Cython`, and
+`msgpack` are ignored because their versions are tied to toolchain constraints.
+
+Dependabot also monitors the requirements of the controlled Python and
+python-wheels packages under `spk/python3*/src/` and `native/python3*/src/`.
+Other SPK requirement files are intentionally excluded because their pinned
+versions belong to the application release (for example Home Assistant).
+
 ## The `python/` tree (exception wheels)
 
 When a wheel is poorly handled by the default `pip` build — it needs meson,
