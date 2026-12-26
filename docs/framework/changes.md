@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log"
+??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log (#7952)"
 
     - **What:** the crossenv and wheel recipes write their logs through `runlog.mk`
       (`$(RUNLOG_BLOCK)` ... `$(call RUNLOG_BLOCK_END,<log>)`) instead of a `tee` of their
