@@ -62,6 +62,7 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr data-category="Desktop"><td><a href="dsm-dark-mode/">Dark Mode for DSM</a></td><td>Desktop</td><td>Dark theme for the DSM desktop</td></tr>
     <tr data-category="Downloads"><td><a href="deluge/">Deluge</a></td><td>Downloads</td><td>Feature-rich BitTorrent client</td></tr>
     <tr data-category="Network"><td><a href="dnscrypt-proxy/">dnscrypt-proxy</a></td><td>Network</td><td>DNS encryption proxy</td></tr>
+    <tr data-category="Desktop"><td><a href="driftwall/">Driftwall</a></td><td>Desktop</td><td>Animated wallpapers for the DSM 7 desktop</td></tr>
     <tr data-category="Backup"><td><a href="duplicity/">Duplicity</a></td><td>Backup</td><td>Encrypted bandwidth-efficient backup</td></tr>
     <tr data-category="Media"><td><a href="ffmpeg/">FFmpeg</a></td><td>Media</td><td>Complete multimedia framework</td></tr>
     <tr data-category="Web Apps"><td><a href="file-browser/">File Browser</a></td><td>Web Apps</td><td>Web file browser</td></tr>

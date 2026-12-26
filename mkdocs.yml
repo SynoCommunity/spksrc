@@ -196,6 +196,7 @@ nav:
       - WeTTY: packages/wetty.md
     - Desktop:
       - Dark Mode for DSM: packages/dsm-dark-mode.md
+      - Driftwall: packages/driftwall.md
     - Development:
       - Git: packages/git.md
       - PostgreSQL: packages/postgresql.md

@@ -1,0 +1,12 @@
+[{
+  "step_title": "Driftwall deinstallieren",
+  "items": [{
+    "desc": "Nach dem Neuladen zeigt DSM wieder seinen eigenen Hintergrund. Die Dateien in Ihrem Hintergrundordner werden nie gelöscht."
+  }, {
+    "type": "multiselect",
+    "subitems": [{
+      "key": "wizard_delete_data",
+      "desc": "Auch die Einstellungen von Driftwall und seine Kopien Ihrer Hintergründe löschen. Das kann nicht rückgängig gemacht werden."
+    }]
+  }]
+}]

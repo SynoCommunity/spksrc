@@ -1,0 +1,12 @@
+[{
+  "step_title": "Uninstall Driftwall",
+  "items": [{
+    "desc": "DSM's own wallpaper comes back when people reload DSM. The files in your wallpaper folder are never deleted."
+  }, {
+    "type": "multiselect",
+    "subitems": [{
+      "key": "wizard_delete_data",
+      "desc": "Also delete Driftwall's settings and its copies of your wallpapers. This can't be undone."
+    }]
+  }]
+}]
