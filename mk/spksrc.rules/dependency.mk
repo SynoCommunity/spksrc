@@ -63,8 +63,6 @@ native-depend_msg_target:
 
 # The env -i native loops (this one and depend_target's) stay without FWRD_ARGS: host tools,
 # and the one that cares (native/rustc-1.98) sets a `?=` default a forwarded 0 would break.
-# Without LOG_DIR either: like a meta spk, each logs beside its own work dir, which outlives
-# the package that asked for it.
 native-depend: native-depend_msg_target
 	@set -e; \
 	for native in $$($(MAKE) -s dependency-flat DEPENDS_TYPE="DEPENDS BUILD_DEPENDS OPTIONAL_DEPENDS" | grep "^native/"); \

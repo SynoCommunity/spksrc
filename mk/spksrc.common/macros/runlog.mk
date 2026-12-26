@@ -8,8 +8,8 @@
 # returns. The screen's copy is left as it is.
 _log_filter = sed -r "s/\x1B(\[[?]?[0-9;]*[A-Za-z]|[(]B)//g; s/\r//g"
 
-# Copy stdin to the screen and append it, filtered, to log $(1). Needs bash.
-_log_tee = tee >($(_log_filter) >> "$(1)")
+# Copy stdin to the screen and append it, filtered, to log $(1), or to several. Needs bash.
+_log_tee = tee >($(_log_filter) | tee --append $(1) >/dev/null)
 
 # Macro: run a command, teeing its output into a log
 #
@@ -25,7 +25,7 @@ _log_tee = tee >($(_log_filter) >> "$(1)")
 # their pass-through branch and nothing is written twice.
 define _runlog
 if [ -z "$$LOGGING_ENABLED" ]; then \
-    LOGGING_ENABLED=1 script -q -e -c "$(1)" /dev/null \
+    LOGGING_ENABLED=1 script -q -e -E never -c "$(1)" /dev/null \
         | $(call _log_tee,$(2)) ; \
 else \
     $(1) ; \
@@ -73,4 +73,4 @@ endef
 # For the crossenv and the wheels, whose logs are written apart from the build's: unlike RUNLOG,
 # under LOGGING_ENABLED too. The recipe fails when the block does.
 RUNLOG_BEGIN = set -o pipefail ; {
-RUNLOG_END   = } > >(mkdir -p "$(dir $(1))" ; $(call _log_tee,$(1))) 2>&1
+RUNLOG_END   = } > >(mkdir -p $(dir $(1)) ; $(call _log_tee,$(1))) 2>&1

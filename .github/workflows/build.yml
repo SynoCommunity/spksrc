@@ -776,8 +776,8 @@ jobs:
               done
           done
 
-          # ── Host tools and overlays log in their own directory ──
-          find native overlay -mindepth 2 -maxdepth 2 -type f \( -name "build-*.log" -o -name "status-*.log" \) -print0 2>/dev/null \
+          # ── Host tools, toolchains, toolkits and overlays log in their own directory ──
+          find native overlay toolchain toolkit -mindepth 2 -maxdepth 2 -type f \( -name "build-*.log" -o -name "status-*.log" \) -print0 2>/dev/null \
           | while IFS= read -r -d '' logfile; do
               mkdir -p "collected_logs/$(dirname "$logfile")"
               cp -p "$logfile" "collected_logs/$logfile"

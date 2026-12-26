@@ -293,14 +293,16 @@ DISABLE_PARALLEL_MAKE = 1
 
 Build output is logged to:
 
-- `build-<arch>-<tcversion>.log` - Everything the package's build prints
+- `build-<arch>-<tcversion>.log` - Everything the package's build prints, its prerequisites included
 - `work-<arch>-<tcversion>/logs/crossenv-<name>.log` - The making of one crossenv, `default` or a wheel's own
 - `work-<arch>-<tcversion>/logs/wheel-<name>.log` - The compilation and installation of one wheel; `pure` for all those not compiled
 - `build-native.log` - A host tool's build, in its own `native/<name>/`
-- `status-build.log` - When each package started and ended. The lines of a prerequisite built in its own directory (overlay, host tool, meta) are there and in the packages that asked for it, up to the one the build was started in
+- `status-build.log` - When each package started and ended. The lines of a prerequisite built in its own directory (toolchain, overlay, host tool, meta) are there and in the packages that asked for it, up to the one the build was started in
 
-They are written in the directory of the package being built. A meta package (`spk/python314`),
-a host tool and an overlay log in their own, beside the work directory other packages reuse.
+The directory a build is started in gathers the logs of all it sets off. The directories that
+keep what they make in their own work dir, for others to use later, have their copy too:
+`native/`, `toolchain/`, `toolkit/`, `overlay/`, and a meta package (`spk/python314`). `cross/`,
+`python/`, `driver/` and `kernel/` build into the asking package's work dir and log only there.
 
 The `MSG` macro provides consistent message formatting:
 

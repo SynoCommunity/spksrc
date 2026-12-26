@@ -59,11 +59,13 @@ all-$(TARGET_TYPE): $(addprefix $(TARGET_TYPE)-arch-,$(TARGET_ARCH))
 
 pre-build-native: SHELL:=/bin/bash
 pre-build-native:
-	@set -o pipefail; { \
+	@$(RUNLOG_BEGIN) \
 	   $(MSG) Pre-build native dependencies for parallel build [START] ; \
 	   env $(ENV) $(MAKE) native-depend ; \
 	   $(MSG) Pre-build native dependencies for parallel build [END] ; \
-	} ; [ $${PIPESTATUS[0]} -eq 0 ] || false
+	$(call RUNLOG_END,$(_NATIVE_PASS_LOG))
+# In the log of each arch asked for by name; all-supported and the like have one of its own.
+_NATIVE_PASS_LOG = $(or $(patsubst arch-%,build-%.log,$(filter arch-%,$(MAKECMDGOALS))),build-native.log)
 
 # Per-package, so out of FWRD_VARS, which crosses into other packages. Passed only when
 # set: an empty argument would override the child's own assignment.
@@ -100,6 +102,12 @@ build-arch-%: SHELL:=/bin/bash
 build-arch-%: 
 	@$(MSG) BUILDING package for arch $* with SynoCommunity toolchain 
 	@$(call STATUS,$*,$(NAME),[BEGIN])
+	@# The toolchain and its overlays before the reports, seen and logged: check's walk of the
+	@# tree would install them muted. Nothing to do, and to show, once they are there.
+	@if [ -d $(BASEDIR)/toolchain/syno-$* ] ; then \
+	   MAKEFLAGS= flock $(BASEDIR)/toolchain/syno-$*/work.lock $(MAKE) $(FWRD_ARGS) --no-print-directory \
+	      WORK_DIR=$(BASEDIR)/toolchain/syno-$*/work -C $(BASEDIR)/toolchain/syno-$* toolchain ; \
+	fi
 	@# What the build starts with, at the head of its log: its overlays, with its switches,
 	@# then the gates it fails. Informational: a report that fails does not fail the build.
 	@$(MSG) "$(_ovl_rule)"

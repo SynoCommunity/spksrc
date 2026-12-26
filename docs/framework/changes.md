@@ -131,9 +131,10 @@ If you only read one thing, read this. The details are in the dated log below.
     - **What:** each crossenv and each wheel has a complete log of its own, in the work dir:
       `work-<arch>-<vers>/logs/crossenv-<name>.log` and `wheel-<name>.log`, `wheel-pure.log`
       for those not compiled. Only `build-<arch>.log`, the whole build, and
-      `status-build.log` stay beside the Makefile. Host tools and overlays log in their own
-      directory (`native/<name>/build-native.log`), beside the work dir other packages reuse;
-      their `status-build.log` lines also go to the packages that asked for them.
+      `status-build.log` stay beside the Makefile. `build-<arch>.log` gathers all the build
+      sets off, host tools, toolchain and overlays included, now seen on the screen too; each
+      of these keeps a copy in its own directory (`native/<name>/build-native.log`), as do
+      `status-build.log` lines.
       An overlay's reads `ARCH: qoriq-6.2.4, NAME: overlay (rust-1.82 for gcc-4.9.3) [ACTIVE]`,
       `[ACTIVE]` when the build that installs it uses it.
       Every status line comes from one macro, `$(call STATUS,<arch>,<name>)`, and reads alike:

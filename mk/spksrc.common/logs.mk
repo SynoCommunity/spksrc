@@ -64,12 +64,16 @@ endif
 CROSSENV_LOG = $(WORK_DIR)/logs/crossenv-$(CROSSENV_WHEEL).log
 WHEEL_LOG    = $(WORK_DIR)/logs/wheel-$(if $(filter pure,$(WHEEL_TYPE)),pure,$(or $(WHEEL_NAME),$(PKG_REAL_NAME),$(PKG_NAME))).log
 
-# Several files at times, tee writes to each: a make started through an `env -i` (host tool,
-# overlay, meta) receives those of the packages that asked for it, and adds its own, last.
+# Several files at times, tee writes to each: a make that logs in its own directory (host tool,
+# toolchain, overlay, meta) receives those of the packages that asked for it, and adds its own, last.
 # So the package a build was started in shows its prerequisites at work.
 _STATUS_LOG_OWN := $(LOG_DIR)/status-build.log
 ifeq ($(filter $(_STATUS_LOG_OWN),$(STATUS_LOG)),)
 STATUS_LOG += $(_STATUS_LOG_OWN)
+endif
+# Not from the repo root, which only orchestrates.
+ifneq ($(CURDIR),$(BASEDIR))
+export STATUS_LOG
 endif
 # What an `env -i` hands on: these, and the overlays this build uses, which an overlay's own
 # make cannot tell.
