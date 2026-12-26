@@ -1,0 +1,20 @@
+{
+  ".url": {
+    "com.homegallery.native": {
+      "type": "url",
+      "icon": "images/homegallery-{0}.png",
+      "title": "Home Gallery",
+      "desc": "Open Home Gallery",
+      "url": "https://gallery.example.net",
+      "allUsers": true
+    },
+    "com.homegallery.native.settings": {
+      "type": "url",
+      "icon": "images/homegallery-{0}.png",
+      "title": "Home Gallery Package Settings",
+      "desc": "Configure Home Gallery service settings",
+      "url": "https://gallery.example.net/package-settings",
+      "allUsers": false
+    }
+  }
+}
