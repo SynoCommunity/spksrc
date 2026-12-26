@@ -61,6 +61,7 @@ endif
 
 wheel_compile_target: SHELL:=/bin/bash
 wheel_compile_target: pre_wheel_compile_target
+	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, WHEEL: %s==%s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(ARCH)-$(TCVERSION)" "$(WHEEL_NAME)" "$(WHEEL_VERSION)") | tee --append $(STATUS_LOG)
 ifneq ($(WHEEL_TYPE),pure)
 	$(if $(wildcard $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(file <$(CROSSENV_WHEEL_PATH)/build/python-cc.mk)))
 	@localCFLAGS=($$(echo $(WHEELS_CFLAGS) | sed -e 's/ \[/\n\[/g' | grep -i $(WHEEL_NAME) | cut -f2 -d] | xargs)) ; \

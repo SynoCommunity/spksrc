@@ -76,7 +76,7 @@ pre_wheel_target: wheel_msg_target
 
 wheel-%:
 ifneq ($(strip $(WHEELS)),)
-	@$(MSG) $(MAKE) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) WHEELS=\"$(WHEELS)\" wheel | tee --append $(WHEEL_LOG)
+	@$(MSG) $(MAKE) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) WHEELS=\"$(WHEELS)\" wheel | tee --append $(LOG_DIR)/build-$(firstword $(subst -, ,$*))-$(lastword $(subst -, ,$*))-wheel.log
 	@MAKEFLAGS= $(MAKE) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) WHEELS="$(WHEELS)" $(WHEEL_SUBMAKE_VARS) wheel --no-print-directory || false
 else
 	$(error No python wheel to process)
