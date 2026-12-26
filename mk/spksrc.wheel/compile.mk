@@ -61,6 +61,7 @@ endif
 
 wheel_compile_target: SHELL:=/bin/bash
 wheel_compile_target: pre_wheel_compile_target
+	@$(call STATUS,$(ARCH)-$(TCVERSION),wheel ($(WHEEL_NAME)==$(WHEEL_VERSION)))
 ifneq ($(WHEEL_TYPE),pure)
 	$(if $(wildcard $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(file <$(CROSSENV_WHEEL_PATH)/build/python-cc.mk)))
 	@$(RUNLOG_BEGIN) \

@@ -28,6 +28,12 @@ endif
 
 ##
 
+ifeq ($(strip $(FLOCK_TIMEOUT)),)
+FLOCK_TIMEOUT = 300
+endif
+
+###
+
 ifeq ($(strip $(PRE_WHEEL_DOWNLOAD_TARGET)),)
 PRE_WHEEL_DOWNLOAD_TARGET = pre_wheel_download_target
 else
@@ -60,6 +66,8 @@ ifeq ($(wildcard $(PIP_CACHE_DIR)),)
 	@mkdir -p $(PIP_CACHE_DIR)
 endif
 	@$(MSG) Downloading wheel [$(WHEEL_NAME)], version [$(WHEEL_VERSION)] ; \
+	exec 9>"$(PIP_DISTRIB_DIR)/.wheel-download.lock" ; \
+	flock --timeout $(FLOCK_TIMEOUT) --exclusive 9 || exit 1 ; \
 	if [ "$(WHEEL_URL)" ] ; then \
 	   echo "WARNING: Skipping download URL - Downloaded at build time" ; \
 	elif [ "$(WHEEL_TYPE)" = "pure" ] && [ ! "$(WHEELS_OFFLINE)" = "1" ]; then \
@@ -72,15 +80,17 @@ endif
 	   pkgUrl=$$(eval $${query} 2>/dev/null) ; \
 	   outFile=$$(basename $${pkgUrl} 2>/dev/null) ; \
 	   if [ "$${outFile}" = "" ]; then \
-	      echo "ERROR: Unable to find version on pypi.org for [$(WHEEL_NAME)]" ; \
+	      echo "ERROR: Unable to find version on pypi.org for [$(WHEEL_NAME)]" >&2 ; \
+	      exit 1 ; \
 	   elif [ -s $(PIP_DISTRIB_DIR)/$${outFile} ]; then \
 	      echo "INFO: File already exists [$${outFile}]" ; \
 	   else \
 	      echo "wget --secure-protocol=TLSv1_2 -nv -O $(PIP_DISTRIB_DIR)/$${outFile}.part -nc $${pkgUrl}" ; \
-	      wget --secure-protocol=TLSv1_2 -nv -O $(PIP_DISTRIB_DIR)/$${outFile}.part -nc $${pkgUrl} ; \
-	      mv $(PIP_DISTRIB_DIR)/$${outFile}.part $(PIP_DISTRIB_DIR)/$${outFile} ; \
+	      wget --secure-protocol=TLSv1_2 -nv -O $(PIP_DISTRIB_DIR)/$${outFile}.part -nc $${pkgUrl} || exit 1 ; \
+	      mv $(PIP_DISTRIB_DIR)/$${outFile}.part $(PIP_DISTRIB_DIR)/$${outFile} || exit 1 ; \
 	   fi ; \
-	fi
+	fi ; \
+	flock -u 9
 
 post_wheel_download_target: $(WHEEL_DOWNLOAD_TARGET)
 
