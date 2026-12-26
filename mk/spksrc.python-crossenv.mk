@@ -165,16 +165,16 @@ export PYTHONPATH = $(PYTHON_LIB_NATIVE):$(PYTHON_STAGING_INSTALL_PREFIX)/lib/py
 # crossenv stubs platform.libc_ver() as ("", ""), which some builds read as musl
 # (curl_cffi); DSM is glibc on every arch, so the stub reports TC_GLIBC.
 define crossenv_libc_glibc
-    @$(RUNLOG_BLOCK) \
+    @$(RUNLOG_BEGIN) \
     $(MSG) "platform.libc_ver(): glibc $(TC_GLIBC), not crossenv's empty stub" ; \
     sed -i '/^def libc_ver/,/return/ s/return ("", "")/return ("glibc", "$(TC_GLIBC)")/' $(CROSSENV_PATH)/lib/platform-patch.py ; \
     grep -q 'return ("glibc", "[0-9][0-9.]*")' $(CROSSENV_PATH)/lib/platform-patch.py ; \
-    $(call RUNLOG_BLOCK_END,$(CROSSENV_LOG))
+    $(call RUNLOG_END,$(CROSSENV_LOG))
 endef
 
 build_crossenv_target: SHELL:=/bin/bash
 build_crossenv_target: pre_crossenv_target
-	@$(RUNLOG_BLOCK) \
+	@$(RUNLOG_BEGIN) \
 	$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, CROSSENV: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(ARCH)-$(TCVERSION)" "$(CROSSENV_WHEEL)") | tee --append $(STATUS_LOG) ; \
 	$(MSG) Python sources: $(wildcard $(PYTHON_WORK_DIR)/Python-[0-9]*) ; \
 	$(MSG) crossenv requirement definition: $(CROSSENV_REQUIREMENTS) ; \
@@ -196,17 +196,17 @@ build_crossenv_target: pre_crossenv_target
 	                        --env LIBRARY_PATH= \
 	                        --machine $(TC_TARGET) \
 	                        "$(CROSSENV_PATH)" ; \
-	$(call RUNLOG_BLOCK_END,$(CROSSENV_LOG))
+	$(call RUNLOG_END,$(CROSSENV_LOG))
 	$(crossenv_libc_glibc)
 ifeq ($(CROSSENV_WHEEL),default)
-	@$(RUNLOG_BLOCK) \
+	@$(RUNLOG_BEGIN) \
 	$(MSG) Setting default crossenv $(CROSSENV_PATH) ; \
 	$(MSG) ln -sf crossenv-default $(WORK_DIR)/crossenv ; \
 	$(RUN) rm -f $(WORK_DIR)/crossenv ; \
 	$(RUN) ln -sf crossenv-default $(WORK_DIR)/crossenv ; \
-	$(call RUNLOG_BLOCK_END,$(CROSSENV_LOG))
+	$(call RUNLOG_END,$(CROSSENV_LOG))
 endif
-	@$(RUNLOG_BLOCK) \
+	@$(RUNLOG_BEGIN) \
 	$(RUN) wget --no-verbose --timeout=30 --tries=$(or $(DOWNLOAD_TRIES),2) --waitretry=10 --retry-connrefused \
 	     --retry-on-http-error=429,500,502,503,504 -O $(CROSSENV_PATH)/build/get-pip.py \
 	     https://bootstrap.pypa.io/get-pip.py || { echo "ERROR: cannot download get-pip.py" ; exit 1 ; } ; \
@@ -218,7 +218,7 @@ endif
 	$(MSG) crossenv-$(CROSSENV_WHEEL)/cross default packages: $(CROSSENV_CROSS_PIP), $(CROSSENV_CROSS_SETUPTOOLS), $(CROSSENV_CROSS_WHEEL) ; \
 	$(RUN) $$(which cross-python) $(CROSSENV_PATH)/build/get-pip.py $(CROSSENV_CROSS_PIP) --no-setuptools --no-wheel --disable-pip-version-check || exit 1 ; \
 	$(RUN) $$(which cross-pip) $(PIP_BASIC_OPT) --cache-dir $(PIP_CACHE_DIR) install $(CROSSENV_CROSS_SETUPTOOLS) $(CROSSENV_CROSS_WHEEL) ; \
-	$(call RUNLOG_BLOCK_END,$(CROSSENV_LOG))
+	$(call RUNLOG_END,$(CROSSENV_LOG))
 	@$(MSG) $(MAKE) \
 		ARCH=$(ARCH) \
 		TCVERSION=$(TCVERSION) \
@@ -237,7 +237,7 @@ endif
 ###    <crossenv> = $(lastword $(subst -, ,$*)) being <wheel>-<version>, <wheel> or default
 ###
 crossenv-install-%:
-	@$(RUNLOG_BLOCK) \
+	@$(RUNLOG_BEGIN) \
 	. $(abspath $(WORK_DIR)/crossenv-$*)/bin/activate ; \
 	if [ -e "$(abspath $(WORK_DIR)/crossenv-$*)/bin/activate" ] ; then \
 	   export PATH=$${PATH}:$(abspath $(WORK_DIR)/crossenv-$*)/build/bin ; \
@@ -263,7 +263,7 @@ crossenv-install-%:
 	   --no-build-isolation \
 	   --disable-pip-version-check \
 	   $(WHEEL_NAME)==$(WHEEL_VERSION) ; \
-	$(call RUNLOG_BLOCK_END,$(CROSSENV_LOG))
+	$(call RUNLOG_END,$(CROSSENV_LOG))
 
 ##
 ## python-cc.mk

@@ -51,7 +51,7 @@
 #
 #  runlog.mk
 #   _runlog           : shell fragment running a command teed into a log
-#   RUNLOG_BLOCK      : a block of commands with a log of its own (crossenv, wheels)
+#   RUNLOG_BEGIN, _END : a block of commands with a log of its own (crossenv, wheels)
 #   RUNLOG            : runs a make goal of this Makefile, logged
 #
 # Notes:

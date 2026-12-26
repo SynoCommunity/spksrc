@@ -52,12 +52,12 @@ endef
 #
 #   <target>: SHELL:=/bin/bash
 #   <target>:
-#   	@$(RUNLOG_BLOCK) \
+#   	@$(RUNLOG_BEGIN) \
 #   	  <command> ; \
 #   	  <command> ; \
-#   	$(call RUNLOG_BLOCK_END,$(WHEEL_LOG))
+#   	$(call RUNLOG_END,$(WHEEL_LOG))
 #
 # For the crossenv and the wheels, whose logs are written beside the build's: unlike RUNLOG,
 # under LOGGING_ENABLED too. The recipe fails when the block does.
-RUNLOG_BLOCK     = set -o pipefail ; {
-RUNLOG_BLOCK_END = } > >($(call _log_tee,$(1))) 2>&1
+RUNLOG_BEGIN = set -o pipefail ; {
+RUNLOG_END   = } > >($(call _log_tee,$(1))) 2>&1

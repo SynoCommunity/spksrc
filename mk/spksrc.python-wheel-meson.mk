@@ -80,7 +80,7 @@ prepare_crossenv:
 build_meson_python_wheel: SHELL:=/bin/bash
 build_meson_python_wheel:
 	$(foreach e,$(shell cat $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(e)))
-	@$(RUNLOG_BLOCK) \
+	@$(RUNLOG_BEGIN) \
 	. $(CROSSENV) ; \
 	if [ -e "$(CROSSENV)" ] ; then \
 	   export PATH=$(call dedup,$(CROSSENV_PATH)/cross/bin:$(CROSSENV_PATH)/build/bin:$(CROSSENV_PATH)/bin:$${PATH}, :) ; \
@@ -110,13 +110,13 @@ build_meson_python_wheel:
 	   -Cbuilddir="$(BUILD_DIR)" \
 	   --outdir $(WHEELHOUSE) \
 	   --verbose ; \
-	$(call RUNLOG_BLOCK_END,$(WHEEL_LOG))
+	$(call RUNLOG_END,$(WHEEL_LOG))
 
 .PHONY: install_meson_python_wheel
 
 install_meson_python_wheel: SHELL:=/bin/bash
 install_meson_python_wheel:
-	@$(RUNLOG_BLOCK) \
+	@$(RUNLOG_BEGIN) \
 	$(MSG) $(MAKE) REQUIREMENT=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))==$(PKG_VERS)\" \
 	               WHEEL_NAME=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))\" \
 	               WHEEL_VERSION=\"$(PKG_VERS)\" \
@@ -128,7 +128,7 @@ install_meson_python_wheel:
 	                   WHEEL_TYPE="cross" \
 	                   --no-print-directory \
 	                   wheel_install ; \
-	$(call RUNLOG_BLOCK_END,$(WHEEL_LOG))
+	$(call RUNLOG_END,$(WHEEL_LOG))
 
 ###
 

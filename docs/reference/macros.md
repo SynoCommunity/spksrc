@@ -44,7 +44,7 @@ Every macro, by the file under `mk/spksrc.common/macros/` that defines it. The h
 | `archs.mk` | `$(call toolchain_published_rev,ARCH,DSM,SUFFIX)` | The `PKG_REV` of the overlay that installs an archive, or empty |
 | `runlog.mk` | `$(call _runlog,COMMAND,LOG)` | Shell fragment: runs `COMMAND` teed into `LOG`, leaving the status to the caller |
 | `runlog.mk` | `$(call RUNLOG,GOAL)` | Recipe line: runs a goal of this Makefile, logged, and reports a failure |
-| `runlog.mk` | `$(RUNLOG_BLOCK)` ... `$(call RUNLOG_BLOCK_END,LOG)` | Around a recipe's commands: copies their output to `LOG`, beside the build's log (crossenv, wheels) |
+| `runlog.mk` | `$(RUNLOG_BEGIN)` ... `$(call RUNLOG_END,LOG)` | Around a recipe's commands: copies their output to `LOG`, beside the build's log (crossenv, wheels) |
 
 The sections below show them in use.
 
