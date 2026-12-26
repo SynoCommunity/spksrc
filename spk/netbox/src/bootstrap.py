@@ -10,12 +10,14 @@ import tempfile
 from pathlib import Path
 
 import psycopg
+from django.contrib.auth.hashers import PBKDF2PasswordHasher
 from psycopg import sql
 
-from service import APP, PYTHON, ROOT, private_redis
+from service import APP, PYTHON, ROOT
 
 INSTANCE = ROOT / "instance.json"
 PG_HOST = "127.0.0.1"
+PG_PORT = 5433
 
 
 def access(value):
@@ -47,25 +49,24 @@ def write_launcher(config):
 
 def provision(wizard):
     name = wizard["wizard_db"]
-    port = int(wizard.get("wizard_pg_port", "5433"))
-    if not 1024 <= port <= 65535 or port == 5432:
-        sys.exit("Invalid or reserved PostgreSQL port.")
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", name) or name.startswith("pg_"):
         sys.exit("Use a lowercase database name starting with a letter, without the pg_ prefix.")
     if len(wizard["wizard_admin_password"]) < 12:
         sys.exit("The NetBox administrator password must have at least 12 characters.")
 
+    hasher = PBKDF2PasswordHasher()
     config = {
         "database": name,
-        "port": port,
+        "port": PG_PORT,
         "password": secrets.token_urlsafe(36),
         **access(wizard["wizard_hosts"]),
         "secret_key": secrets.token_urlsafe(64),
         "peppers": {"1": secrets.token_urlsafe(64)},
-        "create_admin": True,
+        "admin_hash": hasher.encode(wizard["wizard_admin_password"], hasher.salt()),
+        "pending": "upgrade",
     }
     role = sql.Identifier(name)
-    with psycopg.connect(host=PG_HOST, port=port, connect_timeout=10, dbname="postgres", autocommit=True,
+    with psycopg.connect(host=PG_HOST, port=PG_PORT, connect_timeout=10, dbname="postgres", autocommit=True,
                          user=wizard["wizard_pg_user"], password=wizard["wizard_pg_password"]) as conn:
         if not conn.execute("SELECT 1 FROM pg_available_extensions WHERE name = 'ltree'").fetchone():
             sys.exit("This PostgreSQL build is missing the ltree extension.")
@@ -101,21 +102,22 @@ def backup(config):
     tmp.replace(ROOT / "before-upgrade.dump")
 
 
-def main():
-    os.umask(0o077)
+def prepare():
     wizard = {k: os.environ.pop(k) for k in list(os.environ) if k.startswith("wizard_")}
-    assets_only = False
     if INSTANCE.exists():
         config = json.loads(INSTANCE.read_text())
+        if config["port"] != PG_PORT:
+            sys.exit("Migrate this instance to SynoCommunity PostgreSQL on port 5433 before upgrading.")
         if wizard.get("wizard_hosts", "").strip():
             config.update(access(wizard["wizard_hosts"]))
-        # Replacing the SPK within a NetBox release needs new assets only.
         old = os.environ.get("SYNOPKG_OLD_PKGVER", "").rpartition("-")[0]
         new = os.environ.get("SYNOPKG_PKGVER", "").rpartition("-")[0]
-        if not config.get("create_admin"):
-            assets_only = bool(old) and old == new and os.environ["SYNOPKG_PKG_STATUS"] == "UPGRADE"
-            if not assets_only:
+        if config.get("pending") != "upgrade":
+            if old and old == new and os.environ["SYNOPKG_PKG_STATUS"] == "UPGRADE":
+                config["pending"] = "assets"
+            else:
                 backup(config)
+                config["pending"] = "upgrade"
     elif os.environ["SYNOPKG_PKG_STATUS"] == "INSTALL":
         config = provision(wizard)
     else:
@@ -123,25 +125,44 @@ def main():
 
     for folder in ("media", "reports", "scripts"):
         (ROOT / folder).mkdir(exist_ok=True)
-    with private_redis():
-        if assets_only:
-            subprocess.run([Path(PYTHON).with_name("zensical"), "build", "-c"],
-                           cwd=APP.parent, check=True, stdout=sys.stderr)
-            command = ["collectstatic", "--no-input"]
-        else:
-            command = ["upgrade", "--no-input", "--build-docs"]
-        subprocess.run([PYTHON, "manage.py", *command], cwd=APP, check=True, stdout=sys.stderr)
-        if config.get("create_admin"):
-            subprocess.run([PYTHON, "manage.py", "createsuperuser", "--noinput",
-                            "--username", "admin", "--email", ""], cwd=APP, check=True,
-                           env={**os.environ, "DJANGO_SUPERUSER_PASSWORD": wizard["wizard_admin_password"]})
-            del config["create_admin"]
     write_launcher(config)
     save(config)
 
 
+def finish():
+    # DSM's wizard need not wait for migrations. Retry interrupted work on start,
+    # without overwriting the pre-upgrade dump or resetting an existing user.
+    config = json.loads(INSTANCE.read_text())
+    (APP / "project-static" / "docs").mkdir(exist_ok=True)
+    if config["pending"] == "assets":
+        subprocess.run([Path(PYTHON).with_name("zensical"), "build", "-c"], cwd=APP.parent, check=True)
+        command = ["collectstatic", "--no-input"]
+    else:
+        command = ["upgrade", "--no-input", "--build-docs"]
+    subprocess.run([PYTHON, "manage.py", *command], cwd=APP, check=True)
+    if "admin_hash" in config:
+        import django
+        from django.contrib.auth import get_user_model
+
+        sys.path.insert(0, str(APP))
+        os.environ["DJANGO_SETTINGS_MODULE"] = "netbox.settings"
+        django.setup()
+        user, _ = get_user_model().objects.get_or_create(
+            username="admin", defaults={"password": config["admin_hash"], "is_superuser": True}
+        )
+        if not user.is_superuser or user.password != config["admin_hash"]:
+            sys.exit("Unexpected existing admin account. Check the database before continuing.")
+        del config["admin_hash"]
+    del config["pending"]
+    save(config)
+
+
 if __name__ == "__main__":
+    os.umask(0o077)
     try:
-        main()
+        if sys.argv[1:] == ["--finish"]:
+            finish()
+        else:
+            prepare()
     except psycopg.Error as error:
         sys.exit(f"PostgreSQL setup failed ({error.sqlstate or 'connection error'}). Check the server and role permissions.")

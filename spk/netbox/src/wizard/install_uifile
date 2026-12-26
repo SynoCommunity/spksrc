@@ -4,12 +4,7 @@
         "invalid_next_disabled_v2": true,
         "items": [
             {
-                "desc": "Use SynoCommunity PostgreSQL with ltree on port 5433, or a separate PostgreSQL 15–17 instance with ltree on this NAS. The system port 5432 is reserved. NetBox creates a dedicated database and login. Administrator credentials are used only during setup. An existing NetBox instance with saved settings will be reused."
-            },
-            {
-                "type": "textfield",
-                "desc": "Local PostgreSQL port",
-                "subitems": [{"key": "wizard_pg_port", "desc": "Port", "defaultValue": "5433", "validator": {"allowBlank": false, "regex": {"expr": "/^(?!5432$)[1-9][0-9]{3,4}$/", "errorText": "Use a non-system PostgreSQL port."}}}]
+                "desc": "Use SynoCommunity PostgreSQL 17.12-8 or later. NetBox creates its own database and login on port 5433. Administrator credentials are used only for setup. Saved settings are reused."
             },
             {
                 "type": "textfield",
@@ -39,7 +34,7 @@
             },
             {
                 "type": "password",
-                "desc": "Choose a password for the initial NetBox account named admin.",
+                "desc": "Choose a password for the initial NetBox account named admin. Allow several minutes for database setup after the first start.",
                 "subitems": [{"key": "wizard_admin_password", "desc": "Password", "validator": {"allowBlank": false, "regex": {"expr": "/^.{12,}$/", "errorText": "Enter at least 12 characters."}}}]
             }
         ]

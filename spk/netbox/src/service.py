@@ -56,13 +56,25 @@ def private_redis():
         stop(server)
 
 
+def finish_setup():
+    # Stop management commands together with the bootstrap process on DSM stop.
+    process = subprocess.Popen([PYTHON, APP.parent / "bootstrap.py", "--finish"], start_new_session=True)
+    try:
+        if process.wait():
+            raise RuntimeError("NetBox setup failed. See netbox.log before restarting.")
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGTERM)
+            stop(process)
+
+
 def serve():
     def shutdown(signum, frame):
         raise SystemExit(0)
 
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
-    # All three child services inherit this CPU set. Leave the installer unrestricted.
+    # Setup and all child services inherit this CPU set.
     try:
         os.sched_setaffinity(0, {max(os.sched_getaffinity(0))})
     except (AttributeError, OSError) as exc:
@@ -72,6 +84,8 @@ def serve():
     bind = "127.0.0.1" if config.get("proxy") else "0.0.0.0"
     children = []
     with private_redis() as server:
+        if config.get("pending"):
+            finish_setup()
         try:
             children.append(subprocess.Popen([
                 PYTHON, "-m", "gunicorn", "--workers", "1", "--threads", "2",

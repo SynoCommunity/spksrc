@@ -5,7 +5,7 @@
         "items": [
             {
                 "type": "textfield",
-                "desc": "Leave blank to keep the current settings. Enter NAS hostnames or IPv4 addresses separated by commas. DSM opens the first one over HTTP. For a local reverse proxy enter only https://netbox.example.com with your hostname. Configure DSM separately to forward HTTPS to HTTP on 127.0.0.1:8017. This disables direct access.",
+                "desc": "NetBox prepares the site on startup. Allow several minutes. Leave blank to keep the current settings. Enter NAS hostnames or IPv4 addresses separated by commas. DSM opens the first one over HTTP. For a local reverse proxy enter only https://netbox.example.com with your hostname. Configure DSM separately to forward HTTPS to HTTP on 127.0.0.1:8017. This disables direct access.",
                 "subitems": [
                     {
                         "key": "wizard_hosts",
