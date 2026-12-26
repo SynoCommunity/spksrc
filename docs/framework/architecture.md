@@ -293,8 +293,14 @@ DISABLE_PARALLEL_MAKE = 1
 
 Build output is logged to:
 
-- `build-<arch>-<tcversion>.log` - Main build log
-- `status-<arch>-<tcversion>.log` - Status messages
+- `build-<arch>-<tcversion>.log` - Everything the package's build prints
+- `build-<arch>-<tcversion>_crossenv-<name>.log` - The making of one crossenv, `default` or a wheel's own
+- `build-<arch>-<tcversion>_wheel.log` - The compilation and installation of its wheels
+- `build-native.log` - A host tool's build, in its own `native/<name>/`
+- `status-build.log` - When each package started and ended
+
+They are written in the directory of the package being built. A meta package (`spk/python314`),
+a host tool and an overlay log in their own, beside the work directory other packages reuse.
 
 The `MSG` macro provides consistent message formatting:
 

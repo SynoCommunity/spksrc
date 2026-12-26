@@ -18,7 +18,6 @@
 #  DEFAULT_LOG    : default build log file
 #  CROSSENV_LOG   : cross-environment build log file
 #  WHEEL_LOG      : Python wheel build log file
-#  NATIVE_LOG     : native tool build log file
 #  STATUS_LOG     : aggregated build status and timing log
 #
 #  PSTAT_TIME     : time(1) wrapper for parallel build statistics
@@ -58,9 +57,8 @@ else ifeq ($(call tree),kernel)
 else
   DEFAULT_LOG = $(LOG_DIR)/build$(or $(ARCH_SUFFIX),-noarch-$(TCVERSION)).log
 endif
-CROSSENV_LOG = $(LOG_DIR)/build$(ARCH_SUFFIX)-crossenv.log
-WHEEL_LOG    = $(LOG_DIR)/build$(ARCH_SUFFIX)-wheel.log
-NATIVE_LOG   = $(LOG_DIR)/build-native-$(PKG_NAME).log
+CROSSENV_LOG = $(LOG_DIR)/build$(ARCH_SUFFIX)_crossenv-$(CROSSENV_WHEEL).log
+WHEEL_LOG    = $(LOG_DIR)/build$(ARCH_SUFFIX)_wheel.log
 STATUS_LOG   = $(LOG_DIR)/status-build.log
 
 # Enable stats over parallel build mode

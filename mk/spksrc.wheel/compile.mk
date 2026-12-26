@@ -63,7 +63,8 @@ wheel_compile_target: SHELL:=/bin/bash
 wheel_compile_target: pre_wheel_compile_target
 ifneq ($(WHEEL_TYPE),pure)
 	$(foreach e,$(shell cat $(CROSSENV_WHEEL_PATH)/build/python-cc.mk 2>/dev/null),$(eval $(e)))
-	@[ "$(WHEEL_TYPE)" = "$(WHEELS_LIMITED_API)" ] && abi3="--build-option=--py-limited-api=$(PYTHON_LIMITED_API)" || abi3="" ; \
+	@$(RUNLOG_BEGIN) \
+	[ "$(WHEEL_TYPE)" = "$(WHEELS_LIMITED_API)" ] && abi3="--build-option=--py-limited-api=$(PYTHON_LIMITED_API)" || abi3="" ; \
 	global_options=$$(echo $(WHEELS_BUILD_ARGS) | sed -e 's/ \[/\n\[/g' | grep -i $(WHEEL_NAME) | cut -f2 -d] | xargs) ; \
 	localCFLAGS=($$(echo $(WHEELS_CFLAGS) | sed -e 's/ \[/\n\[/g' | grep -i $(WHEEL_NAME) | cut -f2 -d] | xargs)) ; \
 	localLDFLAGS=($$(echo $(WHEELS_LDFLAGS) | sed -e 's/ \[/\n\[/g' | grep -i $(WHEEL_NAME) | cut -f2 -d] | xargs)) ; \
@@ -86,13 +87,16 @@ ifneq ($(WHEEL_TYPE),pure)
 	   ABI3="$${abi3}" \
 	   PIP_GLOBAL_OPTION="$${global_options}" \
 	   $(MAKE) --no-print-directory \
-	   cross-compile-wheel-$(WHEEL_NAME)-$(WHEEL_VERSION)
+	   cross-compile-wheel-$(WHEEL_NAME)-$(WHEEL_VERSION) ; \
+	$(call RUNLOG_END,$(WHEEL_LOG))
 else ifneq ($(filter 1 ON TRUE,$(WHEELS_OFFLINE)),)
-	@REQUIREMENT=$(or $(WHEEL_URL),$(WHEEL_NAME)==$(WHEEL_VERSION)) \
+	@$(RUNLOG_BEGIN) \
+	REQUIREMENT=$(or $(WHEEL_URL),$(WHEEL_NAME)==$(WHEEL_VERSION)) \
 	   WHEEL_NAME=$(WHEEL_NAME) \
 	   WHEEL_VERSION=$(WHEEL_VERSION) \
 	   $(MAKE) --no-print-directory \
-	   pure-build-wheel-$(WHEEL_NAME)-$(WHEEL_VERSION)
+	   pure-build-wheel-$(WHEEL_NAME)-$(WHEEL_VERSION) ; \
+	$(call RUNLOG_END,$(WHEEL_LOG))
 else ifeq ($(filter 1 ON TRUE,$(WHEELS_OFFLINE)),)
 	@echo "WARNING: Skipping building pure Python wheel [$(WHEEL_NAME)], version [$(WHEEL_VERSION)], type [$(WHEEL_TYPE)] - pure python packaging disabled"
 else

@@ -71,8 +71,7 @@ build_python_wheel_target: prepare_crossenv
 
 install_python_wheel_target: SHELL:=/bin/bash
 install_python_wheel_target:
-	@$(RUNLOG_BEGIN) \
-	$(MSG) $(MAKE) REQUIREMENT=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))==$(PKG_VERS)\" \
+	@$(MSG) $(MAKE) REQUIREMENT=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))==$(PKG_VERS)\" \
 	               WHEEL_NAME=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))\" \
 	               WHEEL_VERSION=\"$(PKG_VERS)\" \
 	               WHEEL_TYPE=\"cross\" \
@@ -82,8 +81,7 @@ install_python_wheel_target:
 	                   WHEEL_VERSION="$(PKG_VERS)" \
 	                   WHEEL_TYPE="cross" \
 	                   --no-print-directory \
-	                   wheel_install ; \
-	$(call RUNLOG_END,$(WHEEL_LOG))
+	                   wheel_install
 
 ###
 

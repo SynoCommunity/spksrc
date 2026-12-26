@@ -128,11 +128,15 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log (#7952)"
 
-    - **What:** the crossenv and wheel recipes write their logs through `runlog.mk`
-      (`$(RUNLOG_BEGIN)` ... `$(call RUNLOG_END,<log>)`) instead of a `tee` of their
-      own, and the kernel module logs go through the same filter as `build-<arch>.log`: no
-      colours, cursor codes or carriage returns. The screen is unchanged.
-    - **Why:** only `build-<arch>.log` was filtered, and pip's cursor codes went through.
+    - **What:** `build-<arch>_crossenv-<name>.log` holds the whole making of a crossenv, one
+      file each, and `build-<arch>_wheel.log` the compilation of the wheels, not only their
+      installation. Host tools and overlays log in their own directory
+      (`native/<name>/build-native.log`), beside the work directory other packages reuse.
+      Every log goes through one filter: no colours, cursor codes or carriage returns. The
+      screen is unchanged.
+    - **How:** `runlog.mk` gains `$(RUNLOG_BEGIN)` ... `$(call RUNLOG_END,<log>)`, around a
+      recipe's commands.
+    - **Renamed:** `build-<arch>-crossenv.log` and `build-<arch>-wheel.log`.
 
 ??? note "December 26th 2026 — nothing is written where nothing is built (#7954)"
 

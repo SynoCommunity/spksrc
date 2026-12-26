@@ -116,8 +116,7 @@ build_meson_python_wheel:
 
 install_meson_python_wheel: SHELL:=/bin/bash
 install_meson_python_wheel:
-	@$(RUNLOG_BEGIN) \
-	$(MSG) $(MAKE) REQUIREMENT=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))==$(PKG_VERS)\" \
+	@$(MSG) $(MAKE) REQUIREMENT=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))==$(PKG_VERS)\" \
 	               WHEEL_NAME=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))\" \
 	               WHEEL_VERSION=\"$(PKG_VERS)\" \
 	               WHEEL_TYPE=\"cross\" \
@@ -127,8 +126,7 @@ install_meson_python_wheel:
 	                   WHEEL_VERSION="$(PKG_VERS)" \
 	                   WHEEL_TYPE="cross" \
 	                   --no-print-directory \
-	                   wheel_install ; \
-	$(call RUNLOG_END,$(WHEEL_LOG))
+	                   wheel_install
 
 ###
 
