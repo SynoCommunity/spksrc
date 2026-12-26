@@ -342,6 +342,11 @@ PSTAT = 1
 # Build without the synocli-videodriver meta and the hardware acceleration it feeds
 VIDEODRV ?= 0
 
+# Colours of make help: on in a terminal or CI, off when piped or redirected. NO_COLOR turns
+# them off, FORCE_COLOR keeps them in pipes and files; NO_COLOR wins (no-color.org).
+NO_COLOR ?= 1
+#FORCE_COLOR ?= 1
+
 # Skip GitHub maintainer API lookups (e.g. offline builds)
 DISABLE_GITHUB_MAINTAINER = 1
 

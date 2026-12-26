@@ -146,6 +146,8 @@ spksrc.common/
 ├── dotnet.mk                 # the archs a dotnet package refuses, and why
 ├── help.mk                   # context-aware `make help`; help-<arch>-<tcvers> adds overlay and check
 ├── logs.mk                   # logging helpers
+├── help.py                   # prints make help
+├── report.py                 # what the printing scripts share: colours, make's variables
 ├── macros.mk                 # GNU Make helper macros, one file per theme:
 ├── macros/
 │   ├── archs.mk              #   which toolchain an overlay or its producer stands for, at which revision
