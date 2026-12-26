@@ -126,6 +126,14 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 26th 2026 — nothing is written where nothing is built"
+
+    - **What:** the walks that decide between a `$(call depend,...)`'s alternatives, and
+      whether its optional ones build, run in the asking package's `work-<arch>-<vers>/depends`.
+    - **Why:** they ran in each candidate's own directory, so that one `make check-x64-7.2`,
+      `help-x64-7.2` or build left a `work-x64-7.2` in `cross/libexpat-latest`,
+      `cross/libexpat-2.8.4` and every other candidate, where nothing had been built.
+
 ??? note "December 23rd 2026 — make help printed by Python; NO_COLOR and FORCE_COLOR (#7935)"
 
     - **What:** `mk/spksrc.common/help.py` prints `make help`, at the root and in a package.
