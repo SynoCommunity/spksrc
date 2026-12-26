@@ -1,0 +1,5 @@
+build==1.3.0
+markupsafe==3.0.3         # Must be installed before mako
+mako==1.3.10
+pybind11==3.0.1
+sympy==1.14.0

@@ -1,0 +1,6 @@
+#
+Cython==3.1.4
+meson==1.9.1
+meson-python==0.18.0
+numpy==2.4.6
+versioneer[toml]==0.29

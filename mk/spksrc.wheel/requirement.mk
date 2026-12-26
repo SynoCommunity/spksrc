@@ -98,6 +98,9 @@ ifneq ($(wildcard $(REQUIREMENT)),)
 	           requirements-abi3.txt) type=abi3 ;; \
 	      requirements-crossenv*.txt) type=crossenv ;; \
 	           requirements-pure.txt) type=pure ;; \
+	                   *-build.txt) type=build ;; \
+	                   *-cross.txt) type=cross ;; \
+	              *-wheelhouse.txt) type=wheelhouse ;; \
 	   esac ; \
 	   $(MSG) $(MAKE) \
 		ARCH=$(ARCH) \

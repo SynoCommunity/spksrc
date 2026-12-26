@@ -1,0 +1,2 @@
+#
+pycairo==1.29.2                # Must match python/pycairo version

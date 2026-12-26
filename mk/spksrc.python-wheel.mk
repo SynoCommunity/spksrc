@@ -47,7 +47,7 @@ prepare_crossenv:
 
 build_python_wheel_target: SHELL:=/bin/bash
 build_python_wheel_target: prepare_crossenv
-	$(foreach e,$(shell cat $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(e)))
+	$(if $(wildcard $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(file <$(CROSSENV_WHEEL_PATH)/build/python-cc.mk)))
 	@set -o pipefail; { \
 	. $(CROSSENV) ; \
 	if [ -e "$(CROSSENV)" ] ; then \

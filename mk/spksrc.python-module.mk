@@ -31,7 +31,7 @@ prepare_crossenv:
 ### Python extension module rules
 compile_python_module: SHELL:=/bin/bash
 compile_python_module: prepare_crossenv
-	$(foreach e,$(shell cat $(CROSSENV_MODULE_PATH)/build/python-cc.mk),$(eval $(e)))
+	$(if $(wildcard $(CROSSENV_MODULE_PATH)/build/python-cc.mk),$(eval $(file <$(CROSSENV_MODULE_PATH)/build/python-cc.mk)))
 	$(eval PYTHONPATH = $(PYTHON_SITE_PACKAGES_NATIVE):$(PYTHON_LIB_NATIVE):$(INSTALL_DIR)$(INSTALL_PREFIX)/$(PYTHON_LIB_DIR)/site-packages/)
 	@set -o pipefail; { \
 	. $(CROSSENV) ; \
