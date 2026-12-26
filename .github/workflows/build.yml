@@ -784,6 +784,16 @@ jobs:
               echo "Collected top-level: $logfile"
             done
 
+          # ── Logs inside a host tool's work-native/ (config.log, meson-log.txt …) ──
+          for pattern in "${WORK_PATTERNS[@]}"; do
+            find native/*/work-native -type f -name "$pattern" -print0 2>/dev/null
+          done | sort -zu \
+          | while IFS= read -r -d '' logfile; do
+              mkdir -p "collected_logs/$(dirname "$logfile")"
+              cp -p "$logfile" "collected_logs/$logfile"
+              echo "Collected work log: $logfile"
+            done
+
           # Display summary of collected logs
           echo ""
           echo "=== Summary of collected logs ==="
