@@ -81,7 +81,7 @@ pre_requirement_target: requirement_msg_target
 requirement-%:
 ifneq ($(strip $(REQUIREMENT)),)
 	@$(MSG) $(MAKE) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) REQUIREMENT=\"$(REQUIREMENT)\" requirement
-	@MAKEFLAGS= $(MAKE) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) REQUIREMENT="$(REQUIREMENT)" requirement --no-print-directory
+	@MAKEFLAGS= $(MAKE) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) REQUIREMENT="$(REQUIREMENT)" $(WHEEL_SUBMAKE_VARS) requirement --no-print-directory
 else
 	$(error No python wheel requirement to process)
 endif
@@ -115,6 +115,7 @@ ifneq ($(wildcard $(REQUIREMENT)),)
 		REQUIREMENT="$${wheel}" \
 		WHEEL_TYPE="$${type}" \
 		REQUIREMENT_GOAL="$(REQUIREMENT_GOAL)" \
+		$(WHEEL_SUBMAKE_VARS) \
 		requirement --no-print-directory || exit 1 ; \
 	done < <(grep -svH  -e "^\#" -e "^\$$" $(wildcard $(REQUIREMENT)) | sed 's/\s* #.*//')
 else
@@ -166,6 +167,7 @@ else
 	                  WHEEL_TYPE="$(or $(WHEEL_TYPE),$${type})" \
 	                  WHEEL_URL="$${wheel_url}" \
 	                  REQUIREMENT_GOAL="$(REQUIREMENT_GOAL)" \
+	                  $(WHEEL_SUBMAKE_VARS) \
 	                  $(REQUIREMENT_GOAL) \
 	                  --no-print-directory ; \
 	done
