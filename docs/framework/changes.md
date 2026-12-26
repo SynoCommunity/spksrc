@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 26th 2026 — nothing is written where nothing is built"
+??? note "December 26th 2026 — nothing is written where nothing is built (#7954)"
 
     - **What:** the walks that decide between a `$(call depend,...)`'s alternatives, and
       whether its optional ones build, run in the asking package's `work-<arch>-<vers>/depends`.
