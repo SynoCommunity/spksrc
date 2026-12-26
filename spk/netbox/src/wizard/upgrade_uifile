@@ -1,0 +1,25 @@
+[
+    {
+        "step_title": "NetBox access",
+        "invalid_next_disabled_v2": true,
+        "items": [
+            {
+                "type": "textfield",
+                "desc": "NetBox prepares the site on startup. Allow several minutes. Leave blank to keep the current settings. Enter NAS hostnames or IPv4 addresses separated by commas. DSM opens the first one over HTTP. For a local reverse proxy enter only https://netbox.example.com with your hostname. Configure DSM separately to forward HTTPS to HTTP on 127.0.0.1:8017. This disables direct access.",
+                "subitems": [
+                    {
+                        "key": "wizard_hosts",
+                        "desc": "Web access",
+                        "validator": {
+                            "allowBlank": true,
+                            "regex": {
+                                "expr": "/^(https:\\/\\/[a-zA-Z0-9.-]+\\/?|[a-zA-Z0-9.-]+(, *[a-zA-Z0-9.-]+)*)?$/",
+                                "errorText": "Enter hostnames or one HTTPS URL without a port or path."
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+]

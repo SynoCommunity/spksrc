@@ -1,0 +1,14 @@
+{
+  ".url": {
+    "com.synocommunity.packages.netbox": {
+      "title": "NetBox",
+      "desc": "Network infrastructure and IP address management",
+      "icon": "images/netbox-{0}.png",
+      "type": "url",
+      "url": "/webman/3rdparty/netbox/open.html",
+      "allUsers": true,
+      "grantPrivilege": "all",
+      "advanceGrantPrivilege": true
+    }
+  }
+}

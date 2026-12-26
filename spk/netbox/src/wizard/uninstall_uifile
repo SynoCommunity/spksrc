@@ -1,0 +1,21 @@
+[
+    {
+        "step_title": "Remove NetBox",
+        "items": [{
+            "type": "singleselect",
+            "desc": "Both options keep the PostgreSQL database and login. Back up the database and package data first. See NetBox package help for manual database cleanup.",
+            "subitems": [
+                {
+                    "key": "wizard_keep_data",
+                    "desc": "Keep package data for reinstallation.",
+                    "defaultValue": true
+                },
+                {
+                    "key": "wizard_delete_data",
+                    "desc": "Permanently delete package data, including credentials, media, scripts, reports and the local backup.",
+                    "defaultValue": false
+                }
+            ]
+        }]
+    }
+]

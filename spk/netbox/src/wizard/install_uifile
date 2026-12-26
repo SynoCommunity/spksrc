@@ -1,0 +1,42 @@
+[
+    {
+        "step_title": "NetBox database",
+        "invalid_next_disabled_v2": true,
+        "items": [
+            {
+                "desc": "Use SynoCommunity PostgreSQL 17.12-8 or later. NetBox creates its own database and login on port 5433. Administrator credentials are used only for setup. Saved settings are reused."
+            },
+            {
+                "type": "textfield",
+                "desc": "PostgreSQL administrator",
+                "subitems": [{"key": "wizard_pg_user", "desc": "Username", "defaultValue": "pgadmin", "validator": {"allowBlank": false}}]
+            },
+            {
+                "type": "password",
+                "desc": "PostgreSQL administrator password",
+                "subitems": [{"key": "wizard_pg_password", "desc": "Password", "validator": {"allowBlank": false}}]
+            },
+            {
+                "type": "textfield",
+                "desc": "New database and role",
+                "subitems": [{"key": "wizard_db", "desc": "Name", "defaultValue": "netbox", "validator": {"allowBlank": false, "regex": {"expr": "/^(?!pg_)[a-z][a-z0-9_]{0,62}$/", "errorText": "Use lowercase letters, digits and underscores. Start with a letter and avoid the pg_ prefix."}}}]
+            }
+        ]
+    },
+    {
+        "step_title": "NetBox access",
+        "invalid_next_disabled_v2": true,
+        "items": [
+            {
+                "type": "textfield",
+                "desc": "Enter NAS hostnames or IPv4 addresses separated by commas. DSM opens the first one over HTTP. For a local reverse proxy enter only https://netbox.example.com with your hostname. Configure DSM separately to forward HTTPS to HTTP on 127.0.0.1:8017. This disables direct access.",
+                "subitems": [{"key": "wizard_hosts", "desc": "Web access", "validator": {"allowBlank": false, "regex": {"expr": "/^(https:\\/\\/[a-zA-Z0-9.-]+\\/?|[a-zA-Z0-9.-]+(, *[a-zA-Z0-9.-]+)*)$/", "errorText": "Enter hostnames or one HTTPS URL without a port or path."}}}]
+            },
+            {
+                "type": "password",
+                "desc": "Choose a password for the initial NetBox account named admin. Allow several minutes for database setup after the first start.",
+                "subitems": [{"key": "wizard_admin_password", "desc": "Password", "validator": {"allowBlank": false, "regex": {"expr": "/^.{12,}$/", "errorText": "Enter at least 12 characters."}}}]
+            }
+        ]
+    }
+]

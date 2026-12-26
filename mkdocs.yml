@@ -236,6 +236,7 @@ nav:
       - Caddy: packages/caddy.md
       - Cloudflared: packages/cloudflared.md
       - DNSCrypt Proxy: packages/dnscrypt-proxy.md
+      - NetBox: packages/netbox.md
       - OpenSSH: packages/openssh.md
     - Runtime:
       - Java OpenJDK: packages/java-openjdk.md
