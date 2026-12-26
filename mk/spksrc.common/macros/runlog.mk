@@ -37,8 +37,9 @@ endef
 #   $(call STATUS,<arch>,<name>)
 #   $(call STATUS,<arch>,<name>,[BEGIN])
 #
-# Every status line goes through it, so that they all read alike.
-STATUS = $(MSG) "$$(printf '%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s' \
+# Every status line goes through it, so that they all read alike. No single quote in it:
+# kernel-depend is a bash -c '...'.
+STATUS = $(MSG) "$$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s" \
            "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(1)" "$(2)$(if $(3), $(3))")" \
          | tee --append $(STATUS_LOG)
 
