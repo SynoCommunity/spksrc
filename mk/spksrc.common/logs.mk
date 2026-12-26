@@ -67,14 +67,15 @@ STATUS_LOG   = $(LOG_DIR)/status-build.log
 
 # A status line goes to the package's own STATUS_LOG and to that of the package the build
 # was started in, which so shows its prerequisites at work: toolchain, host tools, metas.
-# The first make outside the root sets it; _STATUS_ENV carries it through an `env -i`.
+# The first make outside the root sets it; _STATUS_ENV carries it through an `env -i`, with
+# the overlays this build uses, which an overlay's own make cannot tell.
 ifneq ($(CURDIR),$(BASEDIR))
 ifeq ($(origin _STATUS_TOP),undefined)
 _STATUS_TOP := $(STATUS_LOG)
 endif
 export _STATUS_TOP
 endif
-_STATUS_ENV = _STATUS_TOP="$(_STATUS_TOP)"
+_STATUS_ENV = _STATUS_TOP="$(_STATUS_TOP)" _STATUS_ACTIVE="$(notdir $(_OVERLAYS_ACTIVE))"
 STATUS_LOGS = $(sort $(STATUS_LOG) $(_STATUS_TOP))
 
 # Enable stats over parallel build mode

@@ -250,7 +250,7 @@ rustc_gcc_overlay:
 	  $(call rustc_status,gcc-overlay) ; \
 	  $(MSG) "*** Extracting gcc overlay $(OVERLAY_GCC_VERSION) for $(TC_ARCH)-$(TC_VERS)" ; \
 	  $(MSG) "*** PATH: $(_OVERLAY_GCC_DIR)" ; \
-	  MAKEFLAGS= $(MAKE) --no-print-directory -C $(_OVERLAY_GCC_DIR) ; \
+	  MAKEFLAGS= $(_STATUS_ENV) $(MAKE) --no-print-directory -C $(_OVERLAY_GCC_DIR) ; \
 	fi
 
 .PHONY: rustc_binutils_cobuild

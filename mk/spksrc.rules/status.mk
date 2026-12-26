@@ -32,17 +32,20 @@ endif
 .PHONY: status
 .PHONY: $(PRE_STATUS_TARGET) $(STATUS_TARGET) $(POST_STATUS_TARGET)
 
+# syno-qoriq-6.2.4_rust-1.82_gcc-4.9.3: arch qoriq-6.2.4, overlay rust-1.82_gcc-4.9.3
+_STATUS_TC_DIR  = $(notdir $(CURDIR))
+_STATUS_TC_ARCH = $(patsubst syno-%,%,$(firstword $(subst _, ,$(_STATUS_TC_DIR))))
+_STATUS_OVERLAY = $(filter-out $(_STATUS_TC_DIR),$(patsubst syno-$(_STATUS_TC_ARCH)_%,%,$(_STATUS_TC_DIR)))
+
 pre_status_target:
 
 status_target:  $(PRE_STATUS_TARGET)
 ifeq ($(call tree),native)
 	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "native" "$(NAME)") | tee --append $(STATUS_LOGS)
 else ifneq ($(filter toolchain overlay,$(call tree)),)
-	@# The directory name carries the whole identity, overlays included: syno-aarch64-6.2.4
-	@# -> aarch64-6.2.4, syno-qoriq-6.2.4_rust-1.82_gcc-4.9.3 -> qoriq-6.2.4_rust-1.82_gcc-4.9.3.
-	@# TC_NAME/TC_ARCH cannot do this: a consumer sets no TC_NAME, and on the generic toolchains
-	@# TC_ARCH is the reference model (rtd1296, apollolake) rather than the arch name.
-	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(patsubst syno-%,%,$(notdir $(CURDIR)))" "$(call tree)") | tee --append $(STATUS_LOGS)
+	@# From the directory name: TC_NAME/TC_ARCH cannot tell, a consumer sets no TC_NAME and on
+	@# the generic toolchains TC_ARCH is the reference model (rtd1296, apollolake).
+	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(_STATUS_TC_ARCH)" "$(call tree)$(if $(_STATUS_OVERLAY), ($(_STATUS_OVERLAY))$(if $(filter $(_STATUS_TC_DIR),$(_STATUS_ACTIVE)), [ACTIVE]))") | tee --append $(STATUS_LOGS)
 else ifeq ($(call tree),toolkit)
 	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(lastword $(subst -, ,$(TK_NAME)))-$(TK_VERS)" "toolkit") | tee --append $(STATUS_LOGS)
 else ifeq ($(call tree),kernel)
