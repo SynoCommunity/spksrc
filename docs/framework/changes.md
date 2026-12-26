@@ -129,8 +129,8 @@ If you only read one thing, read this. The details are in the dated log below.
 ??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log (#7952)"
 
     - **What:** `build-<arch>_crossenv-<name>.log` holds the whole making of a crossenv, one
-      file each, and `build-<arch>_wheel.log` the compilation of the wheels, not only their
-      installation. Host tools and overlays log in their own directory
+      file each, and `build-<arch>_wheel-<name>.log` the compilation of a wheel, not only its
+      installation; the pure ones share `_wheel-pure.log`. Host tools and overlays log in their own directory
       (`native/<name>/build-native.log`), beside the work directory other packages reuse.
       Every log goes through one filter: no colours, cursor codes or carriage returns. The
       screen is unchanged.

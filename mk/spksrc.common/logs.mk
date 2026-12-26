@@ -58,7 +58,8 @@ else
   DEFAULT_LOG = $(LOG_DIR)/build$(or $(ARCH_SUFFIX),-noarch-$(TCVERSION)).log
 endif
 CROSSENV_LOG = $(LOG_DIR)/build$(ARCH_SUFFIX)_crossenv-$(CROSSENV_WHEEL).log
-WHEEL_LOG    = $(LOG_DIR)/build$(ARCH_SUFFIX)_wheel.log
+# One per wheel, a python/ package's named after it; the pure ones, not compiled, share theirs.
+WHEEL_LOG    = $(LOG_DIR)/build$(ARCH_SUFFIX)_wheel-$(if $(filter pure,$(WHEEL_TYPE)),pure,$(or $(WHEEL_NAME),$(PKG_REAL_NAME),$(PKG_NAME))).log
 STATUS_LOG   = $(LOG_DIR)/status-build.log
 
 # Enable stats over parallel build mode
