@@ -1,11 +1,11 @@
 [{
-    "step_title": "Mettre à jour Radarr",
+    "step_title": "Démarrer et mettre à jour Radarr",
     "items": [{
-        "desc": "Au premier démarrage de Radarr cela peut prendre un moment avant que l'interface ne soit disponible !<br><br>Garder Radarr à jour en utilisant System>Updates dans l'interface Radarr."
+        "desc": "Au premier démarrage de Radarr cela peut prendre un moment avant que l'interface ne soit disponible !<br><br>Garder Radarr à jour en utilisant le programme de mise à jour intégré de Radarr.<br>Naviguez vers <b>System &gt; Updates</b> dans l'interface Radarr."
     }]
 },{
     "step_title": "Permissions DSM",
     "items": [{
-        "desc": "Merci de lire <a target=\"_blank\" href=\"https://docs.synocommunity.com/user-guide/permissions/\">Permission Management</a> pour plus de détails."
+        "desc": "Radarr s'exécute avec l'utilisateur de service interne <b>sc-radarr</b>. Merci de lire <a target=\"_blank\" href=\"https://docs.synocommunity.com/user-guide/permissions/\">Permission Management</a> pour plus de détails sur l'accès à vos dossiers multimédias."
     }]
 }]

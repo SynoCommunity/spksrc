@@ -3,11 +3,11 @@
     "items": [{
         "desc": "This package update refreshes the DSM integration and package scripts. It does not modify your current Radarr version."
     },{
-        "desc": "Keep Radarr up-to-date by using Radarr's built-in updater.<br>Navigate to <b>System>Updates</b> in the Radarr UI."
+        "desc": "Keep Radarr up-to-date by using Radarr's built-in updater.<br>Navigate to <b>System &gt; Updates</b> in the Radarr UI."
     }]
 }, {
     "step_title": "DSM Permissions",
     "items": [{
-        "desc": "Please read <a target=\"_blank\" href=\"https://docs.synocommunity.com/user-guide/permissions/\">Permission Management</a> for details."
+        "desc": "Radarr runs as the internal service user <b>sc-radarr</b>. Please read <a target=\"_blank\" href=\"https://docs.synocommunity.com/user-guide/permissions/\">Permission Management</a> for details on granting access to your media folders."
     }]
 }]
