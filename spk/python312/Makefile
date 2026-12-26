@@ -1,7 +1,7 @@
 SPK_NAME = python312
 SPK_VERS = 3.12.16
 SPK_VERS_MAJOR_MINOR = $(word 1,$(subst ., ,$(SPK_VERS))).$(word 2,$(subst ., ,$(SPK_VERS)))
-SPK_REV = 8
+SPK_REV = 9
 SPK_ICON = src/python3.png
 
 # Needs C11 <stdatomic.h> (and C++11); gcc ships stdatomic.h >= 4.8
