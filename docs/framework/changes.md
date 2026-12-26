@@ -136,6 +136,8 @@ If you only read one thing, read this. The details are in the dated log below.
       their `status-build.log` lines also go to the packages that asked for them.
       An overlay's reads `ARCH: qoriq-6.2.4, NAME: overlay (rust-1.82 for gcc-4.9.3) [ACTIVE]`,
       `[ACTIVE]` when the build that installs it uses it.
+      Every status line comes from one macro, `$(call STATUS,<arch>,<name>)`, and reads alike:
+      `ARCH: noarch-7.2`, `NAME: crossenv (default)`, `[FAILED]`.
       `make wheel-<arch>` and `crossenv-<arch>` by hand write `build-<arch>.log` too.
       Every log goes through one filter: no colours, cursor codes or carriage returns. The
       screen is unchanged.

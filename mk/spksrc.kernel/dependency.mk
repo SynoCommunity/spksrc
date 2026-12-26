@@ -101,8 +101,7 @@ kernel-depend:
 	          ARCH=$$(echo $${depend} | cut -f1 -d-) \
 	          TCVERSION=$$(echo $${depend} | cut -f2 -d-) \
 	          -C ../../kernel/syno-$${depend} ; then \
-	        $(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, DEPEND: %s, NAME: %s - FAILED\n" \
-	          "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$${depend}" "kernel-modules") | tee --append $(STATUS_LOG) ; \
+	        $(call STATUS,$${depend},kernel-modules,[FAILED]) ; \
 	        exit 1 ; \
 	      fi ; \
 	      for driver in $(KERNEL_DRIVERS); \
@@ -114,8 +113,7 @@ kernel-depend:
 	            ARCH=$$(echo $${depend} | cut -f1 -d-) \
 	            TCVERSION=$$(echo $${depend} | cut -f2 -d-) \
 	            -C ../../$${driver} ; then \
-	          $(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, DEPEND: %s, NAME: %s - FAILED\n" \
-	            "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$${depend}" "$${driver}") | tee --append $(STATUS_LOG) ; \
+	          $(call STATUS,$${depend},$${driver},[FAILED]) ; \
 	          exit 1 ; \
 	        fi ; \
 	      done ; \

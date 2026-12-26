@@ -178,7 +178,7 @@ endef
 
 build_crossenv_target: SHELL:=/bin/bash
 build_crossenv_target: pre_crossenv_target
-	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, CROSSENV: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(ARCH)-$(TCVERSION)" "$(CROSSENV_WHEEL)") | tee --append $(STATUS_LOG) ; \
+	@$(call STATUS,$(ARCH)-$(TCVERSION),crossenv ($(CROSSENV_WHEEL))) ; \
 	$(MSG) Python sources: $(wildcard $(PYTHON_WORK_DIR)/Python-[0-9]*) ; \
 	$(MSG) crossenv requirement definition: $(CROSSENV_REQUIREMENTS) ; \
 	mkdir -p $(PYTHON_LIB_CROSS) ; \

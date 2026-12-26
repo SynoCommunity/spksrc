@@ -32,6 +32,16 @@ else \
 fi
 endef
 
+# Macro: a line of status-build.log, on the screen too
+#
+#   $(call STATUS,<arch>,<name>)
+#   $(call STATUS,<arch>,<name>,[BEGIN])
+#
+# Every status line goes through it, so that they all read alike.
+STATUS = $(MSG) "$$(printf '%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s' \
+           "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(1)" "$(2)$(if $(3), $(3))")" \
+         | tee --append $(STATUS_LOG)
+
 # Macro: run a make goal of this Makefile, logged
 #
 #   $(call RUNLOG,install)
@@ -45,9 +55,7 @@ endef
 # `set -o pipefail` because these call sites keep the default /bin/sh -e as their SHELL.
 define RUNLOG
 @bash -o pipefail -c '$(call _runlog,$(MAKE) -f $(firstword $(MAKEFILE_LIST)) $(1),$(or $(2),$(DEFAULT_LOG)))' || { \
-    $(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s - FAILED\n" \
-        "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(ARCH)-$(TCVERSION)" "$(lastword $(1))") \
-        | tee --append $(STATUS_LOG) ; \
+    $(call STATUS,$(ARCH)-$(TCVERSION),$(lastword $(1)),[FAILED]) ; \
     exit 1 ; \
 }
 endef

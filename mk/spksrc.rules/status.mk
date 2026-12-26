@@ -32,27 +32,32 @@ endif
 .PHONY: status
 .PHONY: $(PRE_STATUS_TARGET) $(STATUS_TARGET) $(POST_STATUS_TARGET)
 
+# What the line says, by the kind of directory
+_STATUS_ARCH = $(ARCH)-$(TCVERSION)
+_STATUS_NAME = $(NAME)
+ifeq ($(call tree),native)
+_STATUS_ARCH = native
+else ifneq ($(filter toolchain overlay,$(call tree)),)
+# From the directory name: TC_NAME/TC_ARCH cannot tell, a consumer sets no TC_NAME and on the
+# generic toolchains TC_ARCH is the reference model (rtd1296, apollolake).
 # syno-qoriq-6.2.4_rust-1.82_gcc-4.9.3: arch qoriq-6.2.4, overlay rust-1.82 for gcc-4.9.3
-_STATUS_TC_DIR  = $(notdir $(CURDIR))
-_STATUS_TC_ARCH = $(patsubst syno-%,%,$(firstword $(subst _, ,$(_STATUS_TC_DIR))))
-_STATUS_OVERLAY = $(subst _gcc-, for gcc-,$(filter-out $(_STATUS_TC_DIR),$(patsubst syno-$(_STATUS_TC_ARCH)_%,%,$(_STATUS_TC_DIR))))
+_STATUS_DIR     = $(notdir $(CURDIR))
+_STATUS_ARCH    = $(patsubst syno-%,%,$(firstword $(subst _, ,$(_STATUS_DIR))))
+_STATUS_OVERLAY = $(subst _gcc-, for gcc-,$(patsubst syno-$(_STATUS_ARCH)_%,%,$(_STATUS_DIR)))
+_STATUS_NAME    = $(call tree)$(if $(filter overlay,$(call tree)), ($(_STATUS_OVERLAY)))
+_STATUS_FLAG    = $(if $(filter $(_STATUS_DIR),$(_STATUS_ACTIVE)),[ACTIVE])
+else ifeq ($(call tree),toolkit)
+_STATUS_ARCH = $(lastword $(subst -, ,$(TK_NAME)))-$(TK_VERS)
+_STATUS_NAME = toolkit
+else ifeq ($(call tree),kernel)
+_STATUS_ARCH = $(lastword $(subst -, ,$(KERNEL_NAME)))-$(KERNEL_VERS)
+_STATUS_NAME = kernel
+endif
 
 pre_status_target:
 
 status_target:  $(PRE_STATUS_TARGET)
-ifeq ($(call tree),native)
-	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "native" "$(NAME)") | tee --append $(STATUS_LOG)
-else ifneq ($(filter toolchain overlay,$(call tree)),)
-	@# From the directory name: TC_NAME/TC_ARCH cannot tell, a consumer sets no TC_NAME and on
-	@# the generic toolchains TC_ARCH is the reference model (rtd1296, apollolake).
-	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(_STATUS_TC_ARCH)" "$(call tree)$(if $(_STATUS_OVERLAY), ($(_STATUS_OVERLAY))$(if $(filter $(_STATUS_TC_DIR),$(_STATUS_ACTIVE)), [ACTIVE]))") | tee --append $(STATUS_LOG)
-else ifeq ($(call tree),toolkit)
-	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(lastword $(subst -, ,$(TK_NAME)))-$(TK_VERS)" "toolkit") | tee --append $(STATUS_LOG)
-else ifeq ($(call tree),kernel)
-	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(lastword $(subst -, ,$(KERNEL_NAME)))-$(KERNEL_VERS)" "kernel") | tee --append $(STATUS_LOG)
-else
-	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(ARCH)-$(TCVERSION)" "$(NAME)") | tee --append $(STATUS_LOG)
-endif
+	@$(call STATUS,$(_STATUS_ARCH),$(_STATUS_NAME),$(_STATUS_FLAG))
 
 post_status_target: $(STATUS_TARGET)
 
