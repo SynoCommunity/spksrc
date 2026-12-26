@@ -17,9 +17,15 @@ on:
 # workflow level applies to every job, build included.
 permissions:
   contents: read
+# A new push to a pull request cancels its previous run. Pushes to master share "pages", so
+# that deployments go one at a time and none is cut short; no pull request waits behind them,
+# nor evicts one that is pending.
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: >-
+    ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.ref)
+        || github.event_name == 'push' && 'pages'
+        || format('{0}-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
     if: github.repository == 'SynoCommunity/spksrc'
