@@ -1,5 +1,5 @@
 SPK_NAME = rclip
-SPK_VERS = 5.1.5
+SPK_VERS = 5.1.6
 SPK_REV = 1
 SPK_ICON = src/rclip.png
 

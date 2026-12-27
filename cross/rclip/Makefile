@@ -1,5 +1,5 @@
 PKG_NAME = rclip
-PKG_VERS = 5.1.5
+PKG_VERS = 5.1.6
 PKG_EXT = tar.gz
 # GitHub's tag archive lacks the LibRaw submodule, and the crates.io crate lacks the notices script
 PKG_DOWNLOAD_METHOD = git
