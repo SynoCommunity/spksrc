@@ -126,6 +126,16 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 27th 2026 — locks beside what they protect, and none left behind"
+
+    - **What:** downloads, rustup and toolchains no longer leave lock files in `/tmp` or in
+      `toolchain/syno-<arch>-<vers>/`. `distrib/<file>.lock` and `distrib/rustup.lock` are
+      there only while in use. A toolchain and its overlays are locked on its own `digests`
+      and `Makefile`.
+    - **Why:** containers sharing a `distrib/` each have their own `/tmp`, so nothing kept
+      them from downloading the same file at once.
+    - **How:** `$(call LOCK,<path>)` ... `$(call UNLOCK,<path>)`, in `macros/lock.mk`.
+
 ??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log (#7952)"
 
     - **What:** each crossenv and each wheel has a complete log of its own, in the work dir:

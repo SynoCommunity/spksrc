@@ -154,6 +154,7 @@ spksrc.common/
 │   ├── bool.mk               #   TRUE, FALSE, is_true, is_false, assert_bool, bool
 │   ├── depend.mk             #   depend, dep_seen
 │   ├── list.mk               #   uniq, dedup, dedup_files, merge, comma_append
+│   ├── lock.mk               #   LOCK, UNLOCK
 │   ├── runlog.mk             #   _runlog, RUNLOG, RUNLOG_BEGIN, RUNLOG_END
 │   ├── string.mk             #   upper, lower
 │   ├── tools.mk              #   tc, native, read_makefile_var

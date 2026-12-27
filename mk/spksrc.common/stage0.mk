@@ -113,13 +113,13 @@ $(error $(WORK_DIR)/tc_vars.overlay.mk was generated with $(foreach c,$(_TC_VARS
 endif
 endif
 
-# Keyed on the extracted $(TC_TARGET); the cookie traces who paid for it. Locked: the
-# parallel walks of depend.mk bootstrap the same toolchain at once, the later ones then
-# finding its cookies.
+# Keyed on the extracted $(TC_TARGET); the cookie traces who paid for it. Locked,
+# on the toolchain's digests, there anyway: the parallel walks of depend.mk bootstrap the
+# same toolchain at once, the later ones then finding its cookies.
 ifeq ($(filter-out dependency-%,$(MAKECMDGOALS)),)
 ifeq ($(wildcard $(TC_WORK_DIR)/$(TC_TARGET)),)
   $(info ===> Bootstrapping toolchain for $(ARCH)-$(TCVERSION) (stage0))
-  $(shell flock $(TC_WORK_DIR).lock $(MAKE) WORK_DIR=$(TC_WORK_DIR) --no-print-directory -C $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION) toolchain >&2 && touch $(WORK_DIR)/.stage0-bootstrap_done)
+  $(shell flock $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/digests $(MAKE) WORK_DIR=$(TC_WORK_DIR) --no-print-directory -C $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION) toolchain >&2 && touch $(WORK_DIR)/.stage0-bootstrap_done)
 endif
 endif
 

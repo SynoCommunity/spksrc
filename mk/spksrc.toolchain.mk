@@ -208,10 +208,10 @@ endif
 # The same installs at every request for the toolchain, its cookie or not (every build asks
 # for it before tcvars): an overlay cleaned on its own, or new since, goes in as depend puts
 # it, in a clean environment. TC_OVERLAY_ALL lists binutils first, whose as/ld the gcc
-# overlay links. Locked apart from the toolchain's own lock, which stage0 holds around it.
+# overlay links. Locked on the Makefile, apart from the lock stage0 holds around it.
 .PHONY: toolchain-overlays
 toolchain-overlays:
-	@exec 9>$(TC_WORK_DIR).overlays.lock ; flock 9 ; \
+	@exec 9<>Makefile ; flock 9 ; \
 	for d in $(_TC_OVERLAYS_MISSING) ; do \
 	  env -i PATH=$(PATH) $(_STATUS_ENV) $(MAKE) --no-print-directory -C $$d || exit 1 ; \
 	done

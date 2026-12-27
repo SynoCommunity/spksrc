@@ -36,11 +36,6 @@ else
 TC_LOCAL_VARS_RUST = $(WORK_DIR)/$(lastword $(subst -, ,$(TC_NAME))).toml
 endif
 
-# Configure file descriptor lock timeout
-ifeq ($(strip $(FLOCK_TIMEOUT)),)
-FLOCK_TIMEOUT = 300
-endif
-
 RUSTC_COOKIE = $(WORK_DIR)/.$(COOKIE_PREFIX)rustc_done
 
 ifeq ($(strip $(PRE_RUSTC_TARGET)),)
@@ -74,19 +69,13 @@ rustc_msg:
 
 pre_rustc_target: rustc_msg
 	@$(MSG) "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --default-toolchain $(TC_RUSTC)" ; \
-	exec 5> /tmp/tc-rustc.lock ; \
-	flock --timeout $(FLOCK_TIMEOUT) --exclusive 5 || exit 1 ; \
-	pid=$$$$ ; \
-	echo "$${pid}" 1>&5 ; \
+	$(call LOCK,$(RUSTUP_HOME)) ; \
 	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --default-toolchain $(TC_RUSTC) ; \
-	flock -u 5
+	$(call UNLOCK,$(RUSTUP_HOME))
 
 rustc_target: $(PRE_RUSTC_TARGET)
 	@$(MSG) "rustup -q toolchain install $(TC_RUSTC)" ; \
-	exec 5> /tmp/tc-rustc.lock ; \
-	flock --timeout $(FLOCK_TIMEOUT) --exclusive 5 || exit 1 ; \
-	pid=$$$$ ; \
-	echo "$${pid}" 1>&5 ; \
+	$(call LOCK,$(RUSTUP_HOME)) ; \
 	rustup -q toolchain install $(TC_RUSTC) ; \
 	$(MSG) "rustup default $(TC_RUSTC)" ; \
 	rustup default $(TC_RUSTC) ; \
@@ -110,7 +99,7 @@ rustc_target: $(PRE_RUSTC_TARGET)
 	else \
 	   $(MSG) "Target $(RUST_TARGET) unavailable via rustup — will be handled by toolchain deps" ; \
 	fi ; \
-	flock -u 5
+	$(call UNLOCK,$(RUSTUP_HOME))
 
 # The base rustup install only; the binutils linker wrapper is the rust overlay's own
 # artifact (spksrc.toolchain/overlay/rustc.mk), not this base pipeline's.
