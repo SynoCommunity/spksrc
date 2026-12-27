@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 27th 2026 — locks beside what they protect, and none left behind"
+??? note "December 27th 2026 — locks beside what they protect, and none left behind (#7957)"
 
     - **What:** downloads, rustup and toolchains no longer leave lock files in `/tmp` or in
       `toolchain/syno-<arch>-<vers>/`. `distrib/<file>.lock` and `distrib/rustup.lock` are
