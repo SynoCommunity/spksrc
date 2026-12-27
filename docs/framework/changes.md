@@ -147,6 +147,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
     - **What:** `FORCE_COLOR=1` keeps the colours in every build log, and turns on those of
       cargo and of pip and what it runs. Without it, none, as before; `NO_COLOR` wins.
+      pip draws no download bar any more, coloured or not.
     - **How:** on the command line or in `local.mk`. The wheel commands set the variables
       themselves, so `local.mk` needs no `export`.
 
