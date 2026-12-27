@@ -75,9 +75,10 @@ endif
 ifneq ($(CURDIR),$(BASEDIR))
 export STATUS_LOG
 endif
-# What an `env -i` hands on: these, and the overlays this build uses, which an overlay's own
-# make cannot tell.
-_STATUS_ENV = STATUS_LOG="$(STATUS_LOG)" _STATUS_ACTIVE="$(notdir $(_OVERLAYS_ACTIVE))"
+# What an `env -i` hands on: these, the overlays this build uses, which an overlay's own
+# make cannot tell, and the colour switches.
+_STATUS_ENV = STATUS_LOG="$(STATUS_LOG)" _STATUS_ACTIVE="$(notdir $(_OVERLAYS_ACTIVE))" \
+              $(if $(NO_COLOR),NO_COLOR=1) $(if $(FORCE_COLOR),FORCE_COLOR=1)
 
 # Enable stats over parallel build mode
 ifneq ($(call is_true,$(PSTAT)),)
