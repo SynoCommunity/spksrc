@@ -1,6 +1,6 @@
 SPK_NAME = znc
 SPK_VERS = 1.10.3
-SPK_REV = 31
+SPK_REV = 32
 SPK_ICON = src/znc.png
 DSM_UI_DIR = app
 

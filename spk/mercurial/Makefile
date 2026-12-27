@@ -1,6 +1,6 @@
 SPK_NAME = mercurial
 SPK_VERS = 7.2.6
-SPK_REV = 13
+SPK_REV = 14
 SPK_ICON = src/mercurial.png
 
 PYTHON_PACKAGE = python314
