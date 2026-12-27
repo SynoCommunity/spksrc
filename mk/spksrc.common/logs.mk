@@ -18,8 +18,8 @@
 #  DEFAULT_LOG    : default build log file
 #  CROSSENV_LOG   : cross-environment build log file
 #  WHEEL_LOG      : Python wheel build log file
-#  NATIVE_LOG     : native tool build log file
-#  STATUS_LOG     : aggregated build status and timing log
+#  STATUS_LOG     : aggregated build status and timing logs: the package's own, and those of
+#                   the packages that asked for it
 #
 #  PSTAT_TIME     : time(1) wrapper for parallel build statistics
 #
@@ -58,15 +58,31 @@ else ifeq ($(call tree),kernel)
 else
   DEFAULT_LOG = $(LOG_DIR)/build$(or $(ARCH_SUFFIX),-noarch-$(TCVERSION)).log
 endif
-CROSSENV_LOG = $(LOG_DIR)/build$(ARCH_SUFFIX)-crossenv.log
-WHEEL_LOG    = $(LOG_DIR)/build$(ARCH_SUFFIX)-wheel.log
-NATIVE_LOG   = $(LOG_DIR)/build-native-$(PKG_NAME).log
-STATUS_LOG   = $(LOG_DIR)/status-build.log
+# The parts of a build, in its work dir; the whole of it and STATUS_LOG stay beside the
+# Makefile. One per crossenv and per wheel, a python/ package's named after it; the pure
+# wheels, not compiled, share theirs.
+CROSSENV_LOG = $(WORK_DIR)/logs/crossenv-$(CROSSENV_WHEEL).log
+WHEEL_LOG    = $(WORK_DIR)/logs/wheel-$(if $(filter pure,$(WHEEL_TYPE)),pure,$(or $(WHEEL_NAME),$(PKG_REAL_NAME),$(PKG_NAME))).log
+
+# Several files at times, tee writes to each: a make that logs in its own directory (host tool,
+# toolchain, overlay, meta) receives those of the packages that asked for it, and adds its own, last.
+# So the package a build was started in shows its prerequisites at work.
+_STATUS_LOG_OWN := $(LOG_DIR)/status-build.log
+ifeq ($(filter $(_STATUS_LOG_OWN),$(STATUS_LOG)),)
+STATUS_LOG += $(_STATUS_LOG_OWN)
+endif
+# Not from the repo root, which only orchestrates.
+ifneq ($(CURDIR),$(BASEDIR))
+export STATUS_LOG
+endif
+# What an `env -i` hands on: these, and the overlays this build uses, which an overlay's own
+# make cannot tell.
+_STATUS_ENV = STATUS_LOG="$(STATUS_LOG)" _STATUS_ACTIVE="$(notdir $(_OVERLAYS_ACTIVE))"
 
 # Enable stats over parallel build mode
 ifneq ($(call is_true,$(PSTAT)),)
 # GNU time(1) by path, not by name: under bash "time" is a keyword that rejects -o, and
 # the recipes that pipe need bash for pipefail. Empty if absent, which disables PSTAT.
 TIME_CMD := $(shell command -v time 2>/dev/null)
-PSTAT_TIME = $(TIME_CMD) -o $(STATUS_LOG) --append --quiet
+PSTAT_TIME = $(TIME_CMD) -o $(_STATUS_LOG_OWN) --append --quiet
 endif

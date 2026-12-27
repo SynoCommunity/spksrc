@@ -56,7 +56,7 @@ pre_wheel_install_target: wheel_install_msg_target
 
 wheel_install_target: SHELL:=/bin/bash
 wheel_install_target:
-	@set -o pipefail; { \
+	@$(RUNLOG_BEGIN) \
 	$(MSG) Installing wheel [$(WHEEL_NAME)], version [$(WHEEL_VERSION)], type [$(WHEEL_TYPE)] ; \
 	case $(WHEEL_TYPE) in \
 	       abi3) $(MSG) Adding $(WHEEL_NAME)==$(WHEEL_VERSION) to wheelhouse/$(WHEELS_LIMITED_API) ; \
@@ -77,7 +77,7 @@ wheel_install_target:
 	for file in $$(ls -1 $(WHEELHOUSE)/requirements-*.txt) ; do \
 	   sort -u -o $${file}{,} ; \
 	done ; \
-	} > >(tee --append $(WHEEL_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
+	$(call RUNLOG_END,$(WHEEL_LOG))
 
 install_python_wheel:
 	@if [ -d "$(WHEELHOUSE)" ] ; then \

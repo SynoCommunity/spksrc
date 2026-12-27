@@ -67,7 +67,7 @@ native-depend: native-depend_msg_target
 	@set -e; \
 	for native in $$($(MAKE) -s dependency-flat DEPENDS_TYPE="DEPENDS BUILD_DEPENDS OPTIONAL_DEPENDS" | grep "^native/"); \
 	do \
-	  env -i PATH=$(PATH) LOG_DIR=$(LOG_DIR) $(MAKE) -C ../../$$native ; \
+	  env -i PATH=$(PATH) $(_STATUS_ENV) $(MAKE) -C ../../$$native ; \
 	done
 
 # Build meta SOURCE packages (spk/*) listed in BUILD_DEPENDS. Invoked from
@@ -89,7 +89,7 @@ spk-meta-source:
 	      $(MSG) "Stage1: meta source $$metasrc already built for $(ARCH)-$(TCVERSION)" ; \
 	   else \
 	      $(MSG) "Stage1: building meta source $$metasrc for $(ARCH)-$(TCVERSION)" ; \
-	      env -i PATH="$(PATH)" HOME="$(HOME)" \
+	      env -i PATH="$(PATH)" HOME="$(HOME)" $(_STATUS_ENV) \
 	         $(MAKE) $(FWRD_ARGS_SPK) --no-print-directory -C ../../$$metasrc arch-$(ARCH)-$(TCVERSION) ; \
 	   fi ; \
 	done
@@ -113,7 +113,7 @@ endif
 	@set -e; \
 	for native in $(filter native/% overlay/%,$(BUILD_DEPENDS) $(DEPENDS)); \
 	do \
-	  env -i PATH=$(PATH) LOG_DIR=$(LOG_DIR) $(MAKE) -C ../../$$native ; \
+	  env -i PATH=$(PATH) $(_STATUS_ENV) $(MAKE) -C ../../$$native ; \
 	done
 	@$(if $(DEPEND_WALK_OWNER),rm -rf $(DEPEND_SEEN) && mkdir -p $(DEPEND_SEEN),:)
 	@set -e; \
