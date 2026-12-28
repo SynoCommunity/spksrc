@@ -24,7 +24,8 @@ PIP_NATIVE = $(BASEDIR)/native/$(or $(PYTHON_PACKAGE),$(SPK_NAME))/work-native/i
 PIP_CACHE_OPT ?= --find-links $(PIP_DISTRIB_DIR) --cache-dir $(PIP_CACHE_DIR)
 # No download bars in the logs; exported, for the pip a build runs in turn too
 export PIP_PROGRESS_BAR = off
-PIP_BASIC_OPT ?= --disable-pip-version-check
+# pip ignores NO_COLOR for its errors
+PIP_BASIC_OPT ?= $(if $(FORCE_COLOR),,--no-color) --disable-pip-version-check
 PIP_WHEEL_ARGS = wheel $(PIP_BASIC_OPT) --no-binary :all: $(PIP_CACHE_OPT) --no-deps --wheel-dir $(WHEELHOUSE)
 
 # Adding --no-index only for crossenv
