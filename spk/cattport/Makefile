@@ -1,5 +1,5 @@
 SPK_NAME = cattport
-SPK_VERS = 1.0.0
+SPK_VERS = 1.0.1
 SPK_REV = 1
 SPK_ICON = src/cattport.png
 
