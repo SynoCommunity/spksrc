@@ -1,6 +1,6 @@
 SPK_NAME = borgbackup
 SPK_VERS = 1.4.5
-SPK_REV = 23
+SPK_REV = 24
 SPK_ICON = src/borgbackup.png
 
 # Include common.mk first to get ARCH definitions
