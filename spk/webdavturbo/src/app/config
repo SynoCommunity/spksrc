@@ -1,0 +1,14 @@
+{
+    ".url": {
+        "com.synocommunity.packages.webdavturbo": {
+            "title": "WebDAV Turbo",
+            "desc": "WebDAV Turbo settings",
+            "icon": "images/webdavturbo-{0}.png",
+            "type": "url",
+            "url": "/webman/3rdparty/webdavturbo/index.cgi",
+            "allUsers": false,
+            "grantPrivilege": "local",
+            "advanceGrantPrivilege": true
+        }
+    }
+}

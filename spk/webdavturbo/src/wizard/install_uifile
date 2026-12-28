@@ -1,0 +1,90 @@
+[
+    {
+        "step_title": "WebDAV Turbo configuration",
+        "items": [
+            {
+                "type": "textfield",
+                "desc": "Shared folder to publish over WebDAV. Enter the name of the shared folder only, without any path. It is created at installation when it does not already exist, and WebDAV Turbo gets read/write permission on it.",
+                "subitems": [
+                    {
+                        "key": "wizard_share",
+                        "desc": "Shared folder",
+                        "defaultValue": "webdav",
+                        "validator": {
+                            "allowBlank": false,
+                            "regex": {
+                                "expr": "/^[^<>: */?\"|\\\\]+$/",
+                                "errorText": "Enter a shared folder name only. Path separators, spaces and other special characters are not allowed."
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                "type": "textfield",
+                "desc": "DSM group whose members get read/write access to this folder. They sign in with their DSM user name and password.",
+                "subitems": [
+                    {
+                        "key": "wizard_group",
+                        "desc": "Group with read/write access",
+                        "defaultValue": "administrators",
+                        "validator": {
+                            "allowBlank": false,
+                            "regex": {
+                                "expr": "/^[^<>:*/?\"|\\\\']+$/",
+                                "errorText": "Not allowed character in group name."
+                            }
+                        }
+                    }
+                ]
+            },
+            {
+                "type": "textfield",
+                "desc": "Network ports. You can change them later in the WebDAV Turbo settings app.",
+                "subitems": [
+                    {
+                        "key": "wizard_http_port",
+                        "desc": "HTTP port",
+                        "defaultValue": "5015",
+                        "validator": {
+                            "allowBlank": false,
+                            "regex": {
+                                "expr": "/^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$/",
+                                "errorText": "Enter a port number from 1 to 65535."
+                            }
+                        }
+                    },
+                    {
+                        "key": "wizard_https_port",
+                        "desc": "HTTPS port",
+                        "defaultValue": "5016",
+                        "validator": {
+                            "allowBlank": false,
+                            "regex": {
+                                "expr": "/^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$/",
+                                "errorText": "Enter a port number from 1 to 65535."
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "step_title": "Before you start",
+        "items": [
+            {
+                "desc": "<b>Settings:</b> open WebDAV Turbo from the DSM main menu to change folders, permissions, app passwords, ports and limits. Changes apply within a few seconds. The settings are stored in <code>/var/packages/webdavturbo/var/webdavturbo.yaml</code>; manual edits there are applied automatically too."
+            },
+            {
+                "desc": "<b>More shared folders:</b> give the system internal user <b>sc-webdavturbo</b> read/write permission on the folder (Control Panel, Shared Folder, Edit, Permissions, System internal user), then add it in the settings app. To publish every shared folder WebDAV Turbo can access, choose <b>All shared folders</b> as the folder there."
+            },
+            {
+                "desc": "<b>Plain HTTP</b> accepts passwords only from local networks and VPN ranges (private addresses and 100.64.0.0/10). Use HTTPS from the internet; a self-signed certificate is created on first start. Accounts with 2-step verification need an app password (<code>webdavturbo hash-password</code>)."
+            },
+            {
+                "desc": "If you change the ports, the DSM firewall entry for WebDAV Turbo still lists 5015 and 5016: add a firewall rule for your ports if the firewall is enabled."
+            }
+        ]
+    }
+]
