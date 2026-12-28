@@ -31,7 +31,7 @@ Cattport is a tool for trusted administrators:
 
 - Only members of the `administrators` group can open Cattport and change the tiles. Other users only see and open the tiles they are allowed to.
 - To read the containers and to write the menu entries and Application Privileges, Cattport uses the DSM session of the administrator who is signed in.
-- While Cattport is open, the NAS connects to the address of each tile once a minute to see whether it responds. It also connects when you check an address or look for an icon. These addresses may be on your local network; for local HTTPS addresses, self-signed certificates are accepted.
+- While Cattport is open, the NAS connects to the address of each tile once a minute to see whether it responds. It also connects when you check an address or look for an icon. When you add a Docker service, or when a tile stops responding or its port changes, it tries the ports of that service on the NAS itself to find its web page. These addresses may be on your local network; for local HTTPS addresses, self-signed certificates are accepted.
 - Searching for icons online is off until you turn it on. It sends the app name or website address to the icon providers.
 
 ## Docker Tiles Need Container Manager
