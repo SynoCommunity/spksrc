@@ -42,6 +42,13 @@ ifeq ($(origin _COLOR),undefined)
 _COLOR := $(if $(NO_COLOR),0,$(if $(or $(FORCE_COLOR),$(filter true,$(CI)),$(MAKE_TERMOUT)),1,0))
 endif
 export _COLOR
+# For the tools a build runs, set in local.mk too: no export needed there
+ifneq ($(NO_COLOR),)
+export NO_COLOR
+unexport FORCE_COLOR
+else ifneq ($(FORCE_COLOR),)
+export FORCE_COLOR
+endif
 
 # make decides, a script prints: spksrc.common/<script>.py, over what report.py shares.
 # $(call report_vars,<names>) pipes those variables to it, one VAR line each. -B: no

@@ -4,9 +4,9 @@
 # Running a recipe's command under logging.
 ###############################################################################
 
-# Colours asked for: FORCE_COLOR, unless NO_COLOR (no-color.org) is set too. For what does not
-# read them itself, cargo (CARGO_TERM_COLOR) and pip (--no-color): without colours otherwise.
+# Colours asked for: FORCE_COLOR, unless NO_COLOR (no-color.org) is set too. logs.mk exports them.
 _FORCE_COLOR = $(if $(NO_COLOR),,$(FORCE_COLOR))
+# cargo's own variable, which the framework sets
 _CARGO_COLOR = $(if $(_FORCE_COLOR),always,never)
 
 # What a log's copy goes through: no carriage returns nor cursor moves (pip's progress), and
