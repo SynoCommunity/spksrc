@@ -42,9 +42,11 @@ ifeq ($(origin _COLOR),undefined)
 _COLOR := $(if $(NO_COLOR),0,$(if $(or $(FORCE_COLOR),$(filter true,$(CI)),$(MAKE_TERMOUT)),1,0))
 endif
 export _COLOR
-# For the tools a build runs, set in local.mk too: no export needed there
+# For the tools a build runs: neither by default, else one, NO_COLOR first. No export needed
+# in local.mk.
 ifneq ($(NO_COLOR),)
 export NO_COLOR
+override FORCE_COLOR :=
 unexport FORCE_COLOR
 else ifneq ($(FORCE_COLOR),)
 export FORCE_COLOR

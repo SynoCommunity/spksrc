@@ -145,9 +145,11 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ??? note "December 27th 2026 — FORCE_COLOR reaches the logs, cargo and pip (#7936)"
 
-    - **What:** `FORCE_COLOR=1` keeps the colours in every build log, and turns on those of
-      cargo and of pip and what it runs. Without it, none, as before; `NO_COLOR` wins.
-      pip draws no download bar any more, coloured or not.
+    - **By default**, as before: the screen shows the colours the tools print, the logs have
+      none. pip's download bars are gone, and so are gcc 12's links from the logs.
+    - **`FORCE_COLOR=1`** turns on the colours of cargo and of pip and what it runs, and the
+      logs keep them.
+    - **`NO_COLOR=1`**: no colours, on the screen either.
     - **How:** on the command line or in `local.mk`, where they need no `export`: the
       framework does it, for every tool a build runs.
 

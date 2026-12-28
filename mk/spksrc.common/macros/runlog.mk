@@ -4,19 +4,24 @@
 # Running a recipe's command under logging.
 ###############################################################################
 
-# Colours asked for: FORCE_COLOR, unless NO_COLOR (no-color.org) is set too. logs.mk exports them.
-_FORCE_COLOR = $(if $(NO_COLOR),,$(FORCE_COLOR))
-# cargo's own variable, which the framework sets
-_CARGO_COLOR = $(if $(_FORCE_COLOR),always,never)
+# Colours in a build:
+#   by default    the screen shows what the tools print, the logs have none
+#   FORCE_COLOR   exported to the tools, and the logs keep them
+#   NO_COLOR      exported to the tools, and none on the screen either: gcc ignores it
+# logs.mk exports the one that is set.
+#
+# A log never has carriage returns, cursor moves nor links (gcc's, around a warning's name).
+# The two filters have their own variables: an unpaired parenthesis would end $(if ...) early.
+_SED_COLOURS = s/\x1B(\[[0-9;]*[mK]|[(]B)//g;
+_SED_LINKS   = s/\x1B\][^\x07\x1B]*(\x07|\x1B.)//g;
+_log_filter  = sed -r "$(if $(FORCE_COLOR),,$(_SED_COLOURS)) $(_SED_LINKS) s/\x1B\[[?]?[0-9;]*[A-Za-ln-z]//g; s/\r//g"
+_no_color    = sed -u -r "$(_SED_COLOURS) $(_SED_LINKS)" |
 
-# What a log's copy goes through: no carriage returns nor cursor moves (pip's progress), and
-# no colours unless asked for. The screen's copy is left as it is. _LOG_COLOURS has its own
-# variable: its unpaired parenthesis would end the $(if ...) early.
-_LOG_COLOURS = s/\x1B(\[[0-9;]*m|[(]B)//g;
-_log_filter  = sed -r "$(if $(_FORCE_COLOR),,$(_LOG_COLOURS)) s/\x1B\[[?]?[0-9;]*[A-Za-ln-z]//g; s/\r//g"
+# cargo's own variable, which the framework sets
+_CARGO_COLOR = $(if $(FORCE_COLOR),always,never)
 
 # Copy stdin to the screen and append it, filtered, to log $(1), or to several. Needs bash.
-_log_tee = tee >($(_log_filter) | tee --append $(1) >/dev/null)
+_log_tee = $(if $(NO_COLOR),$(_no_color)) tee >($(_log_filter) | tee --append $(1) >/dev/null)
 
 # Macro: run a command, teeing its output into a log
 #
