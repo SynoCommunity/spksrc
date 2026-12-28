@@ -1,29 +1,3 @@
-diff --git .github/workflows/build-ci.yml .github/workflows/build-ci.yml
-index bbffd2221..8f65b348d 100644
---- .github/workflows/build-ci.yml
-+++ .github/workflows/build-ci.yml
-@@ -352,7 +352,7 @@ jobs:
-           export STATICLIB_CACHE="$PWD/.staticlib"
-           export VUE_FILE_CACHE="$PWD/.vuecache"
-           export TVH_EXTRA_CONFIGURE="--enable-vue_cache --disable-vue_build"
--          ./configure --disable-dvbscan --disable-libfdkaac_static --disable-ffmpeg_static --disable-hdhomerun_static --disable-libfdkaac_static --disable-libopus_static --disable-libtheora_static --disable-libvorbis_static --disable-libvpx_static --disable-libx264_static --disable-libx265_static --enable-libfdkaac --enable-hdhomerun_client --enable-libsystemd_daemon --python=/usr/bin/python3 $TVH_EXTRA_CONFIGURE && make -C rpm build -j$(nproc) || (echo "PARALLEL BUILD FAILED, DOING SINGLE THREADED BUILD" && make -C rpm build)
-+          ./configure ${{ contains(fromJson('["37", "38", "39", "40", "41", "42", "43"]'), matrix.releasever) && '--ffmpeg=7 ' || '' }} --disable-dvbscan --disable-libfdkaac_static --disable-ffmpeg_static --disable-hdhomerun_static --disable-libfdkaac_static --disable-libopus_static --disable-libtheora_static --disable-libvorbis_static --disable-libvpx_static --disable-libx264_static --disable-libx265_static --enable-libfdkaac --enable-hdhomerun_client --enable-libsystemd_daemon --python=/usr/bin/python3 $TVH_EXTRA_CONFIGURE && make -C rpm build -j$(nproc) || (echo "PARALLEL BUILD FAILED, DOING SINGLE THREADED BUILD" && make -C rpm build)
-       - name: copy-result
-         run: cp rpm/RPMS/*/tvheadend*.rpm .
-       - uses: actions/upload-artifact@v4
-diff --git .github/workflows/build-cloudsmith.yml .github/workflows/build-cloudsmith.yml
-index fd25ba7a4..b43338d1c 100644
---- .github/workflows/build-cloudsmith.yml
-+++ .github/workflows/build-cloudsmith.yml
-@@ -368,7 +368,7 @@ jobs:
-           export STATICLIB_CACHE="$PWD/.staticlib"
-           export VUE_FILE_CACHE="$PWD/.vuecache"
-           export TVH_EXTRA_CONFIGURE="--enable-vue_cache --disable-vue_build"
--          ./configure --disable-dvbscan --disable-libfdkaac_static --disable-ffmpeg_static --disable-hdhomerun_static --disable-libfdkaac_static --disable-libopus_static --disable-libtheora_static --disable-libvorbis_static --disable-libvpx_static --disable-libx264_static --disable-libx265_static --enable-libfdkaac --enable-hdhomerun_client --enable-libsystemd_daemon --python=/usr/bin/python3 $TVH_EXTRA_CONFIGURE && make -C rpm build -j$(nproc) || (echo "PARALLEL BUILD FAILED, DOING SINGLE THREADED BUILD" && make -C rpm build)
-+          ./configure ${{ contains(fromJson('["37", "38", "39", "40", "41", "42", "43"]'), matrix.releasever) && '--ffmpeg=7 ' || '' }} --disable-dvbscan --disable-libfdkaac_static --disable-ffmpeg_static --disable-hdhomerun_static --disable-libfdkaac_static --disable-libopus_static --disable-libtheora_static --disable-libvorbis_static --disable-libvpx_static --disable-libx264_static --disable-libx265_static --enable-libfdkaac --enable-hdhomerun_client --enable-libsystemd_daemon --python=/usr/bin/python3 $TVH_EXTRA_CONFIGURE && make -C rpm build -j$(nproc) || (echo "PARALLEL BUILD FAILED, DOING SINGLE THREADED BUILD" && make -C rpm build)
-       - name: copy-result
-         run: cp rpm/RPMS/*/tvheadend*.rpm .
-       - uses: actions/upload-artifact@v4
 diff --git Autobuild/trusty.sh Autobuild/trusty.sh
 index 4ef045f95..af1decf70 100644
 --- Autobuild/trusty.sh
@@ -88,10 +62,10 @@ index 6f57b14f0..5e6a6f0ac 100644
  
  # libav
 diff --git Makefile.ffmpeg Makefile.ffmpeg
-index d0cb5356f..4b30a5cdc 100644
+index 8b46e144d..0c3a297b2 100644
 --- Makefile.ffmpeg
 +++ Makefile.ffmpeg
-@@ -36,12 +36,13 @@ EXTLIBS        =
+@@ -37,12 +37,13 @@ EXTLIBS        =
  COMPONENTS     = avutil avcodec avformat swscale swresample avfilter
  PROTOCOLS      = file http https hls mmsh mmst rtmp rtmpe rtmps rtmpt rtmpte rtmpts \
                   ffrtmpcrypt ffrtmphttp rtp srtp tcp udp udplite unix crypto
@@ -109,7 +83,7 @@ index d0cb5356f..4b30a5cdc 100644
  HWACCELS       =
  
  NASM_VER       = 2.16.03
-@@ -107,10 +108,23 @@ FFNVCODEC_TB   = $(FFNVCODEC).tar.gz
+@@ -108,10 +109,23 @@ FFNVCODEC_TB   = $(FFNVCODEC).tar.gz
  FFNVCODEC_URL  = https://github.com/FFmpeg/nv-codec-headers/releases/download/n$(FFNVCODEC_VER)/nv-codec-headers-$(FFNVCODEC_VER).tar.gz
  FFNVCODEC_SHA1 = 74231bb5572ebde98652a26ce98ede7895b4c730
  
@@ -134,7 +108,7 @@ index d0cb5356f..4b30a5cdc 100644
  
  
  # ##############################################################################
-@@ -567,12 +581,25 @@ endif
+@@ -575,12 +589,25 @@ endif
  
  ifeq (yes,$(CONFIG_NVENC))
  
@@ -160,7 +134,7 @@ index d0cb5356f..4b30a5cdc 100644
  ECFLAGS   += -I/usr/local/cuda/include
  
  ## NVIDIA LIB for "libnpp" 
-@@ -616,6 +643,31 @@ EXTLIBS  += vaapi
+@@ -624,6 +651,31 @@ EXTLIBS  += vaapi
  ENCODERS += h264_vaapi hevc_vaapi vp8_vaapi vp9_vaapi
  HWACCELS += mpeg2_vaapi h264_vaapi hevc_vaapi vp9_vaapi
  FILTERS  += deinterlace_vaapi scale_vaapi denoise_vaapi sharpness_vaapi
@@ -192,7 +166,7 @@ index d0cb5356f..4b30a5cdc 100644
  
  endif
  
-@@ -651,6 +703,21 @@ EXTLIBS  += omx_rpi
+@@ -659,6 +711,21 @@ EXTLIBS  += omx_rpi
  endif
  
  
@@ -214,7 +188,7 @@ index d0cb5356f..4b30a5cdc 100644
  # ##############################################################################
  # Misc.
  #
-@@ -698,10 +765,10 @@ $(LIB_ROOT)/$(FFMPEG)/.tvh_build: \
+@@ -706,10 +773,10 @@ $(LIB_ROOT)/$(FFMPEG)/.tvh_build: \
  		--extra-cflags="$(ECFLAGS)" \
  		--extra-libs="$(ELIBS)" \
  		--pkg-config="$(ROOTDIR)/support/pkg-config.ffmpeg" \
@@ -614,10 +588,10 @@ index 9e56dd4c4..35dd4160a 100644
      }
  ]
 diff --git src/api/api_service.c src/api/api_service.c
-index d74ba410e..48d1a93ce 100644
+index a01351deb..8806ae4c3 100644
 --- src/api/api_service.c
 +++ src/api/api_service.c
-@@ -87,7 +87,7 @@ api_service_streams_get_one ( elementary_stream_t *es, int use_filter )
+@@ -99,7 +99,7 @@ api_service_streams_get_one ( elementary_stream_t *es, int use_filter )
    } else if (SCT_ISVIDEO(es->es_type)) {
      htsmsg_add_u32(e, "width",          es->es_width);
      htsmsg_add_u32(e, "height",         es->es_height);
@@ -627,10 +601,10 @@ index d74ba410e..48d1a93ce 100644
      htsmsg_add_u32(e, "aspect_den",     es->es_aspect_den);
    } else if (es->es_type == SCT_CA) {
 diff --git src/config.c src/config.c
-index 3f62e5b0d..80d65eb0e 100644
+index 92fe0e98f..f95f4075c 100644
 --- src/config.c
 +++ src/config.c
-@@ -2281,6 +2281,10 @@ const idclass_t config_class = {
+@@ -2311,6 +2311,10 @@ const idclass_t config_class = {
           .name   = N_("Miscellaneous Settings"),
           .number = 8,
        },
@@ -641,7 +615,7 @@ index 3f62e5b0d..80d65eb0e 100644
        {}
    },
    .ic_properties = (const property_t[]){
-@@ -2907,7 +2911,7 @@ const idclass_t config_class = {
+@@ -2937,7 +2941,7 @@ const idclass_t config_class = {
                     "NOTE: After save, Tvheadend restart is required!"),
        .off    = offsetof(config_t, enable_vainfo),
        .opts   = PO_EXPERT,
@@ -651,10 +625,10 @@ index 3f62e5b0d..80d65eb0e 100644
  #endif
      {
 diff --git src/dvr/dvr_rec.c src/dvr/dvr_rec.c
-index 9597fc0aa..d2679a5d3 100644
+index b0468c7c9..8cd69b42c 100644
 --- src/dvr/dvr_rec.c
 +++ src/dvr/dvr_rec.c
-@@ -1501,7 +1501,7 @@ dvr_rec_start(dvr_entry_t *de, const streaming_start_t *ss)
+@@ -1522,7 +1522,7 @@ dvr_rec_start(dvr_entry_t *de, const streaming_start_t *ss)
  
        htsmsg_add_u32(e, "width",      ssc->es_width);
        htsmsg_add_u32(e, "height",     ssc->es_height);
@@ -664,7 +638,7 @@ index 9597fc0aa..d2679a5d3 100644
        htsmsg_add_u32(e, "aspect_den", ssc->es_aspect_den);
      } else {
 diff --git src/esstream.h src/esstream.h
-index 592a6933d..b7a0e749b 100644
+index 4c0fc9682..add465187 100644
 --- src/esstream.h
 +++ src/esstream.h
 @@ -22,6 +22,9 @@
@@ -703,10 +677,10 @@ index 592a6933d..b7a0e749b 100644
    char es_lang[4];           /* ISO 639 2B 3-letter language code */
    uint8_t es_audio_type;     /* Audio type */
 diff --git src/htsp_server.c src/htsp_server.c
-index 4efa3fdcf..a95b664b9 100644
+index 1325875a8..6ed10b3ae 100644
 --- src/htsp_server.c
 +++ src/htsp_server.c
-@@ -4222,7 +4222,7 @@ htsp_stream_deliver(htsp_subscription_t *hs, th_pkt_t *pkt)
+@@ -4284,7 +4284,7 @@ htsp_stream_deliver(htsp_subscription_t *hs, th_pkt_t *pkt)
      htsmsg_add_s64(m, "dts", dts);
    }
  
@@ -715,7 +689,7 @@ index 4efa3fdcf..a95b664b9 100644
    htsmsg_add_u32(m, "duration", dur);
  
    /**
-@@ -4346,7 +4346,7 @@ htsp_subscription_start(htsp_subscription_t *hs, const streaming_start_t *ss)
+@@ -4428,7 +4428,7 @@ htsp_subscription_start(htsp_subscription_t *hs, const streaming_start_t *ss)
        if(ssc->es_height)
          htsmsg_add_u32(c, "height", ssc->es_height);
        if(ssc->es_frame_duration)
@@ -739,7 +713,7 @@ index 04f5dd23f..be066342e 100644
      codec_id = AV_CODEC_ID_DVB_SUBTITLE;
      break;
 diff --git src/muxer.c src/muxer.c
-index 81b9cea4c..5e6bc5620 100644
+index 13abc30e4..ec7820700 100644
 --- src/muxer.c
 +++ src/muxer.c
 @@ -58,6 +58,9 @@ static struct strtab container_audio_mime[] = {
@@ -800,53 +774,10 @@ index 55a9a2947..6e5939bd2 100644
  
  typedef enum {
 diff --git src/muxer/muxer_libav.c src/muxer/muxer_libav.c
-index 92bdf6a3d..9f196ae85 100644
+index 417e3eede..24255fe21 100644
 --- src/muxer/muxer_libav.c
 +++ src/muxer/muxer_libav.c
-@@ -47,7 +47,22 @@ typedef struct lav_muxer {
-   int lm_init;
- } lav_muxer_t;
- 
--#define MUX_BUF_SIZE 4096
-+/* Output buffer for the non-seekable AVIO context. libavformat writes each box
-+   with a placeholder size and then seeks back to patch it (update_size()),
-+   which on a non-seekable output only succeeds while the target byte is still
-+   in the unflushed buffer. At 4096 an HEVC moov straddled that boundary: the
-+   seek failed silently and the moov kept its placeholder size of 0, giving an
-+   unparseable file with neither video nor audio -- intermittently for a fresh
-+   client, always for one joining a running transcode.
-+
-+   Measured on a 1280x720 MPEG-2 source scaled to 384p:
-+     libx265    global header 2449 -> hvcC 2477, moov 4022..5078
-+     hevc_qsv   global header  104 -> hvcC  120, moov 1657..2421
-+     libx264    global header   40 -> avcC   43, moov 1568..2328
-+   Only libx265 came near the limit, because x265 embeds a verbose SEI (its
-+   full option string) in the global header. 32k leaves roughly six times the
-+   worst case observed, for 32k per active libav-muxed client. */
-+#define MUX_BUF_SIZE 32768
- 
- static const AVRational mpeg_tc = {1, 90000};
- 
-@@ -72,15 +87,37 @@ lav_muxer_write(void *opaque, uint8_t *buf, int buf_size)
-   }
- 
-   r = write(lm->lm_fd, buf, buf_size);
--  if (r != buf_size)
-+  if (r != buf_size) {
-+    /* A failed write to the client socket on a normal disconnect (EPIPE/
-+     * ECONNRESET) is an end-of-streaming notification, not a muxer fault.
-+     * Flag it as EOS like the pass/mkv muxers do, so the webui stops quietly
-+     * instead of logging a misleading "muxer reported errors". Real write
-+     * failures (e.g. ENOSPC while recording) still count without m_eos. */
-+    if (r < 0 && MC_IS_EOS_ERROR(errno))
-+      lm->m_eos = 1;
-     lm->m_errors++;
--  
-+  }
-+
-   /* No room to notify about errors here. */
-   /* We need to complete av_write_trailer() to free */
-   /* all associated structures. */
+@@ -87,6 +87,20 @@ lav_muxer_write(void *opaque, uint8_t *buf, int buf_size)
    return buf_size;
  }
  
@@ -867,7 +798,7 @@ index 92bdf6a3d..9f196ae85 100644
  
  /**
   * Add a stream to the muxer
-@@ -111,6 +148,9 @@ lav_muxer_add_stream(lav_muxer_t *lm,
+@@ -117,6 +131,9 @@ lav_muxer_add_stream(lav_muxer_t *lm,
      break;
  
    case MC_MPEGPS:
@@ -877,7 +808,7 @@ index 92bdf6a3d..9f196ae85 100644
      c->rc_buffer_size = 224*1024*8;
      //Fall-through
    case MC_MPEGTS:
-@@ -122,18 +162,37 @@ lav_muxer_add_stream(lav_muxer_t *lm,
+@@ -128,18 +145,37 @@ lav_muxer_add_stream(lav_muxer_t *lm,
      st->time_base = AV_TIME_BASE_Q;
      break;
    }
@@ -920,7 +851,7 @@ index 92bdf6a3d..9f196ae85 100644
        c->extradata_size = hdr.sb_ptr;
        c->extradata = av_malloc(hdr.sb_ptr);
        memcpy(c->extradata, hdr.sb_data, hdr.sb_ptr);
-@@ -172,55 +231,57 @@ lav_muxer_add_stream(lav_muxer_t *lm,
+@@ -178,55 +214,57 @@ lav_muxer_add_stream(lav_muxer_t *lm,
      c->width      = ssc->es_width;
      c->height     = ssc->es_height;
  
@@ -1016,7 +947,7 @@ index 92bdf6a3d..9f196ae85 100644
    } else if(SCT_ISSUBTITLE(ssc->es_type)) {
      c->codec_type = AVMEDIA_TYPE_SUBTITLE;
      avcodec_parameters_from_context(st->codecpar, c);
-@@ -300,6 +361,24 @@ lav_muxer_support_stream(muxer_container_type_t mc,
+@@ -306,6 +344,24 @@ lav_muxer_support_stream(muxer_container_type_t mc,
      ret |= (type == SCT_AC4);
      break;
  
@@ -1041,7 +972,7 @@ index 92bdf6a3d..9f196ae85 100644
    default:
      break;
    }
-@@ -343,6 +422,45 @@ lav_muxer_mime(muxer_t* m, const struct streaming_start *ss)
+@@ -349,6 +405,45 @@ lav_muxer_mime(muxer_t* m, const struct streaming_start *ss)
      return muxer_container_type2mime(MC_UNKNOWN, 0);
  }
  
@@ -1087,7 +1018,7 @@ index 92bdf6a3d..9f196ae85 100644
  
  /**
   * Init the muxer with streams
-@@ -362,38 +480,15 @@ lav_muxer_init(muxer_t* m, struct streaming_start *ss, const char *name)
+@@ -368,38 +463,15 @@ lav_muxer_init(muxer_t* m, struct streaming_start *ss, const char *name)
  #else
    AVOutputFormat *fmt;
  #endif
@@ -1128,7 +1059,7 @@ index 92bdf6a3d..9f196ae85 100644
      return -1;
    }
    av_dict_set(&oc->metadata, "title", name, 0);
-@@ -447,7 +542,12 @@ lav_muxer_init(muxer_t* m, struct streaming_start *ss, const char *name)
+@@ -453,7 +525,12 @@ lav_muxer_init(muxer_t* m, struct streaming_start *ss, const char *name)
    }
  
    if(lm->m_config.m_type == MC_AVMP4) {
@@ -1142,29 +1073,7 @@ index 92bdf6a3d..9f196ae85 100644
      av_dict_set(&opts, "ism_lookahead", "0", 0);
    }
  
-@@ -465,9 +565,11 @@ lav_muxer_init(muxer_t* m, struct streaming_start *ss, const char *name)
-         tvhdebug(LS_LIBAV,  "MPEGTS: mpegts_pmt_start_pid = %s", mpegts_info);
-         av_dict_set(&opts, "mpegts_pmt_start_pid", mpegts_info, 0);
-       }
-+#if LIBAVUTIL_VERSION_MAJOR >= 57
-       if (!lm->m_config.u.transcode.m_rewrite_nit) {
-         av_dict_set(&opts, "mpegts_flags", "nit", 0);
-       }
-+#endif
-     }
-     else {
-       // we transfer as many parameters as possible
-@@ -501,7 +603,9 @@ lav_muxer_init(muxer_t* m, struct streaming_start *ss, const char *name)
-         tvhdebug(LS_LIBAV,  "MPEGTS: mpegts_original_network_id = %s", mpegts_info);
-         av_dict_set(&opts, "mpegts_original_network_id", mpegts_info, 0);
-       }
-+#if LIBAVUTIL_VERSION_MAJOR >= 57
-       av_dict_set(&opts, "mpegts_flags", "nit", 0);
-+#endif
-       av_dict_set(&opts, "mpegts_copyts", "1", 0);
-     }
-   }
-@@ -535,7 +639,17 @@ static int
+@@ -545,7 +622,17 @@ static int
  lav_muxer_reconfigure(muxer_t* m, const struct streaming_start *ss)
  {
    lav_muxer_t *lm = (lav_muxer_t*)m;
@@ -1183,7 +1092,7 @@ index 92bdf6a3d..9f196ae85 100644
    lm->m_errors++;
  
    return -1;
-@@ -764,6 +878,72 @@ lav_muxer_destroy(muxer_t *m)
+@@ -774,6 +861,72 @@ lav_muxer_destroy(muxer_t *m)
  }
  
  
@@ -1256,7 +1165,7 @@ index 92bdf6a3d..9f196ae85 100644
  /**
   * Create a new libavformat based muxer
   */
-@@ -771,7 +951,6 @@ muxer_t*
+@@ -781,7 +934,6 @@ muxer_t*
  lav_muxer_create(const muxer_config_t *m_cfg,
                   const muxer_hints_t *hints)
  {
@@ -1264,7 +1173,7 @@ index 92bdf6a3d..9f196ae85 100644
    lav_muxer_t *lm;
  #if LIBAVCODEC_VERSION_MAJOR > 58
    const AVOutputFormat *fmt;
-@@ -779,31 +958,14 @@ lav_muxer_create(const muxer_config_t *m_cfg,
+@@ -789,31 +941,14 @@ lav_muxer_create(const muxer_config_t *m_cfg,
    AVOutputFormat *fmt;
  #endif
  
@@ -1300,10 +1209,10 @@ index 92bdf6a3d..9f196ae85 100644
 +  tvhdebug(LS_LIBAV, "Using libavformat muxer '%s' for container %s",
 +           fmt->name, muxer_container_type2txt(m_cfg->m_type));
  
-   lm = calloc(1, sizeof(lav_muxer_t));
+   lm = tvh_calloc(1, sizeof(lav_muxer_t));
    lm->m_open_stream  = lav_muxer_open_stream;
 diff --git src/muxer/muxer_mkv.c src/muxer/muxer_mkv.c
-index 13b437987..7c7c70284 100644
+index 6334b9791..b28e7dba6 100644
 --- src/muxer/muxer_mkv.c
 +++ src/muxer/muxer_mkv.c
 @@ -232,8 +232,13 @@ mk_build_segment_info(mk_muxer_t *mk)
@@ -1349,7 +1258,7 @@ index a61593c93..214e7e215 100644
             fmt ? " (" : "",
             pkt->pkt_componentindex,
 diff --git src/packet.h src/packet.h
-index c6a507e32..af25ad692 100644
+index 31fc17820..cd2d920ab 100644
 --- src/packet.h
 +++ src/packet.h
 @@ -53,7 +53,7 @@ typedef struct th_pkt {
@@ -1372,7 +1281,7 @@ index c6a507e32..af25ad692 100644
      struct {
        uint8_t pkt_keyframe;
 diff --git src/parsers/parser_h264.c src/parsers/parser_h264.c
-index ade299a63..e0d3b8a3f 100644
+index 9702cfb6f..8282b07d9 100644
 --- src/parsers/parser_h264.c
 +++ src/parsers/parser_h264.c
 @@ -444,6 +444,11 @@ h264_decode_slice_header(parser_es_t *st, bitstream_t *bs, int *pkttype,
@@ -1400,10 +1309,10 @@ index ade299a63..e0d3b8a3f 100644
      st->es_aspect_den = 1;
    }
 diff --git src/parsers/parser_hevc.c src/parsers/parser_hevc.c
-index c46de5a2b..c9b8bd26b 100644
+index b3dfaa93b..4fe22903d 100644
 --- src/parsers/parser_hevc.c
 +++ src/parsers/parser_hevc.c
-@@ -1164,12 +1164,20 @@ int isom_write_hvcc(sbuf_t *pb, const uint8_t *data, int size)
+@@ -1169,12 +1169,20 @@ int isom_write_hvcc(sbuf_t *pb, const uint8_t *data, int size)
          case HEVC_NAL_VPS:
          case HEVC_NAL_SPS:
          case HEVC_NAL_PPS:
@@ -1426,7 +1335,7 @@ index c46de5a2b..c9b8bd26b 100644
          default:
              break;
          }
-@@ -1713,6 +1721,11 @@ hevc_decode_slice_header(parser_es_t *st, bitstream_t *bs, int *pkttype)
+@@ -1718,6 +1726,11 @@ hevc_decode_slice_header(parser_es_t *st, bitstream_t *bs, int *pkttype)
      parser_set_stream_vparam(st, width, height, d);
  
    if (sps->vui.sar.num && sps->vui.sar.den) {
@@ -1438,7 +1347,7 @@ index c46de5a2b..c9b8bd26b 100644
      width  *= sps->vui.sar.num;
      height *= sps->vui.sar.den;
      if (width && height) {
-@@ -1721,6 +1734,11 @@ hevc_decode_slice_header(parser_es_t *st, bitstream_t *bs, int *pkttype)
+@@ -1726,6 +1739,11 @@ hevc_decode_slice_header(parser_es_t *st, bitstream_t *bs, int *pkttype)
        st->es_aspect_den = height / v;
      }
    } else {
@@ -1451,7 +1360,7 @@ index c46de5a2b..c9b8bd26b 100644
      st->es_aspect_den = 1;
    }
 diff --git src/parsers/parsers.c src/parsers/parsers.c
-index 7c20d01d2..a88e4dd8c 100644
+index cb38de8bb..2a80e3dc3 100644
 --- src/parsers/parsers.c
 +++ src/parsers/parsers.c
 @@ -144,6 +144,10 @@ deliver:
@@ -1971,10 +1880,10 @@ index 404d69dd5..49d0cb9d8 100644
  extern const unsigned int mpeg2video_framedurations[16];
  
 diff --git src/plumbing/globalheaders.c src/plumbing/globalheaders.c
-index ecd560ec6..d8db9bc6d 100644
+index a197a7ab7..490ba9d8a 100644
 --- src/plumbing/globalheaders.c
 +++ src/plumbing/globalheaders.c
-@@ -23,20 +23,18 @@
+@@ -23,20 +23,22 @@
  
  typedef struct globalheaders {
    streaming_target_t gh_input;
@@ -1989,19 +1898,21 @@ index ecd560ec6..d8db9bc6d 100644
 -
 +  // pts of the first picture sent downstream
 +  int64_t gh_first_video_pts;
++  // set to 1 when we use transcode --> some timings must be relaxed
++  int gh_transcode;
  } globalheaders_t;
  
 -/* note: there up to 2.5 sec diffs in some sources! */
--#define MAX_SCAN_TIME   5000  // in ms
--#define MAX_NOPKT_TIME  2500  // in ms
 +// note: there up to 2.5 sec diffs in some sources!
+ #define MAX_SCAN_TIME   5000  // in ms
+ #define MAX_NOPKT_TIME  2500  // in ms
 +// NOTE: lookahead is introducing a delay that should be accounted here. 100 frames can be as long as 4 sec.
-+#define MAX_SCAN_TIME   10000 // in ms
-+#define MAX_NOPKT_TIME  7500  // in ms
++#define TRANSCODE_MAX_SCAN_TIME   10000 // in ms
++#define TRANSCODE_MAX_NOPKT_TIME  7500  // in ms
  
  /**
   *
-@@ -74,48 +72,96 @@ gh_flush(globalheaders_t *gh)
+@@ -74,48 +76,96 @@ gh_flush(globalheaders_t *gh)
    }
  
    pktref_clear_queue(&gh->gh_holdq);
@@ -2104,7 +2015,7 @@ index ecd560ec6..d8db9bc6d 100644
        d[2] = 0x56;
        d[3] = 0xe5;
        d[4] = 0x80 | ((pkt->a.pkt_ext_sri - 1) << 3);
-@@ -125,7 +171,26 @@ apply_header(streaming_start_component_t *ssc, th_pkt_t *pkt)
+@@ -125,7 +175,26 @@ apply_header(streaming_start_component_t *ssc, th_pkt_t *pkt)
  
  
  /**
@@ -2131,7 +2042,7 @@ index ecd560ec6..d8db9bc6d 100644
   */
  static int
  header_complete(streaming_start_component_t *ssc, int not_so_picky)
-@@ -153,50 +218,109 @@ header_complete(streaming_start_component_t *ssc, int not_so_picky)
+@@ -153,50 +222,109 @@ header_complete(streaming_start_component_t *ssc, int not_so_picky)
  
  
  /**
@@ -2250,11 +2161,38 @@ index ecd560ec6..d8db9bc6d 100644
    return diff;
  }
  
-@@ -238,13 +362,13 @@ headers_complete(globalheaders_t *gh)
+@@ -211,7 +339,7 @@ headers_complete(globalheaders_t *gh)
+   streaming_start_component_t *ssc;
+   int64_t *qd = alloca(ss->ss_num_components * sizeof(int64_t));
+   int64_t qd_max = 0;
+-  int i, threshold = 0;
++  int i, timeout, threshold = 0;
+ 
+   assert(ss != NULL);
+ 
+@@ -226,7 +354,14 @@ headers_complete(globalheaders_t *gh)
+   if (qd_max <= 0)
+     return 0;
+ 
+-  threshold = qd_max > MAX_SCAN_TIME * 90;
++  if (gh->gh_transcode) {
++    threshold = qd_max > (TRANSCODE_MAX_SCAN_TIME * 90);
++    timeout = qd_max > (TRANSCODE_MAX_NOPKT_TIME * 90);
++  }
++  else {
++    threshold = qd_max > (MAX_SCAN_TIME * 90);
++    timeout = qd_max > (MAX_NOPKT_TIME * 90);
++  }
+ 
+   for(i = 0; i < ss->ss_num_components; i++) {
+     ssc = &ss->ss_components[i];
+@@ -237,14 +372,14 @@ headers_complete(globalheaders_t *gh)
+        * - half timeout is reached without any packets seen
         * - maximal timeout is reached without metadata
         */
-       if(threshold || (qd[i] <= 0 && qd_max > (MAX_NOPKT_TIME * 90))) {
+-      if(threshold || (qd[i] <= 0 && qd_max > (MAX_NOPKT_TIME * 90))) {
 -	ssc->ssc_disabled = 1;
++      if(threshold || (qd[i] <= 0 && timeout)) {
 +	      ssc->ssc_disabled = 1;
          tvhdebug(LS_GLOBALHEADERS, "gh disable stream %d %s%s%s (PID %i) threshold %d qd %"PRId64" qd_max %"PRId64,
               ssc->es_index, streaming_component_type2txt(ssc->es_type),
@@ -2266,7 +2204,7 @@ index ecd560ec6..d8db9bc6d 100644
        }
      } else {
        ssc->ssc_disabled = 0;
-@@ -319,13 +443,54 @@ gh_hold(globalheaders_t *gh, streaming_message_t *sm)
+@@ -319,13 +454,55 @@ gh_hold(globalheaders_t *gh, streaming_message_t *sm)
  				   streaming_start_copy(gh->gh_ss));
      streaming_target_deliver2(gh->gh_output, sm);
  
@@ -2301,7 +2239,8 @@ index ecd560ec6..d8db9bc6d 100644
 +        }
 +      }
 +      // carried into passthru so the same test keeps applying
-+      gh->gh_first_video_pts = first_video_pts;
++      if (gh->gh_transcode)
++        gh->gh_first_video_pts = first_video_pts;
 +
 +      // Send all pending packets
 +      while((pkt = pktref_get_first(&gh->gh_holdq)) != NULL) {
@@ -2327,7 +2266,7 @@ index ecd560ec6..d8db9bc6d 100644
      }
      gh->gh_passthru = 1;
      break;
-@@ -393,6 +558,29 @@ gh_pass(globalheaders_t *gh, streaming_message_t *sm)
+@@ -393,6 +570,29 @@ gh_pass(globalheaders_t *gh, streaming_message_t *sm)
      break;
    case SMT_PACKET:
      pkt = sm->sm_data;
@@ -2357,20 +2296,41 @@ index ecd560ec6..d8db9bc6d 100644
      if (pkt->pkt_payload || pkt->pkt_err)
        streaming_target_deliver2(gh->gh_output, sm);
      else
-@@ -441,6 +629,8 @@ globalheaders_create(streaming_target_t *output)
+@@ -435,12 +635,15 @@ static streaming_ops_t globalheaders_input_ops = {
+  *
+  */
+ streaming_target_t *
+-globalheaders_create(streaming_target_t *output)
++globalheaders_create(streaming_target_t *output, int transcode)
+ {
+   globalheaders_t *gh = tvh_calloc(1, sizeof(globalheaders_t));
  
    TAILQ_INIT(&gh->gh_holdq);
  
 +  // calloc leaves this at 0, which is a valid timestamp
 +  gh->gh_first_video_pts = PTS_UNSET;
++  gh->gh_transcode = transcode;
    gh->gh_output = output;
    streaming_target_init(&gh->gh_input, &globalheaders_input_ops, gh, 0);
    return &gh->gh_input;
+diff --git src/plumbing/globalheaders.h src/plumbing/globalheaders.h
+index dff742e5f..eaf12ceb9 100644
+--- src/plumbing/globalheaders.h
++++ src/plumbing/globalheaders.h
+@@ -21,7 +21,7 @@
+ 
+ #include "tvheadend.h"
+ 
+-streaming_target_t *globalheaders_create(streaming_target_t *output);
++streaming_target_t *globalheaders_create(streaming_target_t *output, int transcode);
+ 
+ void globalheaders_destroy(streaming_target_t *gh);
+ 
 diff --git src/plumbing/tsfix.c src/plumbing/tsfix.c
-index 405178bbf..7adeb3f78 100644
+index b939bb27e..27bcd2458 100644
 --- src/plumbing/tsfix.c
 +++ src/plumbing/tsfix.c
-@@ -27,68 +27,112 @@
+@@ -27,72 +27,116 @@
  LIST_HEAD(tfstream_list, tfstream);
  
  /**
@@ -2397,11 +2357,14 @@ index 405178bbf..7adeb3f78 100644
    uint8_t tfs_audio;
 +  // Boolean flag: 1 if subtitle
    uint8_t tfs_subtitle;
+   uint8_t tfs_ait;
+   uint8_t tfs_own_clock;
  
 +  // Counter for consecutive DTS jump errors
    int tfs_bad_dts;
 +  // Stream-specific reference timestamp (used if drifting)
    int64_t tfs_local_ref;
+   int64_t tfs_local_base;
 +  // The last output (normalized) DTS
    int64_t tfs_last_dts_norm;
 +  // Tracks 33-bit wraparounds (multiples of PTS_MASK + 1)
@@ -2443,6 +2406,7 @@ index 405178bbf..7adeb3f78 100644
    int tf_wait_for_video;
 +  // Master reference clock (starting timestamp of the stream)
    int64_t tf_tsref;
+   int64_t tf_last_dts_norm;
 +  // System clock time when processing started
    int64_t tf_start_time;
 +  // Offset used during timeshifting/seeking
@@ -2487,8 +2451,8 @@ index 405178bbf..7adeb3f78 100644
      if (ts1 < ts2)
        ts1 += PTS_MASK + 1;
      else
-@@ -98,8 +142,9 @@ tsfix_ts_diff(int64_t ts1, int64_t ts2)
-   return r;
+@@ -173,8 +217,9 @@ tsfix_ts_place(const tsfix_t *tf, const tfstream_t *tfs, int64_t dts)
+   return tfs->tfs_local_base + tsfix_ts_fold(dts);
  }
  
 +
@@ -2498,7 +2462,7 @@ index 405178bbf..7adeb3f78 100644
   */
  static void
  tsfix_destroy_streams(tsfix_t *tf)
-@@ -114,6 +159,9 @@ tsfix_destroy_streams(tsfix_t *tf)
+@@ -189,6 +234,9 @@ tsfix_destroy_streams(tsfix_t *tf)
  }
  
  
@@ -2508,7 +2472,7 @@ index 405178bbf..7adeb3f78 100644
  static tfstream_t *
  tfs_find(tsfix_t *tf, th_pkt_t *pkt)
  {
-@@ -124,8 +172,9 @@ tfs_find(tsfix_t *tf, th_pkt_t *pkt)
+@@ -199,8 +247,9 @@ tfs_find(tsfix_t *tf, th_pkt_t *pkt)
    return tfs;
  }
  
@@ -2519,15 +2483,15 @@ index 405178bbf..7adeb3f78 100644
   */
  static tfstream_t *
  tsfix_add_stream(tsfix_t *tf, int index, streaming_component_type_t type)
-@@ -141,6 +190,7 @@ tsfix_add_stream(tsfix_t *tf, int index, streaming_component_type_t type)
-     tfs->tfs_subtitle = 1;
+@@ -218,6 +267,7 @@ tsfix_add_stream(tsfix_t *tf, int index, streaming_component_type_t type)
+     tfs->tfs_ait = 1;
  
    tfs->tfs_index = index;
 +  // Initialize states to "unset"
    tfs->tfs_local_ref = PTS_UNSET;
    tfs->tfs_last_dts_norm = PTS_UNSET;
    tfs->tfs_last_dts_in = PTS_UNSET;
-@@ -153,7 +203,10 @@ tsfix_add_stream(tsfix_t *tf, int index, streaming_component_type_t type)
+@@ -230,7 +280,10 @@ tsfix_add_stream(tsfix_t *tf, int index, streaming_component_type_t type)
  
  
  /**
@@ -2539,7 +2503,7 @@ index 405178bbf..7adeb3f78 100644
   */
  static void
  tsfix_start(tsfix_t *tf, streaming_start_t *ss)
-@@ -165,6 +218,7 @@ tsfix_start(tsfix_t *tf, streaming_start_t *ss)
+@@ -242,6 +295,7 @@ tsfix_start(tsfix_t *tf, streaming_start_t *ss)
      const streaming_start_component_t *ssc = &ss->ss_components[i];
      tfs = tsfix_add_stream(tf, ssc->es_index, ssc->es_type);
      if (tfs->tfs_video) {
@@ -2547,7 +2511,7 @@ index 405178bbf..7adeb3f78 100644
        if (ssc->es_width == 0 || ssc->es_height == 0)
          /* only first video stream may be valid */
          vwait = !hasvideo ? 1 : 0;
-@@ -182,7 +236,7 @@ tsfix_start(tsfix_t *tf, streaming_start_t *ss)
+@@ -260,7 +314,7 @@ tsfix_start(tsfix_t *tf, streaming_start_t *ss)
  
  
  /**
@@ -2556,7 +2520,7 @@ index 405178bbf..7adeb3f78 100644
   */
  static void
  tsfix_stop(tsfix_t *tf)
-@@ -192,7 +246,7 @@ tsfix_stop(tsfix_t *tf)
+@@ -270,7 +324,7 @@ tsfix_stop(tsfix_t *tf)
  
  
  /**
@@ -2565,7 +2529,7 @@ index 405178bbf..7adeb3f78 100644
   */
  static void
  tsfix_packet_drop(tfstream_t *tfs, th_pkt_t *pkt, const char *reason)
-@@ -205,14 +259,26 @@ tsfix_packet_drop(tfstream_t *tfs, th_pkt_t *pkt, const char *reason)
+@@ -283,8 +337,19 @@ tsfix_packet_drop(tfstream_t *tfs, th_pkt_t *pkt, const char *reason)
    pkt_ref_dec(pkt);
  }
  
@@ -2586,14 +2550,15 @@ index 405178bbf..7adeb3f78 100644
   */
  static void
  normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
- {
+@@ -292,6 +357,7 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
    int64_t ref, dts, odts, opts, d;
+   int64_t epoch;
  
 +  // If we haven't found a valid starting clock yet, park the packet in backlog
    if(tf->tf_tsref == PTS_UNSET) {
      if (backlog) {
        if (pkt->pkt_dts != PTS_UNSET)
-@@ -223,10 +289,12 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
+@@ -302,10 +368,12 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
      return;
    }
  
@@ -2606,76 +2571,41 @@ index 405178bbf..7adeb3f78 100644
    if (pkt->pkt_dts == PTS_UNSET) {
      if (pkt->pkt_pts != PTS_UNSET)
        pkt->pkt_dts = pkt->pkt_pts;
-@@ -236,22 +304,25 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
+@@ -315,7 +383,7 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
  
    pkt->pkt_dts &= PTS_MASK;
  
 -  /* Subtract the transport wide start offset */
 +  // Subtract the transport wide start offset (this is where timestamps are zeroed out)
    if (tf->dts_offset_apply)
-     dts = pts_diff(ref, pkt->pkt_dts + tf->dts_offset);
+     dts = tsfix_ts_offset(ref, pkt->pkt_dts + tf->dts_offset);
    else
-     dts = pts_diff(ref, pkt->pkt_dts);
+@@ -323,6 +391,7 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
+ 
+   d = tsfix_ts_place(tf, tfs, dts);
  
 +  // Validate monotonic behavior
    if (tfs->tfs_last_dts_norm == PTS_UNSET) {
-     if (dts < 0 || pkt->pkt_err) {
--      /* Early packet with negative time stamp, drop those */
-+      // Early packet with negative time stamp, drop those
-       tsfix_packet_drop(tfs, pkt, "negative/error");
-       return;
-     }
-   } else {
--    const int64_t nlimit =      -1; /* allow negative values - rounding errors? */
--    int64_t low          =   90000; /* one second */
--    int64_t upper        = 2*90000; /* two seconds */
-+    const int64_t nlimit =      -1; // allow negative values - rounding errors?
-+    int64_t low          = 2*90000; // two second
-+    int64_t upper        = 3*90000; // three seconds
-+
-+    // d = distance between current calculated DTS and the last output DTS
-     d = dts + tfs->tfs_dts_epoch - tfs->tfs_last_dts_norm;
- 
-     if (tfs->tfs_subtitle) {
-@@ -264,23 +335,25 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
-     }
- 
-     if (d < nlimit || d > low) {
-+      // If the jump is massive, check if it's a 33-bit wraparound
-       if (d < -PTS_MASK || d > -PTS_MASK + upper) {
-         if (pkt->pkt_err) {
-           tsfix_packet_drop(tfs, pkt, "possible wrong discontinuity");
-           return;
-         }
--	tfs->tfs_bad_dts++;
-+	      tfs->tfs_bad_dts++;
-         if (tfs->tfs_bad_dts < 5) {
--	  tvhwarn(LS_TSFIX,
--		   "transport stream %s, DTS discontinuity. "
--		   "DTS = %" PRId64 ", last = %" PRId64,
--		   streaming_component_type2txt(tfs->tfs_type),
--		   dts, tfs->tfs_last_dts_norm);
--	}
-+          char _dts[22], _dts_old[22];
-+          tvhwarn(LS_TSFIX,
-+            "transport stream %s, DTS discontinuity. DTS = %s, last = %s",
-+            streaming_component_type2txt(tfs->tfs_type),
-+            pts_to_string(dts, _dts),
-+            pts_to_string(tfs->tfs_last_dts_norm, _dts_old));
-+        }
-       } else {
--	/* DTS wrapped, increase upper bits */
--	tfs->tfs_dts_epoch += PTS_MASK + 1;
--	tfs->tfs_bad_dts = 0;
-+        // DTS wrapped (passed 26.5 hours). Increase the epoch so the 64-bit int keeps growing
-+        tfs->tfs_dts_epoch += PTS_MASK + 1;
-+        tfs->tfs_bad_dts = 0;
+     if (d < 0 || pkt->pkt_err) {
+       /* Early packet with negative time stamp, drop those */
+@@ -343,6 +412,14 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
+                 streaming_component_type2txt(tfs->tfs_type),
+                 d, tfs->tfs_last_dts_norm);
        }
++      tfs->tfs_bad_dts++;
++      if (tfs->tfs_bad_dts < 5) {
++        tvhwarn(LS_TSFIX,
++                "transport stream %s, DTS discontinuity. "
++                "DTS = %" PRId64 ", last = %" PRId64,
++                streaming_component_type2txt(tfs->tfs_type),
++                d, tfs->tfs_last_dts_norm);
++        }
      } else {
        tfs->tfs_bad_dts = 0;
-@@ -290,13 +363,17 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
-   dts += tfs->tfs_dts_epoch;
-   tfs->tfs_last_dts_norm = dts;
+     }
+@@ -351,13 +428,17 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
+   epoch = d - dts;
+   dts = d;
  
 +  // Fix up PTS relative to our newly calculated 64-bit DTS
    if(pkt->pkt_pts != PTS_UNSET) {
@@ -2693,7 +2623,7 @@ index 405178bbf..7adeb3f78 100644
      d = ((pkt->pkt_pcr & PTS_MASK) - pkt->pkt_dts) & PTS_MASK;
      if (d > PTS_MASK / 2)
        d = -(PTS_MASK - d);
-@@ -312,20 +389,24 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
+@@ -378,20 +459,24 @@ normalize_ts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt, int backlog)
  
  deliver:
    if (tvhtrace_enabled()) {
@@ -2723,7 +2653,7 @@ index 405178bbf..7adeb3f78 100644
   */
  static inline int
  txfix_need_to_update_ref(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
-@@ -335,8 +416,10 @@ txfix_need_to_update_ref(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
+@@ -401,8 +486,10 @@ txfix_need_to_update_ref(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
           pkt->pkt_dts != PTS_UNSET;
  }
  
@@ -2735,20 +2665,15 @@ index 405178bbf..7adeb3f78 100644
   */
  static int
  tsfix_update_ref(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
-@@ -348,22 +431,25 @@ tsfix_update_ref(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
-     return REF_ERROR;
+@@ -424,6 +511,7 @@ tsfix_update_ref(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
+   in &= PTS_MASK;
  
    if (tfs->tfs_audio) {
 +    // If audio is more than 3 seconds off the master clock, reset its local clock
-     diff = tsfix_ts_diff(tf->tf_tsref, pkt->pkt_dts);
+     diff = tsfix_ts_diff(now, in);
      if (diff > 3 * 90000) {
--      tvhwarn(LS_TSFIX, "The timediff for %s is big (%"PRId64"), using current dts",
--              streaming_component_type2txt(tfs->tfs_type), diff);
-+      char _dts[22];
-+      tvhwarn(LS_TSFIX, "The timediff for %s is big (%"PRId64"), using current dts: %s",
-+              streaming_component_type2txt(tfs->tfs_type), diff, pts_to_string(pkt->pkt_dts, _dts));
-       tfs->tfs_local_ref = pkt->pkt_dts;
-     } else {
+       tvhwarn(LS_TSFIX, "The timediff for %s is big (%"PRId64"), using current dts",
+@@ -435,13 +523,14 @@ tsfix_update_ref(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
        tfs->tfs_local_ref = tf->tf_tsref;
      }
    } else if (tfs->tfs_type == SCT_DVBSUB || tfs->tfs_type == SCT_TEXTSUB) {
@@ -2765,19 +2690,8 @@ index 405178bbf..7adeb3f78 100644
 +                  streaming_component_type2txt(tfs->tfs_type), diff, pts_to_string(pkt->pkt_dts, _dts));
            tfs->tfs_parent = tfs2;
            tfs->tfs_local_ref = tfs2->tfs_local_ref;
-         } else {
-@@ -376,7 +462,9 @@ tsfix_update_ref(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
-   } else if (tfs->tfs_type == SCT_TELETEXT) {
-     diff = tsfix_ts_diff(tf->tf_tsref, pkt->pkt_dts);
-     if (diff > 2 * 90000) {
--      tvhwarn(LS_TSFIX, "The timediff for TELETEXT is big (%"PRId64"), using current dts", diff);
-+      char _dts[22];
-+      tvhwarn(LS_TSFIX, "The timediff for TELETEXT is big (%"PRId64"), using current dts: %s", 
-+              diff, pts_to_string(pkt->pkt_dts, _dts));
-       tfs->tfs_local_ref = pkt->pkt_dts;
-     } else {
-       tfs->tfs_local_ref = tf->tf_tsref;
-@@ -385,8 +473,9 @@ tsfix_update_ref(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
+           tfs->tfs_local_base = tfs2->tfs_local_base;
+@@ -467,8 +556,9 @@ tsfix_update_ref(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
    return REF_OK;
  }
  
@@ -2788,7 +2702,7 @@ index 405178bbf..7adeb3f78 100644
   */
  static void
  tsfix_backlog(tsfix_t *tf)
-@@ -410,7 +499,7 @@ tsfix_backlog(tsfix_t *tf)
+@@ -492,7 +582,7 @@ tsfix_backlog(tsfix_t *tf)
  
  
  /**
@@ -2797,7 +2711,7 @@ index 405178bbf..7adeb3f78 100644
   */
  static int64_t
  tsfix_backlog_diff(tsfix_t *tf)
-@@ -453,6 +542,13 @@ tsfix_backlog_diff(tsfix_t *tf)
+@@ -535,6 +625,13 @@ tsfix_backlog_diff(tsfix_t *tf)
   * 12: B dts 4922741536 pts <unset>    rpts 4922741536
   * 13: I dts 4922745136 pts 4922755936 rpts 4922755936
   */
@@ -2811,7 +2725,7 @@ index 405178bbf..7adeb3f78 100644
  static void
  recover_pts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
  {
-@@ -468,41 +564,57 @@ recover_pts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
+@@ -550,41 +647,57 @@ recover_pts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
      case SCT_MPEG2VIDEO:
  
        switch(pkt->v.pkt_frametype) {
@@ -2881,7 +2795,7 @@ index 405178bbf..7adeb3f78 100644
                tsfix_packet_drop(tfs, pkt, "mpeg2video overflow");
              }
              return; /* not arrived yet or invalid, wait */
-@@ -521,29 +633,56 @@ recover_pts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
+@@ -603,29 +716,56 @@ recover_pts(tsfix_t *tf, tfstream_t *tfs, th_pkt_t *pkt)
  
  
  /**
@@ -2925,7 +2839,7 @@ index 405178bbf..7adeb3f78 100644
  
  /**
 + * @brief Processes an incoming streaming packet for timestamp correction.
-+ *
+  *
 + * This function ingests a raw media packet into the timestamp fixer (tsfix) pipeline.
 + * It is responsible for establishing the initial reference clock for the stream by
 + * waiting for a valid video keyframe (I-Frame) or audio frame. Once the reference
@@ -2936,14 +2850,14 @@ index 405178bbf..7adeb3f78 100644
 + * @param sm Pointer to the incoming streaming message containing the packet payload.
 + *           The streaming message wrapper is freed by this function, but the 
 + *           underlying packet is shallow-copied and processed.
-  *
++ *
 + * @note The function operates on a 90kHz clock scale (standard for MPEG-TS). 
 + *       Thresholds like 90000 (1 sec) and 22500 (250 ms) are used to cap 
 + *       backlog processing and prevent excessive clock skewing on startup.
   */
  static void
  tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
-@@ -553,15 +692,19 @@ tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
+@@ -635,15 +775,19 @@ tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
    int64_t diff, diff2, threshold;
    int r;
  
@@ -2963,7 +2877,7 @@ index 405178bbf..7adeb3f78 100644
    if (tf->tf_tsref == PTS_UNSET && pkt->pkt_dts != PTS_UNSET &&
        ((!tf->tf_hasvideo && tfs->tfs_audio) ||
         (tfs->tfs_video && pkt->v.pkt_frametype == PKT_I_FRAME))) {
-@@ -569,26 +712,44 @@ tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
+@@ -651,26 +795,44 @@ tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
        tsfix_packet_drop(tfs, pkt, "ref1");
        return;
      }
@@ -3010,7 +2924,7 @@ index 405178bbf..7adeb3f78 100644
      r = tsfix_update_ref(tf, tfs, pkt);
      if (r != REF_OK) {
        tsfix_packet_drop(tfs, pkt, r == REF_ERROR ? "refe" : "refd");
-@@ -596,10 +757,12 @@ tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
+@@ -678,10 +840,12 @@ tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
      }
    }
  
@@ -3024,7 +2938,7 @@ index 405178bbf..7adeb3f78 100644
        if (tfs->tfs_type == SCT_TELETEXT) {
          sm = streaming_msg_create_pkt(pkt);
          streaming_target_deliver2(tf->tf_output, sm);
-@@ -608,14 +771,20 @@ tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
+@@ -690,14 +854,20 @@ tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
        return;
      }
  
@@ -3048,7 +2962,7 @@ index 405178bbf..7adeb3f78 100644
    if (tfs->tfs_parent)
      pkt->pkt_dts = pkt->pkt_pts = tfs->tfs_parent->tfs_last_dts_in;
  
-@@ -626,7 +795,7 @@ tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
+@@ -708,7 +878,7 @@ tsfix_input_packet(tsfix_t *tf, streaming_message_t *sm)
  
  
  /**
@@ -3057,7 +2971,7 @@ index 405178bbf..7adeb3f78 100644
   */
  static void
  tsfix_input(void *opaque, streaming_message_t *sm)
-@@ -653,6 +822,7 @@ tsfix_input(void *opaque, streaming_message_t *sm)
+@@ -735,6 +905,7 @@ tsfix_input(void *opaque, streaming_message_t *sm)
      tsfix_stop(tf);
      break;
    case SMT_TIMESHIFT_STATUS:
@@ -3065,15 +2979,15 @@ index 405178bbf..7adeb3f78 100644
      if(tf->dts_offset == PTS_UNSET) {
        timeshift_status_t *status;
        status = sm->sm_data;
-@@ -665,6 +835,7 @@ tsfix_input(void *opaque, streaming_message_t *sm)
-       tf->dts_offset_apply = 1;
+@@ -750,6 +921,7 @@ tsfix_input(void *opaque, streaming_message_t *sm)
+       tf->tf_last_dts_norm += tf->dts_offset;
      }
      break;
 +  // Ignore status updates
    case SMT_GRACE:
    case SMT_EXIT:
    case SMT_SERVICE_STATUS:
-@@ -696,7 +867,7 @@ static streaming_ops_t tsfix_input_ops = {
+@@ -781,7 +953,7 @@ static streaming_ops_t tsfix_input_ops = {
  
  
  /**
@@ -3082,7 +2996,7 @@ index 405178bbf..7adeb3f78 100644
   */
  streaming_target_t *
  tsfix_create(streaming_target_t *output)
-@@ -712,8 +883,9 @@ tsfix_create(streaming_target_t *output)
+@@ -797,8 +969,9 @@ tsfix_create(streaming_target_t *output)
    return &tf->tf_input;
  }
  
@@ -3094,7 +3008,7 @@ index 405178bbf..7adeb3f78 100644
  void
  tsfix_destroy(streaming_target_t *pad)
 diff --git src/profile.c src/profile.c
-index 7d2277c71..3689f1de3 100644
+index 930d860c9..a43f449bc 100644
 --- src/profile.c
 +++ src/profile.c
 @@ -779,13 +779,18 @@ profile_sharer_deliver(profile_chain_t *prch, streaming_message_t *sm)
@@ -3132,6 +3046,24 @@ index 7d2277c71..3689f1de3 100644
      free(prsh);
    } else {
      if (prsh->prsh_queue_run) {
+@@ -1230,7 +1241,7 @@ profile_htsp_work(profile_chain_t *prch,
+     dst = prch->prch_timeshift = timeshift_create(dst, timeshift_period);
+ #endif
+ 
+-  dst = prch->prch_gh = globalheaders_create(dst);
++  dst = prch->prch_gh = globalheaders_create(dst, 0);
+ 
+   if (profile_sharer_create(prsh, prch, dst))
+     goto fail;
+@@ -1891,7 +1902,7 @@ profile_matroska_open(profile_chain_t *prch,
+   prch->prch_flags = SUBSCRIPTION_PACKET;
+   prch->prch_sq.sq_maxsize = qsize;
+ 
+-  dst = prch->prch_gh    = globalheaders_create(&prch->prch_sq.sq_st);
++  dst = prch->prch_gh    = globalheaders_create(&prch->prch_sq.sq_st, 0);
+   dst = prch->prch_tsfix = tsfix_create(dst);
+   prch->prch_st    = dst;
+ 
 @@ -2312,6 +2323,10 @@ profile_class_mc_list ( void *o, const char *lang )
      { N_("Matroska (mkv)/av-lib"),        MC_AVMATROSKA },
      { N_("WEBM/av-lib"),                  MC_AVWEBM },
@@ -3143,6 +3075,15 @@ index 7d2277c71..3689f1de3 100644
    };
    return strtab2htsmsg(tab, 1, lang);
  }
+@@ -2694,7 +2709,7 @@ profile_transcode_work(profile_chain_t *prch,
+   src_codecs[AVMEDIA_TYPE_AUDIO] = pro->pro_src_acodec ?: "";
+   src_codecs[AVMEDIA_TYPE_SUBTITLE] = pro->pro_src_scodec ?: "";
+ 
+-  dst = prch->prch_gh = globalheaders_create(dst);
++  dst = prch->prch_gh = globalheaders_create(dst, 1);
+ 
+ #if ENABLE_TIMESHIFT
+   if (timeshift_period > 0)
 @@ -2739,6 +2754,11 @@ profile_transcode_mc_valid(int mc)
    case MC_VORBIS:
    case MC_AVMATROSKA:
@@ -3156,10 +3097,10 @@ index 7d2277c71..3689f1de3 100644
    default:
      return 0;
 diff --git src/service.c src/service.c
-index c65301666..34062d0ba 100644
+index 60209c9c5..efeb2f616 100644
 --- src/service.c
 +++ src/service.c
-@@ -1664,7 +1664,7 @@ void service_save ( service_t *t, htsmsg_t *m )
+@@ -1676,7 +1676,7 @@ void service_save ( service_t *t, htsmsg_t *m )
        if(st->es_height)
  	      htsmsg_add_u32(sub, "height", st->es_height);
        if(st->es_frame_duration)
@@ -3169,7 +3110,7 @@ index c65301666..34062d0ba 100644
  
      htsmsg_add_msg(list, NULL, sub);
 diff --git src/timeshift.c src/timeshift.c
-index 7ce8873b6..231837e21 100644
+index d887b8174..6b0a9f3e8 100644
 --- src/timeshift.c
 +++ src/timeshift.c
 @@ -63,7 +63,7 @@ timeshift_packet_log0
@@ -3198,11 +3139,11 @@ index a16e2a311..b1f2174fe 100644
  const enum AVPixelFormat *
  tvh_codec_profile_video_get_pix_fmts(TVHCodecProfile *self);
 diff --git src/transcoding/codec/codec.c src/transcoding/codec/codec.c
-index 6e5d1e3e7..cc3e2b0c6 100644
+index e9086cfd8..34aca422c 100644
 --- src/transcoding/codec/codec.c
 +++ src/transcoding/codec/codec.c
-@@ -69,6 +69,11 @@ extern TVHCodec tvh_codec_vaapi_vp8;
- extern TVHCodec tvh_codec_vaapi_vp9;
+@@ -69,6 +69,11 @@ extern TVHVideoCodec tvh_codec_vaapi_vp8;
+ extern TVHVideoCodec tvh_codec_vaapi_vp9;
  #endif
  
 +#if ENABLE_QSV
@@ -3211,10 +3152,10 @@ index 6e5d1e3e7..cc3e2b0c6 100644
 +#endif
 +
  #if ENABLE_NVENC
- extern TVHCodec tvh_codec_nvenc_h264;
- extern TVHCodec tvh_codec_nvenc_hevc;
-@@ -78,6 +83,10 @@ extern TVHCodec tvh_codec_nvenc_hevc;
- extern TVHCodec tvh_codec_omx_h264;
+ extern TVHVideoCodec tvh_codec_nvenc_h264;
+ extern TVHVideoCodec tvh_codec_nvenc_hevc;
+@@ -78,6 +83,10 @@ extern TVHVideoCodec tvh_codec_nvenc_hevc;
+ extern TVHVideoCodec tvh_codec_omx_h264;
  #endif
  
 +#if ENABLE_V4L2M2M
@@ -3224,7 +3165,7 @@ index 6e5d1e3e7..cc3e2b0c6 100644
  
  /* AVCodec ================================================================== */
  
-@@ -115,11 +124,31 @@ codec_get_title(const AVCodec *self)
+@@ -115,27 +124,29 @@ codec_get_title(const AVCodec *self)
  
  /* TVHCodec ================================================================= */
  
@@ -3232,58 +3173,61 @@ index 6e5d1e3e7..cc3e2b0c6 100644
 +   ch_layouts) are deprecated since lavc 61.13 (ffmpeg 7.1) in favor of
 +   avcodec_get_supported_config(), which keeps the same semantics: the list
 +   uses the same config-specific terminator and NULL means "all supported". */
-+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
-+static const void *
+ #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
+ static const void *
+-tvh_codec_supported_config(const AVCodec *codec, enum AVCodecConfig config)
 +tvh_codec_get_supported_config(const AVCodec *codec, enum AVCodecConfig config)
-+{
-+    const void *configs = NULL;
-+
+ {
+     const void *configs = NULL;
+ 
+-    if (avcodec_get_supported_config(NULL, codec, config, 0, &configs, NULL)) {
 +    if (avcodec_get_supported_config(NULL, codec, config, 0, &configs, NULL) < 0)
-+        return NULL;
-+    return configs;
-+}
-+#endif
-+
+         return NULL;
+-    }
+     return configs;
+ }
+ #endif
+ 
+-
  static void
  tvh_codec_video_init(TVHVideoCodec *self, const AVCodec *codec)
  {
      if (!self->pix_fmts) {
-+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
-+        self->pix_fmts = tvh_codec_get_supported_config(codec, AV_CODEC_CONFIG_PIX_FORMAT);
-+#else
+ #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
+         self->pix_fmts =
+-            tvh_codec_supported_config(codec, AV_CODEC_CONFIG_PIX_FORMAT);
++            tvh_codec_get_supported_config(codec, AV_CODEC_CONFIG_PIX_FORMAT);
+ #else
          self->pix_fmts = codec->pix_fmts;
-+#endif
-     }
- }
- 
-@@ -131,15 +160,25 @@ tvh_codec_audio_init(TVHAudioCodec *self, const AVCodec *codec)
-     };
- 
+ #endif
+@@ -152,7 +163,7 @@ tvh_codec_audio_init(TVHAudioCodec *self, const AVCodec *codec)
      if (!self->sample_fmts) {
-+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
-+        self->sample_fmts = tvh_codec_get_supported_config(codec, AV_CODEC_CONFIG_SAMPLE_FORMAT);
-+#else
+ #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
+         self->sample_fmts =
+-            tvh_codec_supported_config(codec, AV_CODEC_CONFIG_SAMPLE_FORMAT);
++            tvh_codec_get_supported_config(codec, AV_CODEC_CONFIG_SAMPLE_FORMAT);
+ #else
          self->sample_fmts = codec->sample_fmts;
-+#endif
-     }
+ #endif
+@@ -160,7 +171,7 @@ tvh_codec_audio_init(TVHAudioCodec *self, const AVCodec *codec)
      if (!self->sample_rates) {
-+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
-+        self->sample_rates = tvh_codec_get_supported_config(codec, AV_CODEC_CONFIG_SAMPLE_RATE);
-+#else
+ #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
+         self->sample_rates =
+-            tvh_codec_supported_config(codec, AV_CODEC_CONFIG_SAMPLE_RATE);
++            tvh_codec_get_supported_config(codec, AV_CODEC_CONFIG_SAMPLE_RATE);
+ #else
          self->sample_rates = codec->supported_samplerates;
-+#endif
-         if (!self->sample_rates)
-             self->sample_rates = default_sample_rates;
-     }
+ #endif
+@@ -170,7 +181,7 @@ tvh_codec_audio_init(TVHAudioCodec *self, const AVCodec *codec)
      if (!self->channel_layouts) {
--#if LIBAVCODEC_VERSION_MAJOR > 59
-+#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
-+        self->channel_layouts = tvh_codec_get_supported_config(codec, AV_CODEC_CONFIG_CHANNEL_LAYOUT);
-+#elif LIBAVCODEC_VERSION_MAJOR > 59
+ #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(61, 13, 100)
+         self->channel_layouts =
+-            tvh_codec_supported_config(codec, AV_CODEC_CONFIG_CHANNEL_LAYOUT);
++            tvh_codec_get_supported_config(codec, AV_CODEC_CONFIG_CHANNEL_LAYOUT);
+ #elif LIBAVCODEC_VERSION_MAJOR > 59
          self->channel_layouts = codec->ch_layouts;
  #else
-         self->channel_layouts = codec->channel_layouts;
-@@ -320,6 +359,11 @@ tvh_codecs_register()
+@@ -352,6 +363,11 @@ tvh_codecs_register()
      }
  #endif
  
@@ -3293,11 +3237,11 @@ index 6e5d1e3e7..cc3e2b0c6 100644
 +#endif
 +
  #if ENABLE_NVENC
-     tvh_codec_register(&tvh_codec_nvenc_h264);
-     tvh_codec_register(&tvh_codec_nvenc_hevc);
-@@ -328,6 +372,10 @@ tvh_codecs_register()
+     tvh_codec_register((TVHCodec *)&tvh_codec_nvenc_h264);
+     tvh_codec_register((TVHCodec *)&tvh_codec_nvenc_hevc);
+@@ -360,6 +376,10 @@ tvh_codecs_register()
  #if ENABLE_OMX
-     tvh_codec_register(&tvh_codec_omx_h264);
+     tvh_codec_register((TVHCodec *)&tvh_codec_omx_h264);
  #endif
 +
 +#if ENABLE_V4L2M2M
@@ -3507,7 +3451,7 @@ index 50cede84b..78d985847 100644
 +    .channel_layouts = libvorbis_channel_layouts,
  };
 diff --git src/transcoding/codec/codecs/libs/libvpx.c src/transcoding/codec/codecs/libs/libvpx.c
-index 218f939e7..06434d407 100644
+index e4e9606ba..3840a9b5d 100644
 --- src/transcoding/codec/codecs/libs/libvpx.c
 +++ src/transcoding/codec/codecs/libs/libvpx.c
 @@ -37,10 +37,13 @@ static int
@@ -3545,7 +3489,7 @@ index 218f939e7..06434d407 100644
          }
      },
 diff --git src/transcoding/codec/codecs/libs/libx26x.c src/transcoding/codec/codecs/libs/libx26x.c
-index 3457a32f2..e0ffe01e8 100644
+index 0307ea04d..02e18091c 100644
 --- src/transcoding/codec/codecs/libs/libx26x.c
 +++ src/transcoding/codec/codecs/libs/libx26x.c
 @@ -102,6 +102,16 @@ static const codec_profile_class_t codec_profile_libx26x_class = {
@@ -3604,7 +3548,7 @@ index 3457a32f2..e0ffe01e8 100644
      // params
      if (self->params && strlen(self->params)) {
 diff --git src/transcoding/codec/codecs/libs/nvenc.c src/transcoding/codec/codecs/libs/nvenc.c
-index ca437de53..f69d74ce7 100644
+index 707cb85bf..62753108d 100644
 --- src/transcoding/codec/codecs/libs/nvenc.c
 +++ src/transcoding/codec/codecs/libs/nvenc.c
 @@ -21,11 +21,15 @@
@@ -5441,7 +5385,7 @@ index 000000000..00f33cdbb
 +};
 \ No newline at end of file
 diff --git src/transcoding/codec/codecs/libs/vaapi.c src/transcoding/codec/codecs/libs/vaapi.c
-index 7ee2de581..5cd4fbdcf 100644
+index 2b1dca028..51b0ad563 100644
 --- src/transcoding/codec/codecs/libs/vaapi.c
 +++ src/transcoding/codec/codecs/libs/vaapi.c
 @@ -19,8 +19,7 @@
@@ -8027,7 +7971,7 @@ index 6c6119877..7982b1488 100644
      .media_type = AVMEDIA_TYPE_AUDIO,
      .open       = tvh_audio_context_open,
 diff --git src/transcoding/transcode/context.c src/transcoding/transcode/context.c
-index ef1ea10b6..9973757d0 100644
+index e45330044..b7f5232dc 100644
 --- src/transcoding/transcode/context.c
 +++ src/transcoding/transcode/context.c
 @@ -19,12 +19,24 @@
@@ -11392,7 +11336,7 @@ index 2bf58b002..c88942db8 100644
     sink option = (const char *name, av_opt_set_type opt_set_type, int size, const uint8_t *value) */
  int
 diff --git src/transcoding/transcode/stream.c src/transcoding/transcode/stream.c
-index 35f69004c..86dc2ad7d 100644
+index 35f69004c..794919320 100644
 --- src/transcoding/transcode/stream.c
 +++ src/transcoding/transcode/stream.c
 @@ -63,18 +63,19 @@ tvh_stream_setup(TVHStream *self, TVHCodecProfile *profile, tvh_ssc_t *ssc)
@@ -11506,7 +11450,7 @@ index 35f69004c..86dc2ad7d 100644
      if (!icodec && !(icodec = avcodec_find_decoder(icodec_id))) {
          tvh_stream_log(self, LOG_ERR, "failed to find decoder for '%s'",
                         streaming_component_type2txt(ssc->es_type));
-@@ -141,10 +170,62 @@ tvh_stream_setup(TVHStream *self, TVHCodecProfile *profile, tvh_ssc_t *ssc)
+@@ -141,10 +170,70 @@ tvh_stream_setup(TVHStream *self, TVHCodecProfile *profile, tvh_ssc_t *ssc)
                                               icodec, ocodec, ssc->ssc_gh))) {
          return -1;
      }
@@ -11561,6 +11505,14 @@ index 35f69004c..86dc2ad7d 100644
 +        av_reduce(&fr.num, &fr.den, fr.num, fr.den, INT_MAX);
 +        self->context->iavctx->framerate = fr;
 +    }
++    /* The component handed downstream describes the encoded stream, whose
++     * frame duration is the encoder's: a field-rate deinterlacer halves it.
++     * Left at the source's, the muxers write it into the container (the
++     * Matroska DefaultDuration, the libav muxer's time base) and a 50 fps
++     * stream is announced at 25.  Cleared, it is taken by globalheaders from
++     * the first encoded packet, whose duration tvh_context_pack() sets. */
++    if (SCT_ISVIDEO(ssc->es_type))
++        ssc->es_frame_duration = 0;
 +    // setup parser
 +    tvh_context_setup_parser(self->context);
 +    if (!self->context->out_pkt)
@@ -11570,7 +11522,7 @@ index 35f69004c..86dc2ad7d 100644
      return 0;
  }
 diff --git src/transcoding/transcode/transcoder.c src/transcoding/transcode/transcoder.c
-index 52fe227c6..5ca63a9eb 100644
+index cd34bc8d6..faf9adb03 100644
 --- src/transcoding/transcode/transcoder.c
 +++ src/transcoding/transcode/transcoder.c
 @@ -93,6 +93,27 @@ tvh_transcoder_handle(TVHTranscoder *self, th_pkt_t *pkt)
@@ -12301,7 +12253,7 @@ index 5b3a11863..d0a75a1b2 100644
  
  
 diff --git src/tvhlog.c src/tvhlog.c
-index 6d1050105..e84018147 100644
+index 15c002684..6d97dad7f 100644
 --- src/tvhlog.c
 +++ src/tvhlog.c
 @@ -210,7 +210,9 @@ tvhlog_subsys_t tvhlog_transcode_subsystems[] = {
@@ -12710,7 +12662,7 @@ index cf2cc658f..9342ef47f 100644
  
  
 diff --git src/webui/static/tv.js src/webui/static/tv.js
-index 4f390aafe..cd26f7449 100644
+index b2fbbb26f..1870d03ca 100644
 --- src/webui/static/tv.js
 +++ src/webui/static/tv.js
 @@ -59,27 +59,27 @@ tv.ui.VideoPlayer = Ext.extend(Ext.Panel, (function() {
