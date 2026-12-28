@@ -14,7 +14,7 @@ markupsafe==3.0.4
 PyYAML==6.0.4
 # 2026.12.12 requires SQLAlchemy>=2.1.9,<3. Lock pin is 2.1.10. The C
 # extensions need Cython >= 3.3, supplied only for this version by
-# spk/python312/crossenv/requirements-sqlalchemy-2.1.10.txt. GCC < 5 cannot
+# python/crossenv/requirements-sqlalchemy-2.1.10.txt. GCC < 5 cannot
 # compile that output, so the Makefile sets DISABLE_SQLALCHEMY_CEXT and
 # ships the pure-Python wheel. greenlet is only the asyncio extra.
 sqlalchemy==2.1.10
