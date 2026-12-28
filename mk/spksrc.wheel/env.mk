@@ -22,20 +22,18 @@ PIP_NATIVE = $(BASEDIR)/native/$(or $(PYTHON_PACKAGE),$(SPK_NAME))/work-native/i
 
 # Why ask for the same thing twice? Always cache downloads
 PIP_CACHE_OPT ?= --find-links $(PIP_DISTRIB_DIR) --cache-dir $(PIP_CACHE_DIR)
+# pip ignores NO_COLOR for its errors
+PIP_BASIC_OPT ?= $(if $(NO_COLOR),--no-color) --disable-pip-version-check
+PIP_WHEEL_ARGS = wheel $(PIP_BASIC_OPT) --no-binary :all: $(PIP_CACHE_OPT) --no-deps --wheel-dir $(WHEELHOUSE)
 
 # No download bars in the logs; exported, for the pip a build runs in turn too
 export PIP_PROGRESS_BAR = off
-
-# pip ignores NO_COLOR for its errors
-PIP_BASIC_OPT ?= $(if $(NO_COLOR),--no-color) --disable-pip-version-check
 
 # Colours for the screen from the recipes that run pip or build, each adding this to its own
 # ENV: their output goes to a pipe, where these print none by themselves. The logs' filter
 # removes them. Not exported: a sub-make would take it for the user's, and keep them in the
 # logs. private, there: not for the cross/ dependencies.
 _WHEEL_COLOR = $(if $(NO_COLOR),,FORCE_COLOR=1)
-
-PIP_WHEEL_ARGS = wheel $(PIP_BASIC_OPT) --no-binary :all: $(PIP_CACHE_OPT) --no-deps --wheel-dir $(WHEELHOUSE)
 
 # Adding --no-index only for crossenv
 # to force using localy downloaded version
