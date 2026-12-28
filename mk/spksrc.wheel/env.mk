@@ -27,12 +27,11 @@ export PIP_PROGRESS_BAR = off
 # pip ignores NO_COLOR for its errors
 PIP_BASIC_OPT ?= $(if $(NO_COLOR),--no-color) --disable-pip-version-check
 
-# Colours for the screen from the recipes that run pip or build: their output goes to a pipe,
-# where these print none by themselves. The logs' filter removes them. Not exported: a
-# sub-make would take it for the user's, and keep them in the logs. private: not for cross/.
+# Colours for the screen from the recipes that run pip or build, each adding this to its own
+# ENV: their output goes to a pipe, where these print none by themselves. The logs' filter
+# removes them. Not exported: a sub-make would take it for the user's, and keep them in the
+# logs. private, there: not for the cross/ dependencies.
 _WHEEL_COLOR = $(if $(NO_COLOR),,FORCE_COLOR=1)
-build_crossenv_target build_python_wheel_target build_meson_python_wheel: private ENV += $(_WHEEL_COLOR)
-crossenv-install-% cross-compile-wheel-% pure-build-wheel-%: private ENV += $(_WHEEL_COLOR)
 
 PIP_WHEEL_ARGS = wheel $(PIP_BASIC_OPT) --no-binary :all: $(PIP_CACHE_OPT) --no-deps --wheel-dir $(WHEELHOUSE)
 

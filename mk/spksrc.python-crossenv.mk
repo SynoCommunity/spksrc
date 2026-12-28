@@ -179,6 +179,7 @@ endef
 # rsync, not cp: other packages' crossenvs run python with these libraries on their
 # PYTHONPATH. It replaces a file at once, and only one that differs.
 build_crossenv_target: SHELL:=/bin/bash
+build_crossenv_target: private ENV += $(_WHEEL_COLOR)
 build_crossenv_target: pre_crossenv_target
 	@$(call STATUS,$(ARCH)-$(TCVERSION),crossenv ($(CROSSENV_WHEEL))) ; \
 	$(MSG) Python sources: $(wildcard $(PYTHON_WORK_DIR)/Python-[0-9]*) ; \
@@ -237,6 +238,7 @@ endif
 ### crossenv-install-<crossenv>
 ###    <crossenv> = $(lastword $(subst -, ,$*)) being <wheel>-<version>, <wheel> or default
 ###
+crossenv-install-%: private ENV += $(_WHEEL_COLOR)
 crossenv-install-%:
 	@. $(abspath $(WORK_DIR)/crossenv-$*)/bin/activate ; \
 	if [ -e "$(abspath $(WORK_DIR)/crossenv-$*)/bin/activate" ] ; then \

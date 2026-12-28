@@ -46,6 +46,7 @@ prepare_crossenv:
 	@MAKEFLAGS= $(MAKE) WHEEL_NAME="$(or $(PKG_REAL_NAME),$(PKG_NAME))" WHEEL_VERSION="$(PKG_VERS)" crossenv-$(ARCH)-$(TCVERSION) --no-print-directory
 
 build_python_wheel_target: SHELL:=/bin/bash
+build_python_wheel_target: private ENV += $(_WHEEL_COLOR)
 build_python_wheel_target: prepare_crossenv
 	$(foreach e,$(shell cat $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(e)))
 	@$(RUNLOG_BEGIN) \
