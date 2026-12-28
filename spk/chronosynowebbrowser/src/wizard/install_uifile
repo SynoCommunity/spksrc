@@ -1,0 +1,23 @@
+[
+    {
+        "step_title": "Access security",
+        "items": [
+            {
+                "type": "password",
+                "desc": "ChronoSynoWebBrowser gives access to the administration interfaces of your devices (router, cameras...). Choose the password that will protect this access (8 characters minimum).<br/><br/>If the previous standalone ChronoSynoWebBrowser package is installed, stop it before this installation (same port 8765).",
+                "subitems": [
+                    {
+                        "key": "wizard_password",
+                        "desc": "Password",
+                        "validator": { "allowBlank": false, "minLength": 8 }
+                    },
+                    {
+                        "key": "wizard_password_confirm",
+                        "desc": "Confirmation",
+                        "validator": { "allowBlank": false, "minLength": 8 }
+                    }
+                ]
+            }
+        ]
+    }
+]
