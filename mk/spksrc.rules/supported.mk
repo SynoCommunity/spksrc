@@ -59,11 +59,13 @@ all-$(TARGET_TYPE): $(addprefix $(TARGET_TYPE)-arch-,$(TARGET_ARCH))
 
 pre-build-native: SHELL:=/bin/bash
 pre-build-native:
-	@set -o pipefail; { \
+	@$(RUNLOG_BEGIN) \
 	   $(MSG) Pre-build native dependencies for parallel build [START] ; \
 	   env $(ENV) $(MAKE) native-depend ; \
 	   $(MSG) Pre-build native dependencies for parallel build [END] ; \
-	} ; [ $${PIPESTATUS[0]} -eq 0 ] || false
+	$(call RUNLOG_END,$(_NATIVE_PASS_LOG))
+# In the log of each arch asked for by name; all-supported and the like have one of its own.
+_NATIVE_PASS_LOG = $(or $(patsubst arch-%,build-%.log,$(filter arch-%,$(MAKECMDGOALS))),build-native.log)
 
 # Per-package, so out of FWRD_VARS, which crosses into other packages. Passed only when
 # set: an empty argument would override the child's own assignment.
@@ -99,9 +101,13 @@ arch-noarch-%: pre-build-native
 build-arch-%: SHELL:=/bin/bash
 build-arch-%: 
 	@$(MSG) BUILDING package for arch $* with SynoCommunity toolchain 
-	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s [BEGIN]\n" \
-	        "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$*" "$(NAME)") \
-	        | tee --append $(STATUS_LOG)
+	@$(call STATUS,$*,$(NAME),[BEGIN])
+	@# The toolchain and its overlays before the reports, seen and logged: check's walk of the
+	@# tree would install them muted. Nothing to do, and to show, once they are there.
+	@if [ -d $(BASEDIR)/toolchain/syno-$* ] ; then \
+	   MAKEFLAGS= flock $(BASEDIR)/toolchain/syno-$*/work.lock $(MAKE) $(FWRD_ARGS) --no-print-directory \
+	      WORK_DIR=$(BASEDIR)/toolchain/syno-$*/work -C $(BASEDIR)/toolchain/syno-$* toolchain ; \
+	fi
 	@# What the build starts with, at the head of its log: its overlays, with its switches,
 	@# then the gates it fails. Informational: a report that fails does not fail the build.
 	@$(MSG) "$(_ovl_rule)"
@@ -116,23 +122,17 @@ build-arch-%:
 	@set -o pipefail ; \
 	$(call _runlog,MAKEFLAGS= $(MAKE) $(FWRD_ARGS) $(DBG_ARGS) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)),build-$*.log) ; \
 	status=$$? ; \
-	$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s, NAME: %s [END]\n" \
-	       "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$*" "$(NAME)") \
-	       | tee --append $(STATUS_LOG) ; \
+	$(call STATUS,$*,$(NAME),[END]) ; \
 	[ $$status -eq 0 ] || false
 
 build-noarch-%: SHELL:=/bin/bash
 build-noarch-%: 
 	@$(MSG) BUILDING noarch package for TCVERSION $* 
-	@$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, TCVERSION: %s, NAME: %s [BEGIN]\n" \
-	       "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$*" "$(NAME)") \
-	       | tee --append $(STATUS_LOG)
+	@$(call STATUS,noarch-$*,$(NAME),[BEGIN])
 	@set -o pipefail ; \
 	$(call _runlog,MAKEFLAGS= $(MAKE) $(FWRD_ARGS) $(DBG_ARGS) TCVERSION=$* ARCH=noarch,build-noarch-$*.log) ; \
 	status=$$? ; \
-	$(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, TCVERSION: %s, NAME: %s [END]\n" \
-	       "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$*" "$(NAME)") \
-	       | tee --append $(STATUS_LOG) ; \
+	$(call STATUS,noarch-$*,$(NAME),[END]) ; \
 	[ $$status -eq 0 ] || false
 
 ####

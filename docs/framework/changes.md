@@ -126,6 +126,52 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log (#7952)"
+
+    - **What:** each crossenv and each wheel has a complete log of its own, in the work dir:
+      `work-<arch>-<vers>/logs/crossenv-<name>.log` and `wheel-<name>.log`, `wheel-pure.log`
+      for those not compiled. Only `build-<arch>.log`, the whole build, and
+      `status-build.log` stay beside the Makefile. `build-<arch>.log` gathers all the build
+      sets off, host tools, toolchain and overlays included, now seen on the screen too; each
+      of these keeps a copy in its own directory (`native/<name>/build-native.log`), as do
+      `status-build.log` lines.
+      An overlay's reads `ARCH: qoriq-6.2.4, NAME: overlay (rust-1.82 for gcc-4.9.3) [ACTIVE]`,
+      `[ACTIVE]` when the build that installs it uses it.
+      Every status line comes from one macro, `$(call STATUS,<arch>,<name>)`, and reads alike:
+      `ARCH: noarch-7.2`, `NAME: crossenv (default)`, `[FAILED]`.
+      `make wheel-<arch>` and `crossenv-<arch>` by hand write `build-<arch>.log` too.
+      Every log goes through one filter: no colours, cursor codes or carriage returns. The
+      screen is unchanged.
+    - **How:** `runlog.mk` gains `$(RUNLOG_BEGIN)` ... `$(call RUNLOG_END,<log>)`, around a
+      recipe's commands.
+    - **Replaces:** `build-<arch>-crossenv.log` and `build-<arch>-wheel.log`.
+
+??? note "December 26th 2026 — nothing is written where nothing is built (#7954)"
+
+    - **What:** the walks that decide between a `$(call depend,...)`'s alternatives, and
+      whether its optional ones build, run in the asking package's `work-<arch>-<vers>/depends`.
+    - **Why:** they ran in each candidate's own directory, so that one `make check-x64-7.2`,
+      `help-x64-7.2` or build left a `work-x64-7.2` in `cross/libexpat-latest`,
+      `cross/libexpat-2.8.4` and every other candidate, where nothing had been built.
+
+??? note "December 23rd 2026 — make help printed by Python; NO_COLOR and FORCE_COLOR (#7935)"
+
+    - **What:** `mk/spksrc.common/help.py` prints `make help`, at the root and in a package.
+      The colours and the reading of what make sends are in `report.py`, for other scripts to
+      share. The text is unchanged, but with an arch the pointer to the root's help comes
+      before that arch's overlays and check.
+    - **How a recipe calls it:** `{ $(call report_vars,<names>) } | $(call report,<script>,<view>)`
+        - `<names>`: the make variables the script needs, by name, e.g. `HELP_NAME ARCH`. It
+          cannot see make's variables: each is piped to it as a `VAR <name>=<value>` line.
+        - `<script>`: the file in `mk/spksrc.common/` to run, without `.py`, e.g. `help`.
+        - `<view>`: what that script prints, e.g. `root` or `package` for `help`.
+    - **Colours** are on in a terminal and in CI, off when piped or redirected. `NO_COLOR=1`
+      turns them off, `FORCE_COLOR=1` keeps them in a pipe; `NO_COLOR` wins. The first make of
+      a run decides and passes `_COLOR` on. `make setup` writes both in `local.mk`,
+      commented out.
+    - **Why:** the escape codes were written out in each line of `help.mk` and the root
+      `Makefile`, and ended up in files.
+
 ??? note "December 20th 2026 — $(call tree) names the tree a build lives in; root paths from BASEDIR (#7926)"
 
     - **What:** `$(call tree)` gives the tree the build lives in (`cross`, `spk`,

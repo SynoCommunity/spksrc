@@ -1,75 +1,86 @@
 
 # Prowlarr service setup
 PROWLARR="${SYNOPKG_PKGDEST}/share/Prowlarr/bin/Prowlarr"
+PROWLARR_SERVICE="${SYNOPKG_PKGDEST}/bin/prowlarr-service"
 
 # Prowlarr uses custom Config and PID directories
 HOME_DIR="${SYNOPKG_PKGVAR}"
 CONFIG_DIR="${HOME_DIR}/.config"
 PROWLARR_CONFIG_DIR="${CONFIG_DIR}/Prowlarr"
-PID_FILE="${PROWLARR_CONFIG_DIR}/prowlarr.pid"
-CMD_ARGS="-nobrowser -data=${PROWLARR_CONFIG_DIR}"
-
-if [ "${SYNOPKG_DSM_VERSION_MAJOR}" -lt 7 ]; then
-    GROUP="sc-download"
-    SERVICE_COMMAND="env HOME=${HOME_DIR} LD_LIBRARY_PATH=${SYNOPKG_PKGDEST}/lib ${PROWLARR} ${CMD_ARGS}"
-else
-    SERVICE_COMMAND="env HOME=${HOME_DIR} ${PROWLARR} ${CMD_ARGS}"
-fi
+PID_FILE="${HOME_DIR}/prowlarr-service.pid"
 
 SVC_BACKGROUND=y
 SVC_WAIT_TIMEOUT=90
 
-internal_update_supported() {
-    info_file="${SYNOPKG_PKGINST_TEMP_DIR}/share/Prowlarr/package_info"
-
-    # If the file doesn't exist, assume update is supported
-    [ -f "$info_file" ] || return 0
-
-    # If the file contains "UpdateMethod=External", updates are NOT supported
-    if grep -q '^UpdateMethod=External' "$info_file" 2>/dev/null; then
-        return 1    # Not supported
-    else
-        return 0    # Supported
-    fi
-}
+SERVICE_COMMAND="${PROWLARR_SERVICE} ${HOME_DIR} ${PROWLARR} ${PROWLARR_CONFIG_DIR} ${PID_FILE} ${SVC_WAIT_TIMEOUT}"
 
 service_postinst ()
 {
     if [ "${SYNOPKG_PKG_STATUS}" = "INSTALL" ]; then
-        if internal_update_supported; then
-            # make Prowlarr do an update check on start
-            echo "Set update required"
-            touch "${PROWLARR_CONFIG_DIR}/update_required" 2>&1
-        fi
-
-        if [ "${SYNOPKG_DSM_VERSION_MAJOR}" -lt 7 ]; then
-            set_unix_permissions "${CONFIG_DIR}"
-        fi
+        # Make Prowlarr do an update check on start to avoid a possible Prowlarr
+        # downgrade when the synocommunity package is updated.
+        echo "Set update required"
+        touch "${PROWLARR_CONFIG_DIR}/update_required" 2>&1
     fi
 }
 
 service_preupgrade ()
 {
-    if internal_update_supported; then
-        # don't update Prowlarr distribution, use internal updater
-        [ -d "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup" ] && rm -rf "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
-        echo "Backup existing distribution to ${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
-        mkdir -p "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup" 2>&1
-        rsync -aX "${SYNOPKG_PKGDEST}/share" "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/" 2>&1
+    # Preserve the Prowlarr distribution; package updates must not replace the
+    # version managed by Prowlarr's internal updater.
+    backup_dir="${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
+    [ -d "${backup_dir}" ] && rm -rf "${backup_dir}"
+    echo "Backup existing distribution to ${backup_dir}"
+    mkdir -p "${backup_dir}" 2>&1
+    if ! rsync -aX "${SYNOPKG_PKGDEST}/share" "${backup_dir}/" 2>&1; then
+        echo "Failed to backup existing Prowlarr distribution; keeping packaged distribution"
+        rm -rf "${backup_dir}" 2>&1
     fi
+}
+
+service_restore ()
+{
+    # Restore the Prowlarr distribution before the generic DSM6->DSM7 var
+    # migration copies the temporary upgrade folder into @appdata.
+    backup_dir="${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
+    current_bin="${SYNOPKG_PKGDEST}/share/Prowlarr/bin"
+    restore_bin="${SYNOPKG_PKGDEST}/share/Prowlarr/bin.restore"
+    old_bin="${SYNOPKG_PKGDEST}/share/Prowlarr/bin.old"
+
+    rm -rf "${restore_bin}" "${old_bin}" 2>&1
+    if [ ! -d "${backup_dir}/share/Prowlarr/bin" ]; then
+        rm -rf "${backup_dir}" 2>&1
+        return 0
+    fi
+
+    echo "Restore previous distribution from ${backup_dir}"
+    mkdir -p "${restore_bin}" 2>&1
+    if ! rsync -aX "${backup_dir}/share/Prowlarr/bin/" "${restore_bin}/" 2>&1; then
+        echo "Failed to copy previous Prowlarr distribution; keeping packaged distribution"
+        rm -rf "${restore_bin}" "${backup_dir}" 2>&1
+        return 1
+    fi
+
+    if [ -d "${current_bin}" ] && ! mv "${current_bin}" "${old_bin}" 2>&1; then
+        echo "Failed to stage packaged Prowlarr distribution; keeping packaged distribution"
+        rm -rf "${restore_bin}" "${backup_dir}" 2>&1
+        return 1
+    fi
+    if ! mv "${restore_bin}" "${current_bin}" 2>&1; then
+        echo "Failed to restore previous Prowlarr distribution; keeping packaged distribution"
+        rm -rf "${current_bin}" 2>&1
+        [ -d "${old_bin}" ] && mv "${old_bin}" "${current_bin}" 2>&1
+        rm -rf "${restore_bin}" "${backup_dir}" 2>&1
+        return 1
+    fi
+    rm -rf "${old_bin}" "${backup_dir}" 2>&1
 }
 
 service_postupgrade ()
 {
-    # restore Prowlarr distribution
-    if [ -d "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/share" ]; then
-        echo "Restore previous distribution from ${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
-        rm -rf "${SYNOPKG_PKGDEST}/share/Prowlarr/bin" 2>&1
-        # prevent overwrite of updated package_info
-        rsync -aX --exclude=package_info "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/share/" "${SYNOPKG_PKGDEST}/share" 2>&1
-    fi
-
-    if [ "${SYNOPKG_DSM_VERSION_MAJOR}" -lt 7 ]; then
-        set_unix_permissions "${SYNOPKG_PKGDEST}/share"
+    # Clean up the copy of the backup folder created by earlier packages.
+    if [ -d "${SYNOPKG_PKGVAR}/backup/share/Prowlarr" ]; then
+        echo "Remove stale distribution backup from ${SYNOPKG_PKGVAR}/backup"
+        rm -rf "${SYNOPKG_PKGVAR}/backup" 2>&1
     fi
 }

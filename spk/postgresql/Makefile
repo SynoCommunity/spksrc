@@ -1,17 +1,18 @@
 SPK_NAME = postgresql
 SPK_VERS = 17.12
-SPK_REV = 7
+SPK_REV = 8
 SPK_ICON = src/postgresql.png
 
 DEPENDS = cross/postgresql
 
 MAINTAINER = DigitalBox98
 DESCRIPTION = PostgreSQL is a powerful, open source object-relational database system with over 30 years of active development. This package includes PostGIS and pgvector extensions for DSM 7+.
-CHANGELOG = "1. Update PostgreSQL to 17.12 (security fixes). <br/>2. Includes PostGIS 3.7.0 and pgvector 0.8.7"
+CHANGELOG = "Add ltree extension, enable extensions per database, and update PostGIS to 3.7.1."
 DISPLAY_NAME = PostgreSQL
 STARTABLE = yes
 
 HOMEPAGE = https://www.postgresql.org
+SUPPORTURL = https://docs.synocommunity.com/packages/postgresql/
 LICENSE = PostgreSQL Licence
 
 # Default port (Synology uses 5432, so we use 5433)

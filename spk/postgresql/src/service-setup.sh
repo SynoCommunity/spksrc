@@ -68,28 +68,6 @@ validate_preuninst()
     fi
 }
 
-enable_contrib_extensions()
-{
-    # Enable contrib extensions in template1 (inherited by all new databases)
-    for ext in unaccent cube earthdistance pg_trgm "uuid-ossp" vector; do
-        if run_as_user "${SYNOPKG_PKGDEST}/bin/psql -h ${SYNOPKG_PKGVAR} -p ${SERVICE_PORT} -d postgres -c \"SELECT 1 FROM pg_available_extensions WHERE name = '${ext}'\" -t 2>/dev/null" | grep -q 1; then
-            run_as_user "${SYNOPKG_PKGDEST}/bin/psql -h ${SYNOPKG_PKGVAR} -p ${SERVICE_PORT} -d template1 -c 'CREATE EXTENSION IF NOT EXISTS \"${ext}\";'"
-            run_as_user "${SYNOPKG_PKGDEST}/bin/psql -h ${SYNOPKG_PKGVAR} -p ${SERVICE_PORT} -d postgres -c 'CREATE EXTENSION IF NOT EXISTS \"${ext}\";'"
-        fi
-    done
-}
-
-enable_extensions()
-{
-    enable_contrib_extensions
-
-    # Enable PostGIS extension if available (requires GCC 5+ toolchain build)
-    if run_as_user "${SYNOPKG_PKGDEST}/bin/psql -h ${SYNOPKG_PKGVAR} -p ${SERVICE_PORT} -d postgres -c \"SELECT 1 FROM pg_available_extensions WHERE name = 'postgis' AND default_version IS NOT NULL\" -t 2>/dev/null" | grep -q 1; then
-        run_as_user "${SYNOPKG_PKGDEST}/bin/psql -h ${SYNOPKG_PKGVAR} -p ${SERVICE_PORT} -d template1 -c 'CREATE EXTENSION IF NOT EXISTS postgis;'"
-        run_as_user "${SYNOPKG_PKGDEST}/bin/psql -h ${SYNOPKG_PKGVAR} -p ${SERVICE_PORT} -d postgres -c 'CREATE EXTENSION IF NOT EXISTS postgis;'"
-    fi
-}
-
 service_postinst()
 {
     if [ "${SYNOPKG_PKG_STATUS}" = "INSTALL" ]; then
@@ -133,8 +111,7 @@ service_postinst()
         # Create administrator role from wizard (peer auth via Unix socket)
         run_as_user "${SYNOPKG_PKGDEST}/bin/psql -h ${SYNOPKG_PKGVAR} -p ${SERVICE_PORT} -d postgres -c \"CREATE ROLE ${PG_USERNAME} PASSWORD '${PG_PASSWORD}' SUPERUSER CREATEDB CREATEROLE INHERIT LOGIN REPLICATION BYPASSRLS;\""
 
-        # Enable contrib extensions in template1 (inherited by all new databases)
-        enable_extensions
+        # Extensions are enabled per database by the application or database owner.
 
         # Switch local authentication to scram-sha-256 for regular users
         # Keep peer auth for the system user (sc-postgresql) to allow passwordless backups
@@ -151,14 +128,10 @@ service_postupgrade()
     # Update extensions in existing databases (server is stopped during upgrade)
     run_as_user "${SYNOPKG_PKGDEST}/bin/pg_ctl -D ${DATABASE_DIR} -l ${LOG_FILE} start" >/dev/null
 
-    # Ensure the base contrib extensions are present (fixes upgrades from installs
-    # where they were missing, e.g. earlier versions without the availability check)
-    enable_contrib_extensions
-
-    # Update PostGIS and pgvector extensions in all databases including template1
-    # (so newly created databases inherit the updated versions)
+    # Update PostGIS, pgvector, and ltree extensions in databases where they are
+    # already enabled, including template1 if an older package version created them there.
     for database in $(run_as_user "${SYNOPKG_PKGDEST}/bin/psql -h ${SYNOPKG_PKGVAR} -p ${SERVICE_PORT} -A -t -d postgres -c 'SELECT datname FROM pg_database WHERE datallowconn = true'" 2>/dev/null); do
-        for ext in postgis vector; do
+        for ext in postgis vector ltree; do
             if run_as_user "${SYNOPKG_PKGDEST}/bin/psql -h ${SYNOPKG_PKGVAR} -p ${SERVICE_PORT} -d ${database} -c \"SELECT 1 FROM pg_extension WHERE extname = '${ext}'\" -t 2>/dev/null" | grep -q 1; then
                 EXT_SQL="SELECT CASE
                     WHEN (SELECT extversion FROM pg_extension WHERE extname = '${ext}') =

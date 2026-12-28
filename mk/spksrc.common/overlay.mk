@@ -134,6 +134,9 @@ include $(_OVERLAY_MK_DIR)/rustc.mk
 # uses it or not. binutils first: the gcc overlay links its as/ld at install time.
 TC_OVERLAY_ALL := $(_OVERLAY_BINUTILS_ANY) $(_OVERLAY_GCC_ANY) $(_OVERLAY_RUSTC_ENABLED)
 
+# Those of them this build uses, for their status line.
+_OVERLAYS_ACTIVE = $(foreach c,BINUTILS GCC RUSTC,$(if $(_OVERLAY_$(c)_ON),$(firstword $(_OVERLAY_$(c)_DIR))))
+
 # The as/ld version the binutils overlay supplies to every compile -- asked for, or brought
 # by the gcc overlay -- as the consumer's own PKG_VERS: what tc-capability.mk reports for
 # TC_BINUTILS, so a MIN_BINUTILS_VERSION floor measures the linker the compile will really

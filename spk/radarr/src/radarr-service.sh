@@ -1,0 +1,100 @@
+#!/bin/sh
+
+# Keep Radarr attached to the package service log across built-in updates.
+# Radarr.Update stops the running process with SIGKILL and waits up to 10
+# seconds for an external supervisor to restart it. Without this wrapper it
+# starts Radarr itself, detaching stdout/stderr from radarr.log.
+
+HOME_DIR="$1"
+RADARR="$2"
+CONFIG_DIR="$3"
+SERVICE_PID_FILE="$4"
+WAIT_TIMEOUT="${5:-90}"
+RADARR_PID_FILE="${CONFIG_DIR}/radarr.pid"
+
+case "${WAIT_TIMEOUT}" in
+    ''|*[!0-9]*) WAIT_TIMEOUT=90 ;;
+esac
+if [ "${WAIT_TIMEOUT}" -gt 10 ]; then
+    STOP_TIMEOUT=$((WAIT_TIMEOUT - 10))
+else
+    STOP_TIMEOUT="${WAIT_TIMEOUT}"
+fi
+[ "${STOP_TIMEOUT}" -lt 1 ] && STOP_TIMEOUT=1
+
+child=""
+child_started=0
+
+child_running ()
+{
+    [ -r "/proc/${child}/stat" ] || return 1
+    state=$(awk '{print $3}' "/proc/${child}/stat" 2>/dev/null)
+    [ -n "${state}" ] && [ "${state}" != "Z" ]
+}
+
+stop_service ()
+{
+    if [ -n "${child}" ] && child_running; then
+        kill -TERM "${child}" 2>/dev/null
+        i=0
+        while [ "${i}" -lt "${STOP_TIMEOUT}" ] && child_running; do
+            sleep 1
+            i=$((i + 1))
+        done
+        if child_running; then
+            echo "Radarr did not stop within ${STOP_TIMEOUT}s; killing"
+            kill -KILL "${child}" 2>/dev/null
+        fi
+        wait "${child}" 2>/dev/null
+    fi
+    exit 0
+}
+
+trap 'rm -f "${SERVICE_PID_FILE}" "${RADARR_PID_FILE}"' EXIT
+trap stop_service TERM INT
+
+while :; do
+    rm -f "${RADARR_PID_FILE}"
+    env HOME="${HOME_DIR}" "${RADARR}" -nobrowser -data="${CONFIG_DIR}" &
+    child=$!
+
+    if [ "${child_started}" -eq 0 ]; then
+        # Wait for Radarr to create its PID file before reporting the service
+        # as started, matching the generic start-stop-status readiness check.
+        i=0
+        while [ "${i}" -lt "${WAIT_TIMEOUT}" ]; do
+            if ! kill -0 "${child}" 2>/dev/null; then
+                break
+            fi
+            if [ -r "${RADARR_PID_FILE}" ] && [ "$(cat "${RADARR_PID_FILE}" 2>/dev/null)" = "${child}" ]; then
+                child_started=1
+                printf '%s\n' "$$" > "${SERVICE_PID_FILE}"
+                break
+            fi
+            sleep 1
+            i=$((i + 1))
+        done
+        if [ "${child_started}" -eq 0 ]; then
+            kill -TERM "${child}" 2>/dev/null
+            wait "${child}" 2>/dev/null
+            exit 1
+        fi
+    fi
+
+    wait "${child}" 2>/dev/null
+    status=$?
+    child=""
+
+    if [ "${status}" -eq 0 ]; then
+        exit 0
+    fi
+
+    if [ "${status}" -ge 128 ]; then
+        echo "Radarr exited with status ${status}; restarting"
+        sleep 1
+        continue
+    fi
+
+    echo "Radarr exited with status ${status}"
+    exit "${status}"
+done
