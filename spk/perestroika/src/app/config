@@ -1,0 +1,21 @@
+{
+  "perestroika.js": {
+    "labs.morcatt.perestroika.Instance": {
+      "type": "app",
+      "version": "__VERSION__",
+      "title": "Perestroika",
+      "desc": "A docker-compose.yml for every container",
+      "icon": "images/perestroika_{0}.png",
+      "allUsers": false,
+      "allowMultiInstance": false,
+      "appWindow": "labs.morcatt.perestroika.AppWindow",
+      "depend": ["labs.morcatt.perestroika.AppWindow"]
+    },
+    "labs.morcatt.perestroika.AppWindow": {
+      "type": "lib",
+      "version": "__VERSION__",
+      "title": "Perestroika",
+      "icon": "images/perestroika_{0}.png"
+    }
+  }
+}

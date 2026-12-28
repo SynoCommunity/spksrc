@@ -1,0 +1,27 @@
+# use the lowercase package name of the SynoCommunity build
+#
+# the upstream spk is named "Perestroika", the SynoCommunity package is "perestroika"
+# and the name is part of the paths under /var/packages and /webman/3rdparty
+#
+--- src/package/lib/perestroika_core.py.orig	2026-12-29 00:12:28
++++ src/package/lib/perestroika_core.py	2026-12-29 00:17:01
+@@ -13,7 +13,7 @@
+ import tempfile
+ import zipfile
+ 
+-PACKAGE = "Perestroika"
++PACKAGE = "perestroika"
+ LANGUAGES = ("auto", "en", "ro", "cs", "da", "de", "es", "fr", "hu", "it", "ja", "ko", "nb", "nl", "pl", "pt-BR", "pt-PT", "ru", "sv", "th", "tr", "zh-Hans", "zh-Hant")
+ DEFAULT_SETTINGS = {"language": "auto", "theme": "auto", "view": "list", "filter": "all", "sort": "name", "hide_secrets": True, "include_values": False, "relative": False, "folder": "/docker", "welcomed": False}
+ VIEWS = ("list", "grid", "details")
+--- src/package/ui/perestroika.js.orig	2026-12-29 00:12:28
++++ src/package/ui/perestroika.js	2026-12-29 00:17:01
+@@ -3,7 +3,7 @@
+ 
+ (function () {
+   const NS = labs.morcatt.perestroika;
+-  const BASE = "/webman/3rdparty/Perestroika/";
++  const BASE = "/webman/3rdparty/perestroika/";
+ 
+   NS.version = "__VERSION__";
+ 
