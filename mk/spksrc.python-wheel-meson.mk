@@ -95,16 +95,16 @@ build_meson_python_wheel:
 	$(MSG) \
 	   _PYTHON_HOST_PLATFORM=\"$(TC_TARGET)\" \
 	   PATH=$${PATH} \
-	   $$(which cross-python) -m build -w -n -x . \
+	   $$(which cross-python) -m build -w -n -x $(MESON_BASE_DIR) \
 	   $(foreach arg,$(CONFIGURE_ARGS),-Csetup-args=\"$(arg)\" ) \
 	   $(foreach arg,$(INSTALL_ARGS),-Cinstall-args=\"$(arg)\" ) \
 	   -Cbuilddir=\"$(BUILD_DIR)\" \
 	   --outdir $(WHEELHOUSE) \
 	   --verbose ; \
-	cd $(MESON_BASE_DIR) && \
+	$(RUN) \
 	   _PYTHON_HOST_PLATFORM="$(TC_TARGET)" \
 	   PATH=$${PATH} \
-	   $$(which cross-python) -m build -w -n -x . \
+	   $$(which cross-python) -m build -w -n -x $(MESON_BASE_DIR) \
 	   $(foreach arg,$(CONFIGURE_ARGS),-Csetup-args="$(arg)" ) \
 	   $(foreach arg,$(INSTALL_ARGS),-Cinstall-args="$(arg)" ) \
 	   -Cbuilddir="$(BUILD_DIR)" \
