@@ -22,8 +22,10 @@ PIP_NATIVE = $(BASEDIR)/native/$(or $(PYTHON_PACKAGE),$(SPK_NAME))/work-native/i
 
 # Why ask for the same thing twice? Always cache downloads
 PIP_CACHE_OPT ?= --find-links $(PIP_DISTRIB_DIR) --cache-dir $(PIP_CACHE_DIR)
+
 # No download bars in the logs; exported, for the pip a build runs in turn too
 export PIP_PROGRESS_BAR = off
+
 # pip ignores NO_COLOR for its errors
 PIP_BASIC_OPT ?= $(if $(NO_COLOR),--no-color) --disable-pip-version-check
 
