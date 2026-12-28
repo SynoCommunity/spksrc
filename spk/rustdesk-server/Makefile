@@ -1,6 +1,6 @@
 SPK_NAME = rustdesk-server
 SPK_VERS = 1.1.16
-SPK_REV = 4
+SPK_REV = 3
 SPK_ICON = src/rustdesk-server.png
 
 DEPENDS = cross/rustdesk-server
