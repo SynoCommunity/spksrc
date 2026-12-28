@@ -8,7 +8,7 @@ PKG_DIR = $(PKG_NAME)
 # Go 1.24 and later need Linux 3.2: env-go.mk takes this one for older kernels (88f6281),
 # for the packages whose go.mod asks for no more than 1.23.
 
-HOMEPAGE = https://golang.org/
+HOMEPAGE = https://go.dev/
 COMMENT  = Go is an open source programming language that makes it easy to build simple, reliable, and efficient software.
 LICENSE  = BSD-style
 
