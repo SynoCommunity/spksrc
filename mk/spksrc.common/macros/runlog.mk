@@ -5,7 +5,7 @@
 ###############################################################################
 
 # Colours in a build:
-#   by default    the screen shows what the tools print, the logs have none
+#   by default    the tools' on the screen, none in the logs
 #   FORCE_COLOR   exported to the tools, and the logs keep them
 #   NO_COLOR      exported to the tools, and none on the screen either: gcc ignores it
 # logs.mk exports the one that is set.
@@ -17,8 +17,8 @@ _SED_LINKS   = s/\x1B\][^\x07\x1B]*(\x07|\x1B.)//g;
 _log_filter  = sed -r "$(if $(FORCE_COLOR),,$(_SED_COLOURS)) $(_SED_LINKS) s/\x1B\[[?]?[0-9;]*[A-Za-ln-z]//g; s/\r//g"
 _no_color    = sed -u -r "$(_SED_COLOURS) $(_SED_LINKS)"
 
-# cargo's own variable, which the framework sets
-_CARGO_COLOR = $(if $(FORCE_COLOR),always,never)
+# cargo's own variable: always, as its output goes to a pipe too
+_CARGO_COLOR = $(if $(NO_COLOR),never,always)
 
 # Copy stdin to the screen and append it, filtered, to log $(1), or to several. Needs bash.
 _log_tee = $(if $(NO_COLOR),$(_no_color) |) tee >($(_log_filter) | tee --append $(1) >/dev/null)

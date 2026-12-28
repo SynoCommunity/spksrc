@@ -143,12 +143,12 @@ If you only read one thing, read this. The details are in the dated log below.
       them from downloading the same file at once.
     - **How:** `$(call LOCK,<path>)` ... `$(call UNLOCK,<path>)`, in `macros/lock.mk`.
 
-??? note "December 27th 2026 — FORCE_COLOR reaches the logs, cargo and pip (#7936)"
+??? note "December 27th 2026 — colours of cargo and pip on the screen; FORCE_COLOR keeps them in the logs (#7936)"
 
-    - **By default**, as before: the screen shows the colours the tools print, the logs have
-      none. pip's download bars are gone, and so are gcc 12's links from the logs.
-    - **`FORCE_COLOR=1`** turns on the colours of cargo and of pip and what it runs, and the
-      logs keep them.
+    - **By default** the screen shows the tools' colours, now cargo's and pip's too, and the
+      logs have none, as before. pip's download bars are gone, and so are gcc 12's links from
+      the logs.
+    - **`FORCE_COLOR=1`**: the logs keep the colours.
     - **`NO_COLOR=1`**: no colours, on the screen either.
     - **How:** on the command line or in `local.mk`, where they need no `export`: the
       framework does it, for every tool a build runs.
