@@ -68,7 +68,10 @@ $(RUST_TARGET_JSON):
 	@$(if $(RUST_MAX_ATOMIC_WIDTH),$(MSG) "native-rust: gcc ships libatomic -- widening max-atomic-width to $(RUST_MAX_ATOMIC_WIDTH) (AtomicU64 via __atomic_*_8 libcalls)",:)
 	RUSTC_BOOTSTRAP=1 \
 	  $(HOST_RUSTC) -Zunstable-options --print target-spec-json --target $(RUST_TARGET_JSON_BASE) \
-	  | RUST_TARGET_JSON_BASE="$(RUST_TARGET_JSON_BASE)" TC_EXTRA_RUSTFLAGS="$(TC_EXTRA_RUSTFLAGS)" RUST_MAX_ATOMIC_WIDTH="$(RUST_MAX_ATOMIC_WIDTH)" python3 -c 'import os,json,sys,re; d=json.load(sys.stdin); d["vendor"]="synology"; d.pop("is-builtin",None); xf=os.environ.get("TC_EXTRA_RUSTFLAGS","").strip(); mc=re.search(r"-Ctarget-cpu=(\S+)",xf); d.update({"cpu":mc.group(1)} if mc else {}); mf=re.search(r"-Ctarget-feature=(\S+)",xf); d.update({"features":mf.group(1)} if mf else {}); desc="SynoCommunity custom rustc toolchain (from %s)"%os.environ["RUST_TARGET_JSON_BASE"]; desc+="; cpu/features baked into the spec: %s"%xf if xf else ""; maw=os.environ.get("RUST_MAX_ATOMIC_WIDTH","").strip(); d.update({"max-atomic-width":int(maw)} if maw else {}); d["metadata"]={"description":desc,"tier":3,"std":True,"host_tools":False}; json.dump(d,sys.stdout,indent=2)' > $@
+	  | RUST_TARGET_JSON_BASE="$(RUST_TARGET_JSON_BASE)" \
+	    TC_EXTRA_RUSTFLAGS="$(TC_EXTRA_RUSTFLAGS)" \
+	    RUST_MAX_ATOMIC_WIDTH="$(RUST_MAX_ATOMIC_WIDTH)" \
+	    python3 $(BASEDIR)/mk/spksrc.native-toolchain/rust-target-spec.py > $@
 # Reuse the exact flags the toolchain declares (qoriq/ppc853x SPE), instead of
 # repeating them here.
 TC_EXTRA_CFLAGS    := $(call _tc_get,TC_EXTRA_CFLAGS)
