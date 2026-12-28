@@ -15,13 +15,13 @@
 _SED_COLOURS = s/\x1B(\[[0-9;]*[mK]|[(]B)//g;
 _SED_LINKS   = s/\x1B\][^\x07\x1B]*(\x07|\x1B.)//g;
 _log_filter  = sed -r "$(if $(FORCE_COLOR),,$(_SED_COLOURS)) $(_SED_LINKS) s/\x1B\[[?]?[0-9;]*[A-Za-ln-z]//g; s/\r//g"
-_no_color    = sed -u -r "$(_SED_COLOURS) $(_SED_LINKS)" |
+_no_color    = sed -u -r "$(_SED_COLOURS) $(_SED_LINKS)"
 
 # cargo's own variable, which the framework sets
 _CARGO_COLOR = $(if $(FORCE_COLOR),always,never)
 
 # Copy stdin to the screen and append it, filtered, to log $(1), or to several. Needs bash.
-_log_tee = $(if $(NO_COLOR),$(_no_color)) tee >($(_log_filter) | tee --append $(1) >/dev/null)
+_log_tee = $(if $(NO_COLOR),$(_no_color) |) tee >($(_log_filter) | tee --append $(1) >/dev/null)
 
 # Macro: run a command, teeing its output into a log
 #
