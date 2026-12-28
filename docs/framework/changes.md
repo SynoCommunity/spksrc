@@ -134,8 +134,6 @@ If you only read one thing, read this. The details are in the dated log below.
       and `Makefile`.
     - **Why:** containers sharing a `distrib/` each have their own `/tmp`, so nothing kept
       them from downloading the same file at once.
-      Two packages on the same python can be built at once too: a crossenv no longer
-      rewrites the libraries another one's python is running with.
     - **How:** `$(call LOCK,<path>)` ... `$(call UNLOCK,<path>)`, in `macros/lock.mk`.
 
 ??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log (#7952)"
