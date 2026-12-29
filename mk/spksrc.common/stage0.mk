@@ -80,13 +80,14 @@ ifneq ($(call tree),toolchain)
 # definitions: TC_WORK_DIR is `?=` there and would hold our bogus syno--/work.
 TC_WORK_DIR := $(abspath $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/work)
 
-# Goals that only read: cat_PLIST too, which an spk's copy step runs in each dependency with
-# the spk's WORK_DIR -- a driver/ there builds with no overlay, its kernel spk with them.
-_TC_VARS_GOALS_INSPECT := clean clean% %clean dependency-% check check-% overlay overlay-% help help-% cat_PLIST
+# Goals that build nothing, and skip the two overlay checks below: a version the arch does not
+# ship, a work dir made with other overlays. cat_PLIST too, which an spk's copy step runs in
+# each dependency with the spk's WORK_DIR: a driver/ has no overlay there, its kernel spk has.
+_GOALS_SKIP_OVERLAY_CHECKS := clean clean% %clean dependency-% check check-% overlay overlay-% help help-% cat_PLIST
 
 # An overlay version asked for that the arch does not ship: nothing is built in its place.
 ifneq ($(_OVERLAY_VERSIONS_MISSING),)
-ifeq ($(filter $(_TC_VARS_GOALS_INSPECT),$(MAKECMDGOALS)),)
+ifeq ($(filter $(_GOALS_SKIP_OVERLAY_CHECKS),$(MAKECMDGOALS)),)
 $(error $(_OVERLAY_TC) does not ship $(foreach c,$(_OVERLAY_VERSIONS_MISSING),OVERLAY_$(c)_VERSION=$(OVERLAY_$(c)_VERSION) (available: $(patsubst $(_OVERLAY_TC)_%,%,$(notdir $(_OVERLAY_$(c)_ANY))))))
 endif
 endif
@@ -114,9 +115,9 @@ _TC_VARS_OVERLAY_CHANGED := $(strip $(foreach c,BINUTILS GCC RUSTC,$(if $(filter
                               $(if $(filter $(TC_OVERLAY_$(c)_ON),$(if $(_OVERLAY_$(c)_ON),TRUE,FALSE)),,$(c)))))
 # A work dir is made with its overlays: its flags (-B<shim>, the overlay gcc), and the
 # optional-dependency verdicts cached beside them, which the rust version a floor sees
-# depends on. A run whose switches resolve otherwise stops; inspecting goals only report.
+# depends on. A run whose switches resolve otherwise stops.
 ifneq ($(_TC_VARS_OVERLAY_CHANGED),)
-ifeq ($(filter $(_TC_VARS_GOALS_INSPECT),$(MAKECMDGOALS)),)
+ifeq ($(filter $(_GOALS_SKIP_OVERLAY_CHECKS),$(MAKECMDGOALS)),)
 $(error $(WORK_DIR)/tc_vars.overlay.mk was generated with $(foreach c,$(_TC_VARS_OVERLAY_CHANGED),the $(c) overlay $(if $(filter TRUE,$(TC_OVERLAY_$(c)_ON)),ON,OFF)) and this run has it $(foreach c,$(_TC_VARS_OVERLAY_CHANGED),$(if $(_OVERLAY_$(c)_ON),ON,OFF)): run make clean first)
 endif
 endif
