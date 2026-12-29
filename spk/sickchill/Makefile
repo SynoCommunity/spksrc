@@ -1,6 +1,6 @@
 SPK_NAME = sickchill
 SPK_VERS = 20261212
-SPK_REV = 16
+SPK_REV = 15
 SPK_ICON = src/sickchill.png
 
 PYTHON_PACKAGE = python312
