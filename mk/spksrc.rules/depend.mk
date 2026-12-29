@@ -30,24 +30,36 @@
 ifneq ($(strip $(_DEPEND_LIST)),)
 ifneq ($(and $(ARCH),$(TCVERSION)),)
 
-_DEPEND_CACHE = $(WORK_DIR)/depend-$(notdir $(CURDIR)).mk
-# A walk resolving alternatives of its own is already there.
-_DEPEND_WALK_DIR = $(if $(filter depends,$(notdir $(WORK_DIR))),$(WORK_DIR),$(WORK_DIR)/depends)
-_depend_var = _DEPEND_OK_$(subst /,__,$(1))
+# -----------------------------------------------------------------------------
+# Candidates
+# -----------------------------------------------------------------------------
 # Every package a $(call depend,...) may take, before the verdicts tell which: optional
 # ones, and each alternative of a required choice.
 _DEPEND_CANDIDATES = $(sort $(foreach n,$(_DEPEND_LIST),$(subst |, ,$(_DEPEND_$(n)_PKGS))))
+# Those of the required choices alone: one of each has to be taken.
+_DEPEND_CANDIDATES_REQUIRED = $(sort $(foreach n,$(_DEPEND_LIST),$(if $(_DEPEND_$(n)_REQ),$(subst |, ,$(_DEPEND_$(n)_PKGS)))))
 
+# -----------------------------------------------------------------------------
+# Cache: a verdict and the Makefiles it was read from, per candidate
+# -----------------------------------------------------------------------------
+_DEPEND_CACHE = $(WORK_DIR)/depend-$(notdir $(CURDIR)).mk
+_depend_var = _DEPEND_OK_$(subst /,__,$(1))
 _depend_src = _DEPEND_SRC_$(subst /,__,$(1))
+
 # Every file the verdicts read, the candidates' trees and those of alternatives passed over.
 _DEPEND_SOURCES = $(sort $(foreach p,$(_DEPEND_CANDIDATES),$($(call _depend_src,$(p)))))
 # What any verdict reads: the framework, local.mk, the arch's toolchain and overlays.
 _DEPEND_COMMON = $(patsubst $(BASEDIR)/%,%,$(wildcard $(addprefix $(BASEDIR)/,mk local.mk \
                   toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile overlay/syno-$(ARCH)-$(TCVERSION)_*/Makefile)))
 
+# -----------------------------------------------------------------------------
+# Load the cache, or drop it when stale
+# -----------------------------------------------------------------------------
 -include $(_DEPEND_CACHE)
 
 # Stale: a file newer than the verdicts, one gone (find fails), or a verdict without its files.
+# The cache is then deleted, and the verdicts it just loaded are forgotten: all are missing
+# below, as on a first build.
 ifneq ($(wildcard $(_DEPEND_CACHE)),)
 _DEPEND_STALE := $(or $(strip $(foreach p,$(_DEPEND_CANDIDATES),$(if $($(call _depend_var,$(p))),$(if $($(call _depend_src,$(p))),,$(p))))),\
                  $(shell cd $(BASEDIR) && find $(_DEPEND_COMMON) $(_DEPEND_SOURCES) \( -name Makefile -o -name '*.mk' \) \
@@ -58,8 +70,12 @@ $(foreach p,$(_DEPEND_CANDIDATES),$(eval undefine $(call _depend_var,$(p)))$(eva
 endif
 endif
 
-# Those of the required choices alone: one of each has to be taken.
-_DEPEND_CANDIDATES_REQUIRED = $(sort $(foreach n,$(_DEPEND_LIST),$(if $(_DEPEND_$(n)_REQ),$(subst |, ,$(_DEPEND_$(n)_PKGS)))))
+# -----------------------------------------------------------------------------
+# Compute the missing verdicts, and add them to the cache
+# -----------------------------------------------------------------------------
+# One walk per candidate, in parallel. A walk that has alternatives to resolve in turn is
+# already in the walk directory, and stays there.
+_DEPEND_WALK_DIR = $(if $(filter depends,$(notdir $(WORK_DIR))),$(WORK_DIR),$(WORK_DIR)/depends)
 _DEPEND_WANTED = $(if $(filter 1,$(DEPENDENCY_WALK)),$(_DEPEND_CANDIDATES_REQUIRED),$(_DEPEND_CANDIDATES))
 _DEPEND_MISSING = $(strip $(foreach p,$(_DEPEND_WANTED),$(if $(filter undefined,$(origin $(call _depend_var,$(p)))),$(p))))
 ifneq ($(_DEPEND_MISSING),)
@@ -81,6 +97,9 @@ $(foreach l,$(_DEPEND_NEW),$(eval $(subst ~, ,$(l))))
 $(shell printf '%s\n' $(subst ~, ,$(foreach l,$(_DEPEND_NEW),'$(l)')) >> $(_DEPEND_CACHE))
 endif
 
+# -----------------------------------------------------------------------------
+# Pick what each call takes
+# -----------------------------------------------------------------------------
 # A group (space-separated) resolves when every member has a supported alternative (|-separated).
 _depend_pick = $(firstword $(foreach a,$(subst |, ,$(1)),$(if $(filter 1,$($(call _depend_var,$(a)))),$(a))))
 _depend_take = $(strip $(foreach g,$(1),$(call _depend_pick,$(g))))
@@ -97,6 +116,9 @@ $(foreach n,$(_DEPEND_LIST),\
 
 endif
 
+# -----------------------------------------------------------------------------
+# Put it in DEPENDS and CONFIGURE_ARGS
+# -----------------------------------------------------------------------------
 # Each call left _depend_<n>_ where it stood; put its outcome there, or nothing (no ARCH, or
 # an optional dependency a walk does not resolve). Done in every case, so no placeholder
 # ever reaches a recipe or a walk. On the unexpanded text, reassigned recursively: a
