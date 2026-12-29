@@ -95,6 +95,11 @@ OVERLAY_BINUTILS ?= 1
 OVERLAY_GCC      ?= 0
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
+# Not yet for package builds: CC, CXX and TC_GCC stay the vendor's, so the rust overlay and
+# $(call tc,gcc) must too. Off outside native/, where native/rustc-1.98 builds with it.
+ifneq ($(call tree),native)
+override OVERLAY_GCC := 0
+endif
 
 _OVERLAY_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))overlay
 
