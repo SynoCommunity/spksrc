@@ -81,22 +81,20 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 #                        anyway (_OVERLAY_BINUTILS_ON); asking 0 beside it stops the build.
 # OVERLAY_GCC            a modern gcc beside the vendor one, selected by version suffix;
 #                        inert where the arch ships none.
-#
-# Defaulted here, before the components: the rust pool and _OVERLAY_RUSTC_DIR (rustc.mk) are
-# immediate (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an
-# unset switch while everything later sees the default.
+
+# -----------------------------------------------------------------------------
+# Defaults: which overlays are on
+# -----------------------------------------------------------------------------
+# Set before the components: the rust pool and _OVERLAY_RUSTC_DIR (rustc.mk) are immediate
+# (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an unset switch
+# while everything later sees the default.
 OVERLAY_RUSTC    ?= 1
 OVERLAY_BINUTILS ?= 1
-# Off by default, tree-wide: packages keep the vendor gcc, and the producer of a rust
-# built with the gcc overlay turns it on for itself (native/rustc-1.98). Tree-wide because a
-# package that selects a meta on TC_GCC must agree with the meta spk-meta-source builds,
-# and FWRD_ARGS_SPK does not carry the switch. OVERLAY_BINUTILS follows through
-# _OVERLAY_BINUTILS_ON: gcc 8.5 needs its assembler.
 OVERLAY_GCC      ?= 0
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
-# Not yet for package builds: CC, CXX and TC_GCC stay the vendor's, so the rust overlay and
-# $(call tc,gcc) must too. Off outside native/, where native/rustc-1.98 builds with it.
+# Off outside native/, where native/rustc-1.98 builds with it: packages compile with the vendor
+# gcc. To remove with #7391, which sets the default above to 1.
 ifneq ($(call tree),native)
 override OVERLAY_GCC := 0
 endif
