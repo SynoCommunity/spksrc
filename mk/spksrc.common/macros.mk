@@ -54,6 +54,9 @@
 #   RUNLOG_BEGIN, _END : a block of commands with a log of its own (crossenv, wheels)
 #   RUNLOG            : runs a make goal of this Makefile, logged
 #
+#  lock.mk
+#   LOCK, UNLOCK      : hold a lock around the commands of a recipe
+#
 # Notes:
 #  - Version comparisons rely on GNU sort (-V)
 #  - Some macros invoke /bin/bash for string processing
@@ -70,3 +73,4 @@ include $(_MACROS_DIR)/depend.mk
 include $(_MACROS_DIR)/tools.mk
 include $(_MACROS_DIR)/archs.mk
 include $(_MACROS_DIR)/runlog.mk
+include $(_MACROS_DIR)/lock.mk

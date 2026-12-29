@@ -105,7 +105,7 @@ build-arch-%:
 	@# The toolchain and its overlays before the reports, seen and logged: check's walk of the
 	@# tree would install them muted. Nothing to do, and to show, once they are there.
 	@if [ -d $(BASEDIR)/toolchain/syno-$* ] ; then \
-	   MAKEFLAGS= flock $(BASEDIR)/toolchain/syno-$*/work.lock $(MAKE) $(FWRD_ARGS) --no-print-directory \
+	   MAKEFLAGS= flock $(BASEDIR)/toolchain/syno-$*/digests $(MAKE) $(FWRD_ARGS) --no-print-directory \
 	      WORK_DIR=$(BASEDIR)/toolchain/syno-$*/work -C $(BASEDIR)/toolchain/syno-$* toolchain ; \
 	fi
 	@# What the build starts with, at the head of its log: its overlays, with its switches,
