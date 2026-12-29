@@ -80,6 +80,17 @@ ifneq ($(call tree),toolchain)
 # definitions: TC_WORK_DIR is `?=` there and would hold our bogus syno--/work.
 TC_WORK_DIR := $(abspath $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/work)
 
+# Goals that only read: cat_PLIST too, which an spk's copy step runs in each dependency with
+# the spk's WORK_DIR -- a driver/ there builds with no overlay, its kernel spk with them.
+_TC_VARS_GOALS_INSPECT := clean clean% %clean dependency-% check check-% overlay overlay-% help help-% cat_PLIST
+
+# An overlay version asked for that the arch does not ship: nothing is built in its place.
+ifneq ($(_OVERLAY_VERSIONS_REFUSED),)
+ifeq ($(filter $(_TC_VARS_GOALS_INSPECT),$(MAKECMDGOALS)),)
+$(error $(_OVERLAY_TC) does not ship $(foreach c,$(_OVERLAY_VERSIONS_REFUSED),OVERLAY_$(c)_VERSION=$(OVERLAY_$(c)_VERSION) (available: $(patsubst $(_OVERLAY_TC)_%,%,$(notdir $(_OVERLAY_$(c)_ANY))))))
+endif
+endif
+
 # Unconditional and ahead of pre-check, so a refused arch still leaves one behind. The
 # overlay switches go on the command line -- overlay.mk's export does not reach a $(shell).
 # MAKEFLAGS cleared: a $(shell) sub-make inherits -n/-p and would print, not write.
@@ -100,10 +111,6 @@ endif
 # The overlays the work dir records (TC_OVERLAY_<c>_ON) against what this run resolves.
 _TC_VARS_OVERLAY_CHANGED := $(strip $(foreach c,BINUTILS GCC RUSTC,$(if $(filter TRUE FALSE,$(TC_OVERLAY_$(c)_ON)),\
                               $(if $(filter $(TC_OVERLAY_$(c)_ON),$(if $(_OVERLAY_$(c)_ON),TRUE,FALSE)),,$(c)))))
-# Goals that only read: cat_PLIST too, which an spk's copy step runs in each dependency with
-# the spk's WORK_DIR -- a driver/ there builds with no overlay, its kernel spk with them.
-_TC_VARS_GOALS_INSPECT := clean clean% %clean dependency-% check check-% overlay overlay-% help help-% cat_PLIST
-
 # A work dir is made with its overlays: its flags (-B<shim>, the overlay gcc), and the
 # optional-dependency verdicts cached beside them, which the rust version a floor sees
 # depends on. A run whose switches resolve otherwise stops; inspecting goals only report.

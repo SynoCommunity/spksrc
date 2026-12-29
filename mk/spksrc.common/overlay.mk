@@ -135,6 +135,12 @@ include $(_OVERLAY_MK_DIR)/binutils.mk
 include $(_OVERLAY_MK_DIR)/gcc.mk
 include $(_OVERLAY_MK_DIR)/rustc.mk
 
+# The components whose OVERLAY_<C>_VERSION names a version the arch does not ship, while a
+# build would use it: stage0.mk stops the build.
+_OVERLAY_VERSIONS_REFUSED = $(strip $(foreach c,BINUTILS GCC RUSTC,\
+                              $(if $(and $(OVERLAY_$(c)_VERSION),$(OVERLAY_$(c)_VERSION_MISSING),\
+                                     $(or $(call is_true,$(OVERLAY_$(c))),$(if $(filter BINUTILS,$(c)),$(_OVERLAY_BINUTILS_WANTED)))),$(c))))
+
 # Every overlay of the arch, installed and cleaned with its base toolchain whether a build
 # uses it or not. binutils first: the gcc overlay links its as/ld at install time.
 TC_OVERLAY_ALL := $(_OVERLAY_BINUTILS_ANY) $(_OVERLAY_GCC_ANY) $(_OVERLAY_RUSTC_ENABLED)
