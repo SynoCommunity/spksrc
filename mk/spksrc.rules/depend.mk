@@ -7,7 +7,7 @@
 #
 # The verdict is the one `make check` gives: `dependency-unsupported` run in the
 # dependency, its required tree included, empty when every gate is met. One sub-make per
-# candidate, run in parallel once per WORK_DIR and kept in $(_ODEP_CACHE) with the
+# candidate, run in parallel once per WORK_DIR and kept in $(_DEPEND_CACHE) with the
 # Makefiles it read. Every later parse into that WORK_DIR includes the file instead, unless
 # one of those Makefiles, or a file any verdict reads, is newer: all are then computed again.
 # The walks run in $(WORK_DIR)/depends, one directory for all, so that nothing is written
@@ -27,86 +27,86 @@
 # order of the Makefile.
 ###############################################################################
 
-ifneq ($(strip $(_ODEP_LIST)),)
+ifneq ($(strip $(_DEPEND_LIST)),)
 ifneq ($(and $(ARCH),$(TCVERSION)),)
 
-_ODEP_CACHE  = $(WORK_DIR)/depend-$(notdir $(CURDIR)).mk
+_DEPEND_CACHE = $(WORK_DIR)/depend-$(notdir $(CURDIR)).mk
 # A walk resolving alternatives of its own is already there.
-_ODEP_WALK_DIR = $(if $(filter depends,$(notdir $(WORK_DIR))),$(WORK_DIR),$(WORK_DIR)/depends)
-_odep_var    = _ODEP_OK_$(subst /,__,$(1))
+_DEPEND_WALK_DIR = $(if $(filter depends,$(notdir $(WORK_DIR))),$(WORK_DIR),$(WORK_DIR)/depends)
+_depend_var = _DEPEND_OK_$(subst /,__,$(1))
 # Every package a $(call depend,...) may take, before the verdicts tell which: optional
 # ones, and each alternative of a required choice.
-_DEP_CANDIDATES = $(sort $(foreach n,$(_ODEP_LIST),$(subst |, ,$(_ODEP_$(n)_PKGS))))
+_DEPEND_CANDIDATES = $(sort $(foreach n,$(_DEPEND_LIST),$(subst |, ,$(_DEPEND_$(n)_PKGS))))
 
-_odep_src    = _ODEP_SRC_$(subst /,__,$(1))
+_depend_src = _DEPEND_SRC_$(subst /,__,$(1))
 # Every file the verdicts read, the candidates' trees and those of alternatives passed over.
-_ODEP_SOURCES = $(sort $(foreach p,$(_DEP_CANDIDATES),$($(call _odep_src,$(p)))))
+_DEPEND_SOURCES = $(sort $(foreach p,$(_DEPEND_CANDIDATES),$($(call _depend_src,$(p)))))
 # What any verdict reads: the framework, local.mk, the arch's toolchain and overlays.
-_ODEP_COMMON  = $(patsubst $(BASEDIR)/%,%,$(wildcard $(addprefix $(BASEDIR)/,mk local.mk \
+_DEPEND_COMMON = $(patsubst $(BASEDIR)/%,%,$(wildcard $(addprefix $(BASEDIR)/,mk local.mk \
                   toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile overlay/syno-$(ARCH)-$(TCVERSION)_*/Makefile)))
 
--include $(_ODEP_CACHE)
+-include $(_DEPEND_CACHE)
 
 # Stale: a file newer than the verdicts, one gone (find fails), or a verdict without its files.
-ifneq ($(wildcard $(_ODEP_CACHE)),)
-_ODEP_STALE := $(or $(strip $(foreach p,$(_DEP_CANDIDATES),$(if $($(call _odep_var,$(p))),$(if $($(call _odep_src,$(p))),,$(p))))),\
-                 $(shell cd $(BASEDIR) && find $(_ODEP_COMMON) $(_ODEP_SOURCES) \( -name Makefile -o -name '*.mk' \) \
-                           -newer $(_ODEP_CACHE) -print -quit 2>/dev/null || echo gone))
-ifneq ($(strip $(_ODEP_STALE)),)
-$(shell rm -f $(_ODEP_CACHE))
-$(foreach p,$(_DEP_CANDIDATES),$(eval undefine $(call _odep_var,$(p)))$(eval undefine $(call _odep_src,$(p))))
+ifneq ($(wildcard $(_DEPEND_CACHE)),)
+_DEPEND_STALE := $(or $(strip $(foreach p,$(_DEPEND_CANDIDATES),$(if $($(call _depend_var,$(p))),$(if $($(call _depend_src,$(p))),,$(p))))),\
+                 $(shell cd $(BASEDIR) && find $(_DEPEND_COMMON) $(_DEPEND_SOURCES) \( -name Makefile -o -name '*.mk' \) \
+                           -newer $(_DEPEND_CACHE) -print -quit 2>/dev/null || echo gone))
+ifneq ($(strip $(_DEPEND_STALE)),)
+$(shell rm -f $(_DEPEND_CACHE))
+$(foreach p,$(_DEPEND_CANDIDATES),$(eval undefine $(call _depend_var,$(p)))$(eval undefine $(call _depend_src,$(p))))
 endif
 endif
 
 # Those of the required choices alone: one of each has to be taken.
-_DEP_CANDIDATES_REQUIRED = $(sort $(foreach n,$(_ODEP_LIST),$(if $(_ODEP_$(n)_REQ),$(subst |, ,$(_ODEP_$(n)_PKGS)))))
-_ODEP_WANTED    = $(if $(filter 1,$(DEPENDENCY_WALK)),$(_DEP_CANDIDATES_REQUIRED),$(_DEP_CANDIDATES))
-_ODEP_MISSING   = $(strip $(foreach p,$(_ODEP_WANTED),$(if $(filter undefined,$(origin $(call _odep_var,$(p)))),$(p))))
-ifneq ($(_ODEP_MISSING),)
+_DEPEND_CANDIDATES_REQUIRED = $(sort $(foreach n,$(_DEPEND_LIST),$(if $(_DEPEND_$(n)_REQ),$(subst |, ,$(_DEPEND_$(n)_PKGS)))))
+_DEPEND_WANTED = $(if $(filter 1,$(DEPENDENCY_WALK)),$(_DEPEND_CANDIDATES_REQUIRED),$(_DEPEND_CANDIDATES))
+_DEPEND_MISSING = $(strip $(foreach p,$(_DEPEND_WANTED),$(if $(filter undefined,$(origin $(call _depend_var,$(p)))),$(p))))
+ifneq ($(_DEPEND_MISSING),)
 # "<var> := 1" when the dependency's tree is clear, 0 when anything in it refuses the arch,
 # then the files of that tree, both from one walk. Only its UNSUPPORTED and SOURCES lines
 # count: a toolchain bootstrap shares the walk's stdout. The toolchain's identity is copied
 # ahead of the walks, or each would write it, in parallel.
-_ODEP_NEW := $(shell mkdir -p $(_ODEP_WALK_DIR) && \
-    { [ $(_ODEP_WALK_DIR) = $(WORK_DIR) ] || cp -p $(addprefix $(WORK_DIR)/tc_vars,.mk .overlay.mk .synology.mk) $(_ODEP_WALK_DIR) 2>/dev/null || : ; } ; \
-    printf '%s\n' $(_ODEP_MISSING) | xargs -P $$(nproc) -I{} sh -c ' \
+_DEPEND_NEW := $(shell mkdir -p $(_DEPEND_WALK_DIR) && \
+    { [ $(_DEPEND_WALK_DIR) = $(WORK_DIR) ] || cp -p $(addprefix $(WORK_DIR)/tc_vars,.mk .overlay.mk .synology.mk) $(_DEPEND_WALK_DIR) 2>/dev/null || : ; } ; \
+    printf '%s\n' $(_DEPEND_MISSING) | xargs -P $$(nproc) -I{} sh -c ' \
       v=$$(echo {} | sed "s|/|__|g") ; \
       out=$$(env -u RUN_ID -u DEP_FLAT_STAMP_DIR -u SPK_LIST_STAMP_DIR DEPENDENCY_WALK=1 \
                  $(MAKE) -s --no-print-directory -C $(BASEDIR)/{} dependency-flat-raw REPORT_UNSUPPORTED=1 \
-                 ARCH=$(ARCH) TCVERSION=$(TCVERSION) WORK_DIR=$(_ODEP_WALK_DIR) 2>/dev/null \
+                 ARCH=$(ARCH) TCVERSION=$(TCVERSION) WORK_DIR=$(_DEPEND_WALK_DIR) 2>/dev/null \
              | grep -E "^(UNSUPPORTED|SOURCES) ") ; \
-      if echo "$$out" | grep -q "^UNSUPPORTED " ; then echo "_ODEP_OK_$$v~:=~0" ; else echo "_ODEP_OK_$$v~:=~1" ; fi ; \
-      echo "_ODEP_SRC_$$v~:=~$$(echo "$$out" | sed -n "s/^SOURCES //p" | tr " " "\n" | sort -u | paste -sd"~")"' | sort)
-$(foreach l,$(_ODEP_NEW),$(eval $(subst ~, ,$(l))))
-$(shell printf '%s\n' $(subst ~, ,$(foreach l,$(_ODEP_NEW),'$(l)')) >> $(_ODEP_CACHE))
+      if echo "$$out" | grep -q "^UNSUPPORTED " ; then echo "_DEPEND_OK_$$v~:=~0" ; else echo "_DEPEND_OK_$$v~:=~1" ; fi ; \
+      echo "_DEPEND_SRC_$$v~:=~$$(echo "$$out" | sed -n "s/^SOURCES //p" | tr " " "\n" | sort -u | paste -sd"~")"' | sort)
+$(foreach l,$(_DEPEND_NEW),$(eval $(subst ~, ,$(l))))
+$(shell printf '%s\n' $(subst ~, ,$(foreach l,$(_DEPEND_NEW),'$(l)')) >> $(_DEPEND_CACHE))
 endif
 
 # A group (space-separated) resolves when every member has a supported alternative (|-separated).
-_odep_pick = $(firstword $(foreach a,$(subst |, ,$(1)),$(if $(filter 1,$($(call _odep_var,$(a)))),$(a))))
-_odep_take = $(strip $(foreach g,$(1),$(call _odep_pick,$(g))))
+_depend_pick = $(firstword $(foreach a,$(subst |, ,$(1)),$(if $(filter 1,$($(call _depend_var,$(a)))),$(a))))
+_depend_take = $(strip $(foreach g,$(1),$(call _depend_pick,$(g))))
 # Required: the first supported alternative, else the last, which the walk then refuses.
-_odep_must = $(strip $(foreach g,$(1),$(or $(call _odep_pick,$(g)),$(lastword $(subst |, ,$(g))))))
+_depend_must = $(strip $(foreach g,$(1),$(or $(call _depend_pick,$(g)),$(lastword $(subst |, ,$(g))))))
 
-# What each call resolves to: _ODEP_<n>_DEP for DEPENDS, _ODEP_<n>_ARG for CONFIGURE_ARGS.
-$(foreach n,$(_ODEP_LIST),\
-  $(if $(_ODEP_$(n)_REQ),\
-    $(eval _ODEP_$(n)_DEP := $(call _odep_must,$(_ODEP_$(n)_PKGS))),\
-  $(if $(filter $(words $(_ODEP_$(n)_PKGS)),$(words $(call _odep_take,$(_ODEP_$(n)_PKGS)))),\
-    $(eval _ODEP_$(n)_DEP := $(call _odep_take,$(_ODEP_$(n)_PKGS)))$(eval _ODEP_$(n)_ARG := $(_ODEP_$(n)_ON)),\
-    $(eval _ODEP_$(n)_ARG := $(_ODEP_$(n)_OFF)))))
+# What each call resolves to: _DEPEND_<n>_DEP for DEPENDS, _DEPEND_<n>_ARG for CONFIGURE_ARGS.
+$(foreach n,$(_DEPEND_LIST),\
+  $(if $(_DEPEND_$(n)_REQ),\
+    $(eval _DEPEND_$(n)_DEP := $(call _depend_must,$(_DEPEND_$(n)_PKGS))),\
+  $(if $(filter $(words $(_DEPEND_$(n)_PKGS)),$(words $(call _depend_take,$(_DEPEND_$(n)_PKGS)))),\
+    $(eval _DEPEND_$(n)_DEP := $(call _depend_take,$(_DEPEND_$(n)_PKGS)))$(eval _DEPEND_$(n)_ARG := $(_DEPEND_$(n)_ON)),\
+    $(eval _DEPEND_$(n)_ARG := $(_DEPEND_$(n)_OFF)))))
 
 endif
 
-# Each call left _odep_<n>_ where it stood; put its outcome there, or nothing (no ARCH, or
+# Each call left _depend_<n>_ where it stood; put its outcome there, or nothing (no ARCH, or
 # an optional dependency a walk does not resolve). Done in every case, so no placeholder
 # ever reaches a recipe or a walk. On the unexpanded text, reassigned recursively: a
 # $(VAR) in CONFIGURE_ARGS still expands when read, after the includes that define it.
-_ODEP_RAW_DEPENDS        := $(value DEPENDS)
-_ODEP_RAW_CONFIGURE_ARGS := $(value CONFIGURE_ARGS)
-$(foreach n,$(_ODEP_LIST),\
-  $(eval _ODEP_RAW_DEPENDS        := $$(subst _odep_$(n)_,$$(_ODEP_$(n)_DEP),$$(_ODEP_RAW_DEPENDS)))\
-  $(eval _ODEP_RAW_CONFIGURE_ARGS := $$(subst _odep_$(n)_,$$(_ODEP_$(n)_ARG),$$(_ODEP_RAW_CONFIGURE_ARGS))))
-$(eval DEPENDS = $(_ODEP_RAW_DEPENDS))
-$(eval CONFIGURE_ARGS = $(_ODEP_RAW_CONFIGURE_ARGS))
+_DEPEND_RAW_DEPENDS        := $(value DEPENDS)
+_DEPEND_RAW_CONFIGURE_ARGS := $(value CONFIGURE_ARGS)
+$(foreach n,$(_DEPEND_LIST),\
+  $(eval _DEPEND_RAW_DEPENDS        := $$(subst _depend_$(n)_,$$(_DEPEND_$(n)_DEP),$$(_DEPEND_RAW_DEPENDS)))\
+  $(eval _DEPEND_RAW_CONFIGURE_ARGS := $$(subst _depend_$(n)_,$$(_DEPEND_$(n)_ARG),$$(_DEPEND_RAW_CONFIGURE_ARGS))))
+$(eval DEPENDS = $(_DEPEND_RAW_DEPENDS))
+$(eval CONFIGURE_ARGS = $(_DEPEND_RAW_CONFIGURE_ARGS))
 
 endif

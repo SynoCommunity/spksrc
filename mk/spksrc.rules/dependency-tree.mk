@@ -368,7 +368,7 @@ _why_unsupported     = $(call comma_append,$(call comma_append,$(TC_CAPABILITY_U
 # those its own alternatives were decided from, which depend.mk keeps beside a verdict.
 # -------------------------------------------------------------------
 _walk_sources = $(sort $(foreach f,$(patsubst $(BASEDIR)/%,%,$(filter $(BASEDIR)/%,$(abspath $(MAKEFILE_LIST)))),\
-                  $(if $(or $(filter mk/% local.mk,$(f)),$(findstring /work,$(f))),,$(f))) $(_ODEP_SOURCES))
+                  $(if $(or $(filter mk/% local.mk,$(f)),$(findstring /work,$(f))),,$(f))) $(_DEPEND_SOURCES))
 .PHONY: dependency-flat-mk
 dependency-flat-mk: $(DEP_FLAT_TARGETS_MK)
 	@$(if $(and $(strip $(REPORT_UNSUPPORTED)),$(strip $(_why_unsupported))),echo "UNSUPPORTED $(call tree)/$(notdir $(CURDIR)) $(_why_unsupported)",true)
