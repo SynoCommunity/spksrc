@@ -176,13 +176,16 @@ define crossenv_libc_glibc
     grep -q 'return ("glibc", "[0-9][0-9.]*")' $(CROSSENV_PATH)/lib/platform-patch.py
 endef
 
+# rsync, not cp: other packages' crossenvs run python with these libraries on their
+# PYTHONPATH. It replaces a file at once, and only one that differs.
 build_crossenv_target: SHELL:=/bin/bash
 build_crossenv_target: pre_crossenv_target
 	@$(call STATUS,$(ARCH)-$(TCVERSION),crossenv ($(CROSSENV_WHEEL))) ; \
 	$(MSG) Python sources: $(wildcard $(PYTHON_WORK_DIR)/Python-[0-9]*) ; \
 	$(MSG) crossenv requirement definition: $(CROSSENV_REQUIREMENTS) ; \
 	mkdir -p $(PYTHON_LIB_CROSS) ; \
-	cp -RL $(HOSTPYTHON_LIB_NATIVE) $(abspath $(PYTHON_LIB_CROSS)/../) ; \
+	mkdir -p $(PYTHON_LIB_NATIVE) ; \
+	rsync -rLp --checksum $(HOSTPYTHON_LIB_NATIVE)/ $(PYTHON_LIB_NATIVE)/ ; \
 	echo $(PYTHON_NATIVE) -m crossenv $(abspath $(PYTHON_WORK_DIR)/install/$(PYTHON_INSTALL_PREFIX)/bin/python$(PYTHON_PKG_VERS_MAJOR_MINOR)) \
 	                        --cc $(call tc,gcc) \
 	                        --cxx $(call tc,c++) \

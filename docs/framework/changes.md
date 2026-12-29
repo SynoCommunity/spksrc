@@ -126,6 +126,13 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 28th 2026 — two packages on the same python can be built at once (#7960)"
+
+    - **What:** a crossenv no longer rewrites the libraries another package's python is
+      running with, which crashed it (segmentation fault or bus error).
+    - **How:** native python's libraries go in the python package's build directory with
+      `rsync`, which replaces a file at once and only one that differs, not `cp`.
+
 ??? note "December 27th 2026 — locks beside what they protect, and none left behind (#7957)"
 
     - **What:** downloads, rustup and toolchains no longer leave lock files in `/tmp` or in
