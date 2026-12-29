@@ -126,6 +126,25 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 29th 2026 — a build starts with its toolchain and gates; make overlay and check explain (#7888)"
+
+    - **A build starts with** what Synology ships, what the overlays put in its place, and the
+      `check` verdict, one line each, instead of both full reports. rustc is always named,
+      with the release rustup's `stable` stands for.
+    - **`make overlay-<arch>`** names its columns, and says how each version was chosen:
+      `[default]` takes the newest shipped, `OVERLAY_<C>_VERSION` names one.
+    - **`make check-<arch>`** gives the verdict, the toolchain the floors were compared
+      against, then one dependency per line: ✓ obtained, ✗ blocking (red), ✗ optional and not
+      obtained (grey), each with its gate. Then come the versions picked and the meta spks.
+    - **`make check` exits 2 on a refused arch,** and refuses what a build stops on: a `BROKEN`
+      or `DISABLED` package anywhere in the tree, such as `FFMPEG_PACKAGE=ffmpeg5` for
+      tvheadend, a missing kernel source, an arch with no toolchain, an overlay version not
+      shipped, a work directory made with other overlays, a Makefile that does not parse. It
+      used to answer OK.
+    - **How:** make decides, `overlay.py` and `check.py` print, beside `help.py`.
+    - **Details:** [Overlay switches](toolchain.md#overlay-switches), and capability gates in
+      [Makefile variables](../developer-guide/packaging/makefile-variables.md).
+
 ??? note "December 29th 2026 — optional dependency verdicts are always up to date (#7963)"
 
     - `depend-<package>.mk` keeps the Makefiles each verdict was read from. The verdicts are
