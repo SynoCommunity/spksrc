@@ -140,10 +140,8 @@ else
 _TC_CAP_RUSTC := $(call read_makefile_var,$(_TC_CAP_MK),TC_RUSTC)
 endif
 
-# Published beside TC_GCC/TC_GLIBC/TC_KERNEL, and never empty: only an ACTIVE overlay pins a
-# version, otherwise the arch really does build on rustup 'stable' -- which sorts above every
-# number, so it clears any floor without a network query.
-# ?=, so spksrc.toolchain.mk keeps the last word inside a toolchain dir.
+# The rustc this build takes. tc_vars.mk has it, so this only fills in where that file has
+# none: 'stable' then stands for the newest, above any floor.
 TC_RUSTC ?= $(if $(_OVERLAY_RUSTC_ON),$(_TC_CAP_RUSTC),stable)
 
 ifneq ($(strip $(MIN_RUSTC_VERSION)),)

@@ -81,20 +81,23 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 #                        anyway (_OVERLAY_BINUTILS_ON); asking 0 beside it stops the build.
 # OVERLAY_GCC            a modern gcc beside the vendor one, selected by version suffix;
 #                        inert where the arch ships none.
-#
-# Defaulted here, before the components: the rust pool and _OVERLAY_RUSTC_DIR (rustc.mk) are
-# immediate (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an
-# unset switch while everything later sees the default.
+
+# -----------------------------------------------------------------------------
+# Defaults: which overlays are on
+# -----------------------------------------------------------------------------
+# Set before the components: the rust pool and _OVERLAY_RUSTC_DIR (rustc.mk) are immediate
+# (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an unset switch
+# while everything later sees the default.
 OVERLAY_RUSTC    ?= 1
 OVERLAY_BINUTILS ?= 1
-# Off by default, tree-wide: packages keep the vendor gcc, and the producer of a rust
-# built with the gcc overlay turns it on for itself (native/rustc-1.98). Tree-wide because a
-# package that selects a meta on TC_GCC must agree with the meta spk-meta-source builds,
-# and FWRD_ARGS_SPK does not carry the switch. OVERLAY_BINUTILS follows through
-# _OVERLAY_BINUTILS_ON: gcc 8.5 needs its assembler.
 OVERLAY_GCC      ?= 0
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
+# Off outside native/, where native/rustc-1.98 builds with it: packages compile with the vendor
+# gcc. To remove with #7391, which sets the default above to 1.
+ifneq ($(call tree),native)
+override OVERLAY_GCC := 0
+endif
 
 _OVERLAY_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))overlay
 
@@ -129,6 +132,13 @@ _overlay_newest = $(if $(word 2,$(1)),$(firstword $(shell printf '%s\n' $(1) | s
 include $(_OVERLAY_MK_DIR)/binutils.mk
 include $(_OVERLAY_MK_DIR)/gcc.mk
 include $(_OVERLAY_MK_DIR)/rustc.mk
+
+# The overlays in use whose OVERLAY_<C>_VERSION names a version the arch does not ship; empty
+# when all is well. Only a list, nothing stops here: stage0.mk ends a build with an error when
+# it is not empty, and lets the goals that only read (help, clean, check...) go on.
+_OVERLAY_VERSIONS_MISSING = $(strip $(foreach c,BINUTILS GCC RUSTC,\
+                              $(if $(and $(OVERLAY_$(c)_VERSION),$(OVERLAY_$(c)_VERSION_MISSING),\
+                                     $(or $(call is_true,$(OVERLAY_$(c))),$(if $(filter BINUTILS,$(c)),$(_OVERLAY_BINUTILS_WANTED)))),$(c))))
 
 # Every overlay of the arch, installed and cleaned with its base toolchain whether a build
 # uses it or not. binutils first: the gcc overlay links its as/ld at install time.

@@ -126,6 +126,20 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 29th 2026 — overlay switches a build cannot honour are refused (#7964)"
+
+    - **`OVERLAY_GCC`** stays off for package builds, whatever it is set to: they compile with
+      the vendor's gcc, and must take the rust overlay made for it.
+    - **An overlay version the arch does not ship stops the build:** `OVERLAY_BINUTILS_VERSION=9.99`
+      used to warn, then build without the overlay.
+    - **A build for an arch or a version with no toolchain stops at once,** and leaves no work
+      directory: `make arch-qoriq-6.2.5` used to fail later, on a missing directory.
+    - **`tc_vars.mk` has `TC_RUSTC`:** the rustc the build takes, so 1.97.1 where it is pinned
+      for gcc < 5, on ARMv7L and ARMv8. The `MIN_RUSTC_VERSION` of a CMake or Meson package was
+      compared with `stable` there; no package is refused that was not before.
+    - **`tc_vars.synology.mk`** records the binutils, gcc, glibc and kernel Synology ships, for
+      reference: `tc_vars.mk` has the versions the build takes.
+
 ??? note "December 28th 2026 — two packages on the same python can be built at once (#7960)"
 
     - **What:** a crossenv no longer rewrites the libraries another package's python is

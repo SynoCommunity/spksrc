@@ -18,6 +18,8 @@
 # Generated files:
 #  $(WORK_DIR)/tc_vars.mk
 #      Core toolchain metadata and paths
+#  $(WORK_DIR)/tc_vars.synology.mk
+#      The versions Synology ships, for reference
 #  $(WORK_DIR)/tc_vars.autotools.mk
 #      Autotools cross-compilation variables (CC, CFLAGS, SYSROOT, …)
 #  $(WORK_DIR)/tc_vars.flags.mk
@@ -114,6 +116,7 @@ endif
 TC_VAR_MAPPING_MK = \
 	tc_vars:tc_vars.mk \
 	tc_overlay_vars:tc_vars.overlay.mk \
+	tc_synology_vars:tc_vars.synology.mk \
 	tc_flags:tc_vars.flags.mk \
 	tc_autotools_vars:tc_vars.autotools.mk \
 	tc_rust_vars:tc_vars.rust.mk
@@ -127,6 +130,7 @@ TC_VAR_MAPPING_OTHER = \
 # (e.g. direct call such as 'make work/tc_vars.mk')
 TC_VARS_MK           = $(WORK_DIR)/tc_vars.mk
 TC_VARS_OVERLAY_MK   = $(WORK_DIR)/tc_vars.overlay.mk
+TC_VARS_SYNOLOGY_MK  = $(WORK_DIR)/tc_vars.synology.mk
 TC_VARS_AUTOTOOLS_MK = $(WORK_DIR)/tc_vars.autotools.mk
 TC_VARS_FLAGS_MK     = $(WORK_DIR)/tc_vars.flags.mk
 TC_VARS_RUST_MK      = $(WORK_DIR)/tc_vars.rust.mk
@@ -160,10 +164,10 @@ generate_tc_vars_mk: $(foreach m,$(TC_VAR_MAPPING_MK),$(WORK_DIR)/$(word 2,$(sub
 .PHONY: generate_tc_vars_other
 generate_tc_vars_other: $(foreach m,$(TC_VAR_MAPPING_OTHER),$(WORK_DIR)/$(word 2,$(subst :, ,$(m))))
 
-# Toolchain identity alone (TC_GCC, TC_TARGET, ...), the one file free of INSTALL_PREFIX and
+# Toolchain identity alone (TC_GCC, TC_TARGET, ...), the three files free of INSTALL_PREFIX and
 # thus generatable from stage0's parse; the rest needs the recipe environment.
 .PHONY: tcvars-identity
-tcvars-identity: $(TC_VARS_MK) $(TC_VARS_OVERLAY_MK)
+tcvars-identity: $(TC_VARS_MK) $(TC_VARS_OVERLAY_MK) $(TC_VARS_SYNOLOGY_MK)
 
 #####
 
@@ -436,6 +440,8 @@ tc_flags:
 # where the other three were there. Emitted as the version this build will use -- the
 # overlay's as/ld when that is what every compile goes through, like TC_GCC under a gcc
 # overlay -- through the same macro tc-capability.mk resolves a package's with.
+# TC_RUSTC is the overlay's version, else the rustup toolchain env-rust.mk names: 'stable',
+# or the release it pins for an old gcc.
 tc_vars:
 	@echo TC_TYPE := $(TC_TYPE) ; \
 	echo TC_WORK_DIR := $(TC_WORK_DIR) ; \
@@ -452,8 +458,15 @@ tc_vars:
 	echo TC_GCC := $(TC_GCC) ; \
 	echo TC_GLIBC := $(TC_GLIBC) ; \
 	echo TC_BINUTILS := $(call overlay_binutils_version,$(TC_BINUTILS)) ; \
+	echo TC_RUSTC := $(TC_RUSTC) ; \
 	echo TC_KERNEL := $(TC_KERNEL)$(if $(filter 1,$(call version_ge, $(TC_KERNEL), 4.4)),+)
 
+
+.PHONY: tc_synology_vars
+# tc_vars.synology.mk: what Synology ships, as the toolchain's Makefile declares it, where
+# tc_vars.mk has what the build takes. For reference: nothing includes it.
+tc_synology_vars:
+	@$(foreach c,BINUTILS GCC GLIBC KERNEL,echo TC_SYNOLOGY_$(c) := $(call read_makefile_var,Makefile,TC_$(c)) ; )
 
 .PHONY: tc_overlay_vars
 # tc_vars.overlay.mk: the overlays the arch ships, one block each, so tc_vars.mk keeps the
