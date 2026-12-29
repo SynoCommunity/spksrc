@@ -1,6 +1,6 @@
 SPK_NAME = synokernel-cdrom
 SPK_VERS = 2.0
-SPK_REV = 9
+SPK_REV = 8
 SPK_ICON = src/synokernel-cdrom.png
 
 DEPENDS =
