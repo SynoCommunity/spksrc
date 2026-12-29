@@ -1,6 +1,6 @@
 SPK_NAME = bazarr
 SPK_VERS = 1.6.3
-SPK_REV = 24
+SPK_REV = 23
 SPK_ICON = src/bazarr.png
 
 PYTHON_PACKAGE = python314

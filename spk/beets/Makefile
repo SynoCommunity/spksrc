@@ -1,6 +1,6 @@
 SPK_NAME = beets
 SPK_VERS = 2.5.1
-SPK_REV = 13
+SPK_REV = 12
 SPK_ICON = src/beets.png
 
 PYTHON_PACKAGE = python312
