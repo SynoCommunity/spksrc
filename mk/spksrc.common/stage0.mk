@@ -80,14 +80,23 @@ ifneq ($(call tree),toolchain)
 # definitions: TC_WORK_DIR is `?=` there and would hold our bogus syno--/work.
 TC_WORK_DIR := $(abspath $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/work)
 
-# Goals that build nothing, and skip the two overlay checks below: a version the arch does not
-# ship, a work dir made with other overlays. cat_PLIST too, which an spk's copy step runs in
-# each dependency with the spk's WORK_DIR: a driver/ has no overlay there, its kernel spk has.
-_GOALS_SKIP_OVERLAY_CHECKS := clean clean% %clean dependency-% check check-% overlay overlay-% help help-% cat_PLIST
+# Goals that build nothing, and skip the three checks below: no toolchain, an overlay version
+# the arch does not ship, a work dir made with other overlays. cat_PLIST too, which an spk's
+# copy step runs in each dependency with the spk's WORK_DIR: a driver/ has no overlay there,
+# its kernel spk has.
+_GOALS_SKIP_STAGE0_CHECKS := clean clean% %clean dependency-% check check-% overlay overlay-% help help-% cat_PLIST
+
+# An arch or a version with no toolchain: nothing is built, and no work dir is made.
+_TC_MAKEFILE := $(wildcard $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile)
+ifeq ($(_TC_MAKEFILE),)
+ifeq ($(filter $(_GOALS_SKIP_STAGE0_CHECKS),$(MAKECMDGOALS)),)
+$(error no toolchain for $(ARCH)-$(TCVERSION): toolchain/syno-$(ARCH)-$(TCVERSION) does not exist)
+endif
+endif
 
 # An overlay version asked for that the arch does not ship: nothing is built in its place.
 ifneq ($(_OVERLAY_VERSIONS_MISSING),)
-ifeq ($(filter $(_GOALS_SKIP_OVERLAY_CHECKS),$(MAKECMDGOALS)),)
+ifeq ($(filter $(_GOALS_SKIP_STAGE0_CHECKS),$(MAKECMDGOALS)),)
 $(error $(_OVERLAY_TC) does not ship $(foreach c,$(_OVERLAY_VERSIONS_MISSING),OVERLAY_$(c)_VERSION=$(OVERLAY_$(c)_VERSION) (available: $(patsubst $(_OVERLAY_TC)_%,%,$(notdir $(_OVERLAY_$(c)_ANY))))))
 endif
 endif
@@ -95,8 +104,7 @@ endif
 # Unconditional and ahead of pre-check, so a refused arch still leaves one behind. The
 # overlay switches go on the command line -- overlay.mk's export does not reach a $(shell).
 # MAKEFLAGS cleared: a $(shell) sub-make inherits -n/-p and would print, not write.
-# No work dir for an arch or a version that has no toolchain.
-_tc_vars_identity = $(if $(wildcard $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile),$(shell mkdir -p $(WORK_DIR))$(shell MAKEFLAGS= $(MAKE) WORK_DIR=$(WORK_DIR) $(FWRD_ARGS) --no-print-directory -C $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION) tcvars-identity >/dev/null 2>&1))
+_tc_vars_identity = $(if $(_TC_MAKEFILE),$(shell mkdir -p $(WORK_DIR))$(shell MAKEFLAGS= $(MAKE) WORK_DIR=$(WORK_DIR) $(FWRD_ARGS) --no-print-directory -C $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION) tcvars-identity >/dev/null 2>&1))
 # Whether the work dir recorded its overlays before this parse (stage0.mk is read more than
 # once). The files are written together; one missing from an older work dir is added.
 ifeq ($(origin _TC_VARS_OVERLAY_EXISTED),undefined)
@@ -117,7 +125,7 @@ _TC_VARS_OVERLAY_CHANGED := $(strip $(foreach c,BINUTILS GCC RUSTC,$(if $(filter
 # optional-dependency verdicts cached beside them, which the rust version a floor sees
 # depends on. A run whose switches resolve otherwise stops.
 ifneq ($(_TC_VARS_OVERLAY_CHANGED),)
-ifeq ($(filter $(_GOALS_SKIP_OVERLAY_CHECKS),$(MAKECMDGOALS)),)
+ifeq ($(filter $(_GOALS_SKIP_STAGE0_CHECKS),$(MAKECMDGOALS)),)
 $(error $(WORK_DIR)/tc_vars.overlay.mk was generated with $(foreach c,$(_TC_VARS_OVERLAY_CHANGED),the $(c) overlay $(if $(filter TRUE,$(TC_OVERLAY_$(c)_ON)),ON,OFF)) and this run has it $(foreach c,$(_TC_VARS_OVERLAY_CHANGED),$(if $(_OVERLAY_$(c)_ON),ON,OFF)): run make clean first)
 endif
 endif
