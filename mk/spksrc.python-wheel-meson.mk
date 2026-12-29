@@ -78,6 +78,7 @@ prepare_crossenv:
 .PHONY: build_meson_python_wheel
 
 build_meson_python_wheel: SHELL:=/bin/bash
+build_meson_python_wheel: private ENV += $(_WHEEL_COLOR)
 build_meson_python_wheel:
 	$(foreach e,$(shell cat $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(e)))
 	@$(RUNLOG_BEGIN) \

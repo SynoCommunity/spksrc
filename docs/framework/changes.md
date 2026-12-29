@@ -143,6 +143,16 @@ If you only read one thing, read this. The details are in the dated log below.
       them from downloading the same file at once.
     - **How:** `$(call LOCK,<path>)` ... `$(call UNLOCK,<path>)`, in `macros/lock.mk`.
 
+??? note "December 27th 2026 — colours of cargo and pip on the screen; FORCE_COLOR keeps them in the logs (#7936)"
+
+    - **By default** the screen shows the tools' colours, now cargo's and pip's too, and the
+      logs have none, as before. pip's download bars are gone, and so are gcc 12's links from
+      the logs.
+    - **`FORCE_COLOR=1`**: the logs keep the colours.
+    - **`NO_COLOR=1`**: no colours, on the screen either.
+    - **How:** on the command line or in `local.mk`, where they need no `export`: the
+      framework does it, for every tool a build runs.
+
 ??? note "December 26th 2026 — crossenv and wheels log through runlog.mk; one filter for every log (#7952)"
 
     - **What:** each crossenv and each wheel has a complete log of its own, in the work dir:

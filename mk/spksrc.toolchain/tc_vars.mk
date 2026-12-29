@@ -360,7 +360,7 @@ ifneq ($(RUST_TARGET),$(RUST_BUILD_TRIPLE))
 	echo TC_ENV += HOST_CFLAGS=\"\" ; \
 	echo TC_ENV += HOST_CXXFLAGS=\"\"
 endif
-	@echo TC_ENV += CARGO_TERM_COLOR=\"never\" ; \
+	@echo TC_ENV += CARGO_TERM_COLOR=\"$$\(_CARGO_COLOR\)\" ; \
 	echo TC_ENV += CARGO_TERM_PROGRESS_WHEN=\"never\" ; \
 	echo RUST_TARGET := $(RUST_TARGET) ; \
 	echo TC_RUSTC := $(TC_RUSTC) ; \

@@ -112,6 +112,7 @@ endif
 ##   3) access to crossenv/bin/cross* tools, mainly cross-pip -> ${CROSSENV_PATH}/bin
 ##
 cross-compile-wheel-%: SHELL:=/bin/bash
+cross-compile-wheel-%: private ENV += $(_WHEEL_COLOR)
 cross-compile-wheel-%:
 	@$(MSG) Cross-compiling Python wheel [$(WHEEL_NAME)], version [$(WHEEL_VERSION)], type [$(WHEEL_TYPE)]
 	$(foreach e,$(shell cat $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(e)))
@@ -154,6 +155,7 @@ cross-compile-wheel-%:
 	   $(REQUIREMENT)
 
 pure-build-wheel-%: SHELL:=/bin/bash
+pure-build-wheel-%: private ENV += $(_WHEEL_COLOR)
 pure-build-wheel-%:
 	@$(MSG) Building pure Python wheel [$(WHEEL_NAME)], version [$(WHEEL_VERSION)], type [$(WHEEL_TYPE)]
 	$(foreach e,$(shell cat $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(e)))

@@ -4,12 +4,24 @@
 # Running a recipe's command under logging.
 ###############################################################################
 
-# What a log's copy goes through: no escape codes (colours, pip's cursor moves) nor carriage
-# returns. The screen's copy is left as it is.
-_log_filter = sed -r "s/\x1B(\[[?]?[0-9;]*[A-Za-z]|[(]B)//g; s/\r//g"
+# Colours in a build:
+#   by default    the tools' on the screen, none in the logs
+#   FORCE_COLOR   exported to the tools, and the logs keep them
+#   NO_COLOR      exported to the tools, and none on the screen either: gcc ignores it
+# logs.mk exports the one that is set.
+#
+# A log never has carriage returns, cursor moves nor links (gcc's, around a warning's name).
+# The two filters have their own variables: an unpaired parenthesis would end $(if ...) early.
+_SED_COLOURS = s/\x1B(\[[0-9;]*[mK]|[(]B)//g;
+_SED_LINKS   = s/\x1B\][^\x07\x1B]*(\x07|\x1B.)//g;
+_log_filter  = sed -r "$(if $(FORCE_COLOR),,$(_SED_COLOURS)) $(_SED_LINKS) s/\x1B\[[?]?[0-9;]*[A-Za-ln-z]//g; s/\r//g"
+_no_color    = sed -u -r "$(_SED_COLOURS) $(_SED_LINKS)"
+
+# cargo's own variable: always, as its output goes to a pipe too
+_CARGO_COLOR = $(if $(NO_COLOR),never,always)
 
 # Copy stdin to the screen and append it, filtered, to log $(1), or to several. Needs bash.
-_log_tee = tee >($(_log_filter) | tee --append $(1) >/dev/null)
+_log_tee = $(if $(NO_COLOR),$(_no_color) |) tee >($(_log_filter) | tee --append $(1) >/dev/null)
 
 # Macro: run a command, teeing its output into a log
 #

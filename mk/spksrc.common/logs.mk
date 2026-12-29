@@ -42,6 +42,15 @@ ifeq ($(origin _COLOR),undefined)
 _COLOR := $(if $(NO_COLOR),0,$(if $(or $(FORCE_COLOR),$(filter true,$(CI)),$(MAKE_TERMOUT)),1,0))
 endif
 export _COLOR
+# For the tools a build runs: neither by default, else one, NO_COLOR first. No export needed
+# in local.mk.
+ifneq ($(NO_COLOR),)
+export NO_COLOR
+override FORCE_COLOR :=
+unexport FORCE_COLOR
+else ifneq ($(FORCE_COLOR),)
+export FORCE_COLOR
+endif
 
 # make decides, a script prints: spksrc.common/<script>.py, over what report.py shares.
 # $(call report_vars,<names>) pipes those variables to it, one VAR line each. -B: no
@@ -75,9 +84,10 @@ endif
 ifneq ($(CURDIR),$(BASEDIR))
 export STATUS_LOG
 endif
-# What an `env -i` hands on: these, and the overlays this build uses, which an overlay's own
-# make cannot tell.
-_STATUS_ENV = STATUS_LOG="$(STATUS_LOG)" _STATUS_ACTIVE="$(notdir $(_OVERLAYS_ACTIVE))"
+# What an `env -i` hands on: these, the overlays this build uses, which an overlay's own
+# make cannot tell, and the colour switches.
+_STATUS_ENV = STATUS_LOG="$(STATUS_LOG)" _STATUS_ACTIVE="$(notdir $(_OVERLAYS_ACTIVE))" \
+              $(if $(NO_COLOR),NO_COLOR=1) $(if $(FORCE_COLOR),FORCE_COLOR=1)
 
 # Enable stats over parallel build mode
 ifneq ($(call is_true,$(PSTAT)),)
