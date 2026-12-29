@@ -13,7 +13,7 @@ spksrc ships a small set of GNU Make helper macros in `mk/spksrc.common/macros.m
 
 ## Summary
 
-Every macro, by the file under `mk/spksrc.common/macros/` that defines it. The helpers internal to a file (`_odepend`, `_tc_gcc_tools`, ...) are not listed; `_runlog` is, as the build rules call it directly.
+Every macro, by the file under `mk/spksrc.common/macros/` that defines it. The helpers internal to a file (`_depend`, `_tc_gcc_tools`, ...) are not listed; `_runlog` is, as the build rules call it directly.
 
 | File | Macro | What it does |
 |------|-------|--------------|

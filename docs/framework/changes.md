@@ -126,6 +126,12 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 29th 2026 — optional dependency verdicts are always up to date (#7963)"
+
+    - `depend-<package>.mk` keeps the Makefiles each verdict was read from. The verdicts are
+      computed again when one of them, `mk/`, `local.mk`, the toolchain or an overlay is newer:
+      a floor changed in an optional dependency no longer needs a `make clean`.
+
 ??? note "December 29th 2026 — overlay switches a build cannot honour are refused (#7964)"
 
     - **`OVERLAY_GCC`** stays off for package builds, whatever it is set to: they compile with
