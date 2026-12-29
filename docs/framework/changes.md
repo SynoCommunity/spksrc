@@ -126,6 +126,17 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 29th 2026 — overlay switches a build cannot honour are refused (#7964)"
+
+    - **`OVERLAY_GCC`** stays off for package builds, whatever it is set to: they compile with
+      the vendor's gcc, and must take the rust overlay made for it.
+    - **An overlay version the arch does not ship stops the build:** `OVERLAY_BINUTILS_VERSION=9.99`
+      used to warn, then build without the overlay.
+    - **`tc_vars.mk` has `TC_RUSTC`:** the 1.97.1 pinned for gcc < 5 on ARMv7L and ARMv8 is
+      now what `MIN_RUSTC_VERSION` is compared against there, instead of `stable`.
+    - **`tc_vars.synology.mk`** records the binutils, gcc, glibc and kernel Synology ships, for
+      reference: `tc_vars.mk` has the versions the build takes.
+
 ??? note "December 28th 2026 — two packages on the same python can be built at once (#7960)"
 
     - **What:** a crossenv no longer rewrites the libraries another package's python is
