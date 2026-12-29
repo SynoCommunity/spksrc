@@ -132,6 +132,8 @@ If you only read one thing, read this. The details are in the dated log below.
       the vendor's gcc, and must take the rust overlay made for it.
     - **An overlay version the arch does not ship stops the build:** `OVERLAY_BINUTILS_VERSION=9.99`
       used to warn, then build without the overlay.
+    - **A build for an arch or a version with no toolchain stops at once,** and leaves no work
+      directory: `make arch-qoriq-6.2.5` used to fail later, on a missing directory.
     - **`tc_vars.mk` has `TC_RUSTC`:** the rustc the build takes, so 1.97.1 where it is pinned
       for gcc < 5, on ARMv7L and ARMv8. The `MIN_RUSTC_VERSION` of a CMake or Meson package was
       compared with `stable` there; no package is refused that was not before.
