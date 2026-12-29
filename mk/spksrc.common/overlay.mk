@@ -78,7 +78,8 @@ OVERLAY_BINUTILS ?= 1
 OVERLAY_GCC      ?= 0
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
-# What was asked, before it is turned off below: make overlay shows it as N/A.
+# What the first make was asked, for make overlay to show as N/A. Has to come before the
+# override below, which leaves 0 whatever was asked.
 ifeq ($(origin OVERLAY_GCC_ASKED),undefined)
 OVERLAY_GCC_ASKED := $(OVERLAY_GCC)
 endif
