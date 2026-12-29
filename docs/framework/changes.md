@@ -132,8 +132,9 @@ If you only read one thing, read this. The details are in the dated log below.
       the vendor's gcc, and must take the rust overlay made for it.
     - **An overlay version the arch does not ship stops the build:** `OVERLAY_BINUTILS_VERSION=9.99`
       used to warn, then build without the overlay.
-    - **`tc_vars.mk` has `TC_RUSTC`:** the 1.97.1 pinned for gcc < 5 on ARMv7L and ARMv8 is
-      now what `MIN_RUSTC_VERSION` is compared against there, instead of `stable`.
+    - **`tc_vars.mk` has `TC_RUSTC`:** the rustc the build takes, so 1.97.1 where it is pinned
+      for gcc < 5, on ARMv7L and ARMv8. The `MIN_RUSTC_VERSION` of a CMake or Meson package was
+      compared with `stable` there; no package is refused that was not before.
     - **`tc_vars.synology.mk`** records the binutils, gcc, glibc and kernel Synology ships, for
       reference: `tc_vars.mk` has the versions the build takes.
 
