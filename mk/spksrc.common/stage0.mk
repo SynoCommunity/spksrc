@@ -94,13 +94,14 @@ endif
 # Unconditional and ahead of pre-check, so a refused arch still leaves one behind. The
 # overlay switches go on the command line -- overlay.mk's export does not reach a $(shell).
 # MAKEFLAGS cleared: a $(shell) sub-make inherits -n/-p and would print, not write.
-_tc_vars_identity = $(shell mkdir -p $(WORK_DIR))$(shell MAKEFLAGS= $(MAKE) WORK_DIR=$(WORK_DIR) $(FWRD_ARGS) --no-print-directory -C $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION) tcvars-identity >/dev/null 2>&1)
+# No work dir for an arch or a version that has no toolchain.
+_tc_vars_identity = $(if $(wildcard $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile),$(shell mkdir -p $(WORK_DIR))$(shell MAKEFLAGS= $(MAKE) WORK_DIR=$(WORK_DIR) $(FWRD_ARGS) --no-print-directory -C $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION) tcvars-identity >/dev/null 2>&1))
 # Whether the work dir recorded its overlays before this parse (stage0.mk is read more than
-# once). Both files are written together; a work dir older than tc_vars.overlay.mk gets it.
+# once). The files are written together; one missing from an older work dir is added.
 ifeq ($(origin _TC_VARS_OVERLAY_EXISTED),undefined)
 _TC_VARS_OVERLAY_EXISTED := $(wildcard $(WORK_DIR)/tc_vars.overlay.mk)
 endif
-ifneq ($(wildcard $(WORK_DIR)/tc_vars.mk $(WORK_DIR)/tc_vars.overlay.mk),$(WORK_DIR)/tc_vars.mk $(WORK_DIR)/tc_vars.overlay.mk)
+ifneq ($(words $(wildcard $(addprefix $(WORK_DIR)/tc_vars,.mk .overlay.mk .synology.mk))),3)
   $(_tc_vars_identity)
 endif
 

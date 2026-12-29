@@ -45,7 +45,7 @@ ifneq ($(_ODEP_MISSING),)
 # Only verdict lines count: a toolchain bootstrap shares the walk's stdout. The toolchain's
 # identity is copied ahead of the walks, or each would write it, in parallel.
 _ODEP_NEW := $(shell mkdir -p $(_ODEP_WALK_DIR) && \
-    { [ $(_ODEP_WALK_DIR) = $(WORK_DIR) ] || cp -p $(WORK_DIR)/tc_vars.mk $(WORK_DIR)/tc_vars.overlay.mk $(_ODEP_WALK_DIR) 2>/dev/null || : ; } ; \
+    { [ $(_ODEP_WALK_DIR) = $(WORK_DIR) ] || cp -p $(addprefix $(WORK_DIR)/tc_vars,.mk .overlay.mk .synology.mk) $(_ODEP_WALK_DIR) 2>/dev/null || : ; } ; \
     printf '%s\n' $(_ODEP_MISSING) | xargs -P $$(nproc) -I{} sh -c ' \
       v=_ODEP_OK_$$(echo {} | sed "s|/|__|g") ; \
       out=$$(env -u RUN_ID -u DEP_FLAT_STAMP_DIR -u SPK_LIST_STAMP_DIR DEPENDENCY_WALK=1 \
