@@ -18,6 +18,7 @@
 #             _OVERLAY_<c>_ON         requested AND available
 #             OVERLAY_BINUTILS_ASKED  OVERLAY_BINUTILS as the first make was given it,
 #                                     carried to every sub-make: 0 is refused beside gcc
+#             OVERLAY_GCC_ASKED       likewise for OVERLAY_GCC, off for packages for now
 #
 #   degraded  OVERLAY_BINUTILS_MISSING      wanted, arch ships none
 #             OVERLAY_GCC_NO_BINUTILS       wanted, but no binutils overlay to drive
@@ -77,6 +78,10 @@ OVERLAY_BINUTILS ?= 1
 OVERLAY_GCC      ?= 0
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
+# What was asked, before it is turned off below: make overlay shows it as N/A.
+ifeq ($(origin OVERLAY_GCC_ASKED),undefined)
+OVERLAY_GCC_ASKED := $(OVERLAY_GCC)
+endif
 # Off outside native/, where native/rustc-1.98 builds with it: packages compile with the vendor
 # gcc. To remove with #7391, which sets the default above to 1.
 ifneq ($(call tree),native)
@@ -156,7 +161,7 @@ overlay_binutils_version = $(or $(strip $(_OVERLAY_BINUTILS_PKG_VERS)),$(strip $
 # Makefile, so one compiler builds the tree. Not in FWRD_ARGS_SPK: an spk built as another's
 # meta has its own work dir, and decides for itself. RUSTC_LINK_VIA_BINUTILS_OVERLAY is not
 # passed on: the sub-make finds it from the overlay dirs.
-FWRD_VARS += OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED
+FWRD_VARS += OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED OVERLAY_GCC_ASKED
 
 # The versions, in the environment only: objects from gcc 4.3.7 do not mix with gcc 8.5 C++, so
 # the first make's choice holds everywhere. Only once they have a value: a toolchain consumer
@@ -165,7 +170,7 @@ $(foreach c,BINUTILS GCC RUSTC,$(if $(strip $(OVERLAY_$(c)_VERSION)),$(eval expo
 
 # The switches in the environment too, for the sub-makes that start with MAKEFLAGS= and no
 # FWRD_ARGS: wheels, crossenv, publish.
-export OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED
+export OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED OVERLAY_GCC_ASKED
 
 # -----------------------------------------------------------------------------
 # What to say, and what to refuse

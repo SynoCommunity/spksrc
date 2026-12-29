@@ -108,15 +108,13 @@ build-arch-%:
 	   MAKEFLAGS= flock $(BASEDIR)/toolchain/syno-$*/digests $(MAKE) $(FWRD_ARGS) --no-print-directory \
 	      WORK_DIR=$(BASEDIR)/toolchain/syno-$*/work -C $(BASEDIR)/toolchain/syno-$* toolchain ; \
 	fi
-	@# What the build starts with, at the head of its log: its overlays, with its switches,
-	@# then the gates it fails. Informational: a report that fails does not fail the build.
-	@$(MSG) "$(_ovl_rule)"
+	@# What the build starts with, at the head of its log: what Synology ships, the overlays,
+	@# the verdict -- make overlay-<arch> and check-<arch> give the details.
+	@# Informational: a report that fails does not fail the build.
 	@MAKEFLAGS= $(MAKE) --no-print-directory $(FWRD_ARGS) \
-	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) overlay || :
-	@$(MSG) "$(_ovl_rule)"
+	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) overlay-brief || :
 	@MAKEFLAGS= $(MAKE) --no-print-directory $(FWRD_ARGS) \
-	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) check || :
-	@$(MSG) "$(_ovl_rule)"
+	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) check-brief || :
 	@# pipefail: _runlog ends in a pipeline, so without it $$? would be tee's, and a
 	@# failed build would be reported as a success.
 	@set -o pipefail ; \

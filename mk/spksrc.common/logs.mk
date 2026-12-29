@@ -12,7 +12,7 @@
 #  RED            : terminal escape sequence for red text
 #  GREEN          : terminal escape sequence for green text
 #  NC             : terminal escape sequence to reset formatting
-#  _COLOR         : 1 when make help is coloured, else 0
+#  _COLOR         : 1 when make help, overlay and check are coloured, else 0
 #  report         : $(call report,<script>,<view>), what prints it, fed $(call report_vars,<names>)
 #
 #  DEFAULT_LOG    : default build log file
@@ -34,10 +34,10 @@ RED=$$(tput setaf 1)
 GREEN=$$(tput setaf 2)
 NC=$$(tput sgr0)
 
-# Whether make help is coloured, decided once, by the first make of a run, and exported to
-# the others: off with NO_COLOR (no-color.org), on with FORCE_COLOR, else on when make's
-# stdout is a terminal (it sets MAKE_TERMOUT then) or CI=true (GitHub renders them), off
-# when piped or redirected.
+# Whether make help, overlay and check are coloured, decided once, by the first make of a
+# run, and exported to the others: off with NO_COLOR (no-color.org), on with FORCE_COLOR,
+# else on when make's stdout is a terminal (it sets MAKE_TERMOUT then) or CI=true (GitHub
+# renders them), off when piped or redirected.
 ifeq ($(origin _COLOR),undefined)
 _COLOR := $(if $(NO_COLOR),0,$(if $(or $(FORCE_COLOR),$(filter true,$(CI)),$(MAKE_TERMOUT)),1,0))
 endif
