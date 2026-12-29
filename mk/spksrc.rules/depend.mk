@@ -34,11 +34,13 @@ _ODEP_CACHE  = $(WORK_DIR)/depend-$(notdir $(CURDIR)).mk
 # A walk resolving alternatives of its own is already there.
 _ODEP_WALK_DIR = $(if $(filter depends,$(notdir $(WORK_DIR))),$(WORK_DIR),$(WORK_DIR)/depends)
 _odep_var    = _ODEP_OK_$(subst /,__,$(1))
-_ODEP_CANDS  = $(sort $(foreach n,$(_ODEP_LIST),$(subst |, ,$(_ODEP_$(n)_PKGS))))
+# Every package a $(call depend,...) may take, before the verdicts tell which: optional
+# ones, and each alternative of a required choice.
+_DEP_CANDIDATES = $(sort $(foreach n,$(_ODEP_LIST),$(subst |, ,$(_ODEP_$(n)_PKGS))))
 
 _odep_src    = _ODEP_SRC_$(subst /,__,$(1))
 # Every file the verdicts read, the candidates' trees and those of alternatives passed over.
-_ODEP_SOURCES = $(sort $(foreach p,$(_ODEP_CANDS),$($(call _odep_src,$(p)))))
+_ODEP_SOURCES = $(sort $(foreach p,$(_DEP_CANDIDATES),$($(call _odep_src,$(p)))))
 # What any verdict reads: the framework, local.mk, the arch's toolchain and overlays.
 _ODEP_COMMON  = $(patsubst $(BASEDIR)/%,%,$(wildcard $(addprefix $(BASEDIR)/,mk local.mk \
                   toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile overlay/syno-$(ARCH)-$(TCVERSION)_*/Makefile)))
@@ -47,17 +49,18 @@ _ODEP_COMMON  = $(patsubst $(BASEDIR)/%,%,$(wildcard $(addprefix $(BASEDIR)/,mk 
 
 # Stale: a file newer than the verdicts, one gone (find fails), or a verdict without its files.
 ifneq ($(wildcard $(_ODEP_CACHE)),)
-_ODEP_STALE := $(or $(strip $(foreach p,$(_ODEP_CANDS),$(if $($(call _odep_var,$(p))),$(if $($(call _odep_src,$(p))),,$(p))))),\
+_ODEP_STALE := $(or $(strip $(foreach p,$(_DEP_CANDIDATES),$(if $($(call _odep_var,$(p))),$(if $($(call _odep_src,$(p))),,$(p))))),\
                  $(shell cd $(BASEDIR) && find $(_ODEP_COMMON) $(_ODEP_SOURCES) \( -name Makefile -o -name '*.mk' \) \
                            -newer $(_ODEP_CACHE) -print -quit 2>/dev/null || echo gone))
 ifneq ($(strip $(_ODEP_STALE)),)
 $(shell rm -f $(_ODEP_CACHE))
-$(foreach p,$(_ODEP_CANDS),$(eval undefine $(call _odep_var,$(p)))$(eval undefine $(call _odep_src,$(p))))
+$(foreach p,$(_DEP_CANDIDATES),$(eval undefine $(call _odep_var,$(p)))$(eval undefine $(call _odep_src,$(p))))
 endif
 endif
 
-_ODEP_REQ_CANDS = $(sort $(foreach n,$(_ODEP_LIST),$(if $(_ODEP_$(n)_REQ),$(subst |, ,$(_ODEP_$(n)_PKGS)))))
-_ODEP_WANTED    = $(if $(filter 1,$(DEPENDENCY_WALK)),$(_ODEP_REQ_CANDS),$(_ODEP_CANDS))
+# Those of the required choices alone: one of each has to be taken.
+_DEP_CANDIDATES_REQUIRED = $(sort $(foreach n,$(_ODEP_LIST),$(if $(_ODEP_$(n)_REQ),$(subst |, ,$(_ODEP_$(n)_PKGS)))))
+_ODEP_WANTED    = $(if $(filter 1,$(DEPENDENCY_WALK)),$(_DEP_CANDIDATES_REQUIRED),$(_DEP_CANDIDATES))
 _ODEP_MISSING   = $(strip $(foreach p,$(_ODEP_WANTED),$(if $(filter undefined,$(origin $(call _odep_var,$(p)))),$(p))))
 ifneq ($(_ODEP_MISSING),)
 # "<var> := 1" when the dependency's tree is clear, 0 when anything in it refuses the arch,
