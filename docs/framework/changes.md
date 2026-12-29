@@ -126,6 +126,15 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 29th 2026 — one patch selector for packages and wheels (#7961)"
+
+    - **What:** the patch directory selection moves from `spksrc.build/patch.mk` into
+      `mk/spksrc.common/patch-files.mk`, as `$(call patch_files,<dir>)`, so packages and
+      later wheel sources use the same arch/DSM/GCC patch ordering.
+    - **Why:** conditional patches apply to source trees in both places.
+    - **How:** no behavior change for packages: the same directories are selected in the
+      same order.
+
 ??? note "December 28th 2026 — two packages on the same python can be built at once (#7960)"
 
     - **What:** a crossenv no longer rewrites the libraries another package's python is
