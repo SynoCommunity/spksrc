@@ -165,7 +165,7 @@ spksrc.common/
 │   ├── gcc.mk                #   binutils, gcc, rustc
 │   ├── rustc.mk
 │   └── warnings.mk           #   banner text for the degraded states
-├── stage0.mk                 # parse-time toolchain pre-bootstrap (tc_vars.mk, tc_vars.overlay.mk)
+├── stage0.mk                 # parse-time toolchain pre-bootstrap (tc_vars.mk, tc_vars.overlay.mk, tc_vars.synology.mk)
 └── tc-capability.mk          # capability floors: MIN_GCC_VERSION, MIN_KERNEL_VERSION, ...
 
 # Build pipeline — the per-package steps
