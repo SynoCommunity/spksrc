@@ -85,9 +85,9 @@ TC_WORK_DIR := $(abspath $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/work)
 _TC_VARS_GOALS_INSPECT := clean clean% %clean dependency-% check check-% overlay overlay-% help help-% cat_PLIST
 
 # An overlay version asked for that the arch does not ship: nothing is built in its place.
-ifneq ($(_OVERLAY_VERSIONS_REFUSED),)
+ifneq ($(_OVERLAY_VERSIONS_MISSING),)
 ifeq ($(filter $(_TC_VARS_GOALS_INSPECT),$(MAKECMDGOALS)),)
-$(error $(_OVERLAY_TC) does not ship $(foreach c,$(_OVERLAY_VERSIONS_REFUSED),OVERLAY_$(c)_VERSION=$(OVERLAY_$(c)_VERSION) (available: $(patsubst $(_OVERLAY_TC)_%,%,$(notdir $(_OVERLAY_$(c)_ANY))))))
+$(error $(_OVERLAY_TC) does not ship $(foreach c,$(_OVERLAY_VERSIONS_MISSING),OVERLAY_$(c)_VERSION=$(OVERLAY_$(c)_VERSION) (available: $(patsubst $(_OVERLAY_TC)_%,%,$(notdir $(_OVERLAY_$(c)_ANY))))))
 endif
 endif
 

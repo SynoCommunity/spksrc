@@ -133,9 +133,10 @@ include $(_OVERLAY_MK_DIR)/binutils.mk
 include $(_OVERLAY_MK_DIR)/gcc.mk
 include $(_OVERLAY_MK_DIR)/rustc.mk
 
-# The components whose OVERLAY_<C>_VERSION names a version the arch does not ship, while a
-# build would use it: stage0.mk stops the build.
-_OVERLAY_VERSIONS_REFUSED = $(strip $(foreach c,BINUTILS GCC RUSTC,\
+# The overlays in use whose OVERLAY_<C>_VERSION names a version the arch does not ship; empty
+# when all is well. Only a list, nothing stops here: stage0.mk ends a build with an error when
+# it is not empty, and lets the goals that only read (help, clean, check...) go on.
+_OVERLAY_VERSIONS_MISSING = $(strip $(foreach c,BINUTILS GCC RUSTC,\
                               $(if $(and $(OVERLAY_$(c)_VERSION),$(OVERLAY_$(c)_VERSION_MISSING),\
                                      $(or $(call is_true,$(OVERLAY_$(c))),$(if $(filter BINUTILS,$(c)),$(_OVERLAY_BINUTILS_WANTED)))),$(c))))
 
