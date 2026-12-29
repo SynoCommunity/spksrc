@@ -1,51 +1,46 @@
 ###############################################################################
 # spksrc.toolchain/overlay/binutils.mk
 #
-# OVERLAY_BINUTILS, consumer side: a modern GNU binutils for this (arch, DSM). Member of the
-# OVERLAY_<component> family; the switches and their defaults are in spksrc.common/overlay.mk,
-# this file applies them.
+# The binutils overlay, on the toolchain's side: its paths, and the vendor gcc drivers that go
+# through it. spksrc.common/overlay.mk decides whether it is used.
 #
-# Two scopes draw on the same download:
-#   OVERLAY_BINUTILS        GLOBAL -- as/ld (and ar, nm, strip, ...) for every compilation,
-#                           baked into tc_vars. On by default; beside the vendor gcc, through
-#                           the drivers below (marvell-f rewritten to armv5te).
-#   RUSTC_LINK_VIA_BINUTILS_OVERLAY
-#                           NARROW -- only the Rust link, C keeps the vendor as/ld. On by
-#                           default where this overlay is newer; a link takes no -mcpu.
-#                           ppc853x REQUIRES it: its 2008 ld 2.18 mishandles Rust's TLS/PIE.
+# One download, two uses:
+#   OVERLAY_BINUTILS                 every compile takes its as/ld, and its ar, nm, strip...
+#                                    On by default.
+#   RUSTC_LINK_VIA_BINUTILS_OVERLAY  the Rust link alone; C keeps the vendor's. On by default
+#                                    with a rust overlay, or where this one is newer. ppc853x
+#                                    needs it: its ld 2.18 (2008) mishandles Rust's TLS/PIE.
 #
-# PRODUCED by native/binutils-<ver>, CONSUMED here by downloading the published .txz through
-# overlay/syno-<arch>-<dsm>_binutils-<ver> -- no per-build recompile in CI.
+# Built by native/binutils-<ver>, and published: overlay/syno-<arch>-<dsm>_binutils-<ver>
+# downloads it, so no build compiles it again.
 ###############################################################################
 
-# The extracted cross tools (<target>-ld, <target>-as, ...), inside the CONSUMER's own work
-# dir -- _OVERLAY_BINUTILS_DIR is that directory. Keeping each overlay self-contained is what
-# lets two versions of one component coexist; only these pointers then decide which is used.
+# -----------------------------------------------------------------------------
+# Where the overlay is
+# -----------------------------------------------------------------------------
+# In the overlay's own work dir: two versions can stand side by side, and these say which one
+# is used. BIN has the tools under their prefixed names, <target>-ld and <target>-as.
 OVERLAY_BINUTILS_BIN  = $(_OVERLAY_BINUTILS_DIR)/work/install/usr/local/bin
-# gcc invokes 'as'/'ld' UNPREFIXED via -B, but the tools are <target>-prefixed, so a shim dir
-# carries unprefixed symlinks (built by the consumer's POST_INSTALL at $(WORK_DIR)/shim).
-# Absolute, so the -B path baked into tc_vars is stable across checkouts.
+
+# gcc looks for plain 'as' and 'ld' in the directory -B gives: links to them, made when the
+# overlay installs. An absolute path, as the tc_vars files record it.
 OVERLAY_BINUTILS_SHIM = $(_OVERLAY_BINUTILS_DIR)/work/shim
-# Beside the vendor gcc, -B in the flags is not enough: a link that drops LDFLAGS lets gcc
-# fall back to the vendor ld, which cannot read what the overlay as emitted (x86_64
-# R_X86_64_REX_GOTPCRELX). These drivers carry -B themselves, as the gcc overlay's
-# libexec as/ld links do; the tc macro returns them while binutils is ON and gcc OFF.
-# An overlay's Makefile may name, in OVERLAY_BINUTILS_GCC_VENDOR_CPU, the cpu options its
-# drivers pass when the caller picks no cpu or arch itself (88f6281: marvell-f).
-# A 32-bit vendor gcc (88f6281, hi3535) ships a 32-bit LTO plugin, which the 64-bit ld 2.30
-# cannot load: its drivers end with -fno-use-linker-plugin, and LTO links through collect2.
+
+# The vendor gcc drivers that pass -B themselves (written below). -B in the flags is not
+# enough: a link that drops LDFLAGS would take the vendor ld, which cannot read what the
+# overlay's as emitted. The tc macro gives them while binutils is on and gcc off.
 OVERLAY_BINUTILS_GCC_VENDOR_DIR = $(_OVERLAY_BINUTILS_DIR)/work/vendor-gcc
 _OVERLAY_BINUTILS_GCC_VENDOR_CPU = $(call read_makefile_var,$(firstword $(_OVERLAY_BINUTILS_DIR))/Makefile,OVERLAY_BINUTILS_GCC_VENDOR_CPU)
-# GLOBAL redirect, folded into CFLAGS/CXXFLAGS/LDFLAGS/FFLAGS by tc_vars. Empty unless the
-# global overlay is active -- a -B into a shim that never gets built would silently leave
-# every compile on the vendor as/ld.
+
+# -B for CFLAGS, CXXFLAGS, FFLAGS and LDFLAGS. Empty with the overlay off: gcc says nothing of
+# a -B directory that does not exist, and would use the vendor as/ld.
 OVERLAY_BINUTILS_FLAG = $(if $(_OVERLAY_BINUTILS_ON),-B$(OVERLAY_BINUTILS_SHIM))
 
-# `make clean` on the base toolchain also cleans whichever overlay consumers it has, so a
-# rebuild re-extracts them instead of reusing a stale install. Only ADDS a prerequisite to the
-# generic clean; the consumers go through native-install.mk, so this never recurses. The last
-# message labels the base's own rm, which the generic recipe prints unlabelled right after --
-# otherwise it reads as a second pass over the last consumer.
+# -----------------------------------------------------------------------------
+# Cleaning the toolchain cleans its overlays
+# -----------------------------------------------------------------------------
+# So that the next build installs them again. Added to the generic clean, whose own rm the
+# last message announces.
 ifneq ($(strip $(TC_OVERLAY_ALL)),)
 clean: clean-overlay-consumers
 .PHONY: clean-overlay-consumers
@@ -56,14 +51,19 @@ clean-overlay-consumers:
 	@$(MSG) "clean toolchain $(TC)"
 endif
 
-# Written by the toolchain once its overlays are in (spksrc.toolchain.mk: after depend, and at
-# every request for the toolchain), the vendor gcc drivers:
-#  x  the cpu options the overlay's Makefile names (OVERLAY_BINUTILS_GCC_VENDOR_CPU)
-#  l  -fno-use-linker-plugin where the LTO plugin is 32-bit: od reads byte 4 of its ELF
-#     header, EI_CLASS (1 = 32-bit, 2 = 64-bit)
-# Beside them, links to the vendor gcc-ar, gcc-nm and gcc-ranlib under the same prefixed
-# names: CMake looks for them next to the compiler to archive LTO objects. Links, as -B
-# means nothing to them; a toolchain older than gcc 4.7 has none.
+# -----------------------------------------------------------------------------
+# Write the vendor gcc drivers
+# -----------------------------------------------------------------------------
+# Once the overlays are installed, and at each request for the toolchain (spksrc.toolchain.mk).
+# Each is a script that runs the vendor's with -B, and:
+#  x  the cpu options the overlay's Makefile names (OVERLAY_BINUTILS_GCC_VENDOR_CPU), when the
+#     caller gives no -mcpu or -march: 88f6281's gcc defaults to a cpu the as 2.30 does not know
+#  l  -fno-use-linker-plugin where the vendor's LTO plugin is 32-bit (88f6281, hi3535): the
+#     64-bit ld cannot load it, and LTO then links through collect2. Byte 4 of its ELF
+#     header tells (EI_CLASS): 1 is 32-bit, 2 is 64-bit
+#
+# Beside them, links to the vendor gcc-ar, gcc-nm and gcc-ranlib: CMake looks for them next to
+# the compiler to archive LTO objects. gcc has them from 4.7 on.
 .PHONY: overlay-binutils-gcc-vendor
 overlay-binutils-gcc-vendor: toolchain-overlays
 ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
@@ -84,9 +84,11 @@ ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
 	done ; true
 endif
 
-# Report a degraded or risky state. Conditions AND wording both come from
-# spksrc.common/overlay.mk; this only picks which one to print. Hung off tcvars (not _all):
-# the switches are a PER-PACKAGE choice, and _all is skipped once the toolchain cookie exists.
+# -----------------------------------------------------------------------------
+# Say when the overlay asked for is not there
+# -----------------------------------------------------------------------------
+# What to say and when is in spksrc.common/overlay/warnings.mk. Run by tcvars, not by _all: the
+# switches are each package's choice, and _all is skipped once the toolchain is installed.
 .PHONY: overlay-binutils-warn
 overlay-binutils-warn:
 	@$(call overlay_warn,BINUTILS,VERSION_MISSING MISSING)
