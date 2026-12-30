@@ -15,16 +15,8 @@
 ###############################################################################
 
 # -----------------------------------------------------------------------------
-# Settings
+# Installed once: the cookie
 # -----------------------------------------------------------------------------
-# A rustc config.toml for the target. Not used here since native/rustc-<vers> builds it.
-ifeq ($(strip $(TC_NAME)),)
-TC_LOCAL_VARS_RUST = $(WORK_DIR)/$(TC_ARCH).toml
-else
-TC_LOCAL_VARS_RUST = $(WORK_DIR)/$(lastword $(subst -, ,$(TC_NAME))).toml
-endif
-
-# Says rustup and rustc are installed.
 RUSTC_COOKIE = $(WORK_DIR)/.$(COOKIE_PREFIX)rustc_done
 
 # -----------------------------------------------------------------------------
