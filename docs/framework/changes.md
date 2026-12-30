@@ -126,6 +126,18 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 30th 2026 — clearer names for the toolchain and overlay versions; make clean needed (#7966)"
+
+    - **Run `make clean` in work directories made before this.** A build there stops and asks
+      for it: `tc_vars.overlay.mk` has the old names.
+    - **One form for each version:** `TC_<X>` is what the build takes, `TC_<X>_VENDOR` what
+      Synology ships (`TC_SYNOLOGY_<X>` before), `TC_<X>_OVERLAY` what the overlay provides
+      (`TC_OVERLAY_<X>` before, with `_ON`, `_DIR`, `_PATH`, ...).
+    - **Inside `mk/`:** `TC_OVERLAY_ALL` is `_OVERLAYS_ALL`, and the lists of rust overlays say
+      which gcc built them (`_OVERLAY_RUSTC_GCC_OVERLAY`, `_OVERLAY_RUSTC_GCC_VENDOR`).
+    - **The switches do not change:** `OVERLAY_BINUTILS`, `OVERLAY_RUSTC_VERSION`, ...
+    - **Details:** [tc_vars.overlay.mk](toolchain.md#tc_varsoverlaymk).
+
 ??? note "December 29th 2026 — a build starts with its toolchain and gates; make overlay and check explain (#7888)"
 
     - **A build starts with** what Synology ships, what the overlays put in its place, and the
