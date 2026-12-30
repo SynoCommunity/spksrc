@@ -1,8 +1,8 @@
 PKG_NAME = fontconfig
-PKG_VERS = 2.16.0
+PKG_VERS = 2.19.0
 PKG_EXT = tar.xz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
-PKG_DIST_SITE = https://www.freedesktop.org/software/fontconfig/release
+PKG_DIST_SITE = https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/$(PKG_VERS)
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS = cross/libexpat cross/freetype cross/libuuid
