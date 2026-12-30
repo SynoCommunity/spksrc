@@ -1,71 +1,49 @@
 ###############################################################################
 # spksrc.toolchain/tc_vars.mk
 #
-# This makefile generates all toolchain-specific environment definition files
-# $(WORK_DIR)/tc_vars* used by spksrc cross-compilation stages.
+# Writes what a cross build needs to know of its toolchain, in $(WORK_DIR). Builds nothing.
 #
-# It is responsible for:
-#  - emitting Makefile fragments (tc_vars*.mk) consumed by cross-env.mk
-#  - generating configuration files for build systems:
-#      * Autotools
-#      * CMake
-#      * Meson (cross + native)
-#      * Rust / Cargo
+#  tc_vars.mk            what the build takes: TC_GCC, TC_TARGET, paths, versions
+#  tc_vars.overlay.mk    the overlays the arch ships, and whether each is on
+#  tc_vars.synology.mk   the versions Synology ships, for reference
+#  tc_vars.autotools.mk  CC, CFLAGS, SYSROOT, ... for Autotools
+#  tc_vars.flags.mk      the compiler and linker flags, and the toolchain's TC_EXTRA_*FLAGS
+#  tc_vars.rust.mk       the Rust and Cargo environment
+#  tc_vars.cmake         the CMake toolchain definitions
+#  tc_vars.meson-cross   Meson's cross file
+#  tc_vars.meson-native  Meson's native file, for the tools a build runs
 #
-# The tc_vars files are generated once per toolchain and cached using a
-# status cookie to avoid unnecessary regeneration.
+# Two ways in:
+#  tcvars-identity  the first three, at parse time (spksrc.common/stage0.mk)
+#  tcvars           all nine, once per work dir (stage1), until TCVARS_COOKIE is removed
 #
-# Generated files:
-#  $(WORK_DIR)/tc_vars.mk
-#      Core toolchain metadata and paths
-#  $(WORK_DIR)/tc_vars.synology.mk
-#      The versions Synology ships, for reference
-#  $(WORK_DIR)/tc_vars.autotools.mk
-#      Autotools cross-compilation variables (CC, CFLAGS, SYSROOT, …)
-#  $(WORK_DIR)/tc_vars.flags.mk
-#      Raw compiler and linker flags, and the toolchain's own TC_EXTRA_*FLAGS
-#  $(WORK_DIR)/tc_vars.rust.mk
-#      Rust / Cargo environment variables
-#  $(WORK_DIR)/tc_vars.cmake
-#      CMake toolchain definition file
-#  $(WORK_DIR)/tc_vars.meson-cross
-#      Meson cross file for target builds
-#  $(WORK_DIR)/tc_vars.meson-native
-#      Meson native file for in-build tools
-#
-# Targets are executed in the following order:
+# tcvars runs, in order:
 #  tcvars_msg
 #  pre_tcvars_target    (override with PRE_TCVARS_TARGET)
 #  tcvars_target        (override with TCVARS_TARGET)
 #  post_tcvars_target   (override with POST_TCVARS_TARGET)
 #
-# Variables:
-#  TCVARS_COOKIE    : Status cookie indicating tc_vars generation completion
-#  TCVARS_SUBMAKE   : Internal flag to avoid recursive default goal execution
-#
-# Notes:
-#  - This makefile only emits configuration files; it does not build anything.
-#  - All output is written to $(WORK_DIR).
-#  - tc_vars files are consumed by spksrc.cross/env-default.mk and package builds.
-#  - The tcvars target is idempotent and skipped if the cookie exists.
-#
 ###############################################################################
 
-# Variables
 COOKIE_PREFIX =
 
-# Where a tool lives, emitted verbatim into tc_vars.mk below so the files written here
-# and the packages reading them resolve one the same way. Recursive: the overlays follow.
-# An overlay's bin dir is set wherever the arch ships it; the tc macro takes it only when
-# that overlay is ON.
-TC_PATH                   = $(TC_WORK_DIR)/$(TC_TARGET)/bin/
-TC_OVERLAY_BINUTILS_PATH  = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_BIN)/)
-# The vendor gcc drivers carrying -B to the binutils shim (spksrc.toolchain/overlay/binutils.mk)
-TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/)
-TC_OVERLAY_GCC_PATH       = $(if $(strip $(_OVERLAY_GCC_DIR)),$(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/bin/)
+# -----------------------------------------------------------------------------
+# Where the tools are
+# -----------------------------------------------------------------------------
+# Written as is to tc_vars.mk, so this file and the packages find a tool in the same place.
+# An overlay's path is set wherever the arch ships it; the tc macro takes it only when that
+# overlay is on.
+TC_PATH                  = $(TC_WORK_DIR)/$(TC_TARGET)/bin/
+TC_BINUTILS_OVERLAY_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_BIN)/)
+# The vendor gcc drivers that pass -B to the binutils shim (toolchain/overlay/binutils.mk).
+TC_BINUTILS_OVERLAY_GCC_VENDOR_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/)
+TC_GCC_OVERLAY_PATH      = $(if $(strip $(_OVERLAY_GCC_DIR)),$(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/bin/)
 
-# The cmake variable a tool fills, given its TOOLS name; the build-host twin is the
-# same with _FOR_BUILD appended. Anything not named here is CMAKE_<name>.
+# -----------------------------------------------------------------------------
+# What CMake and Meson call each tool
+# -----------------------------------------------------------------------------
+# The CMake variable for a TOOLS name, CMAKE_<name> unless listed here. The build machine's
+# has _FOR_BUILD appended.
 _cmake_var = $(strip \
   $(if $(filter CC,$(1)),CMAKE_C_COMPILER,\
   $(if $(filter CPP CXX,$(1)),CMAKE_$(1)_COMPILER,\
@@ -73,8 +51,8 @@ _cmake_var = $(strip \
   $(if $(filter LDSHARED,$(1)),CMAKE_SHARED_LINKER_FLAGS,\
   $(if $(filter FC,$(1)),CMAKE_Fortran_COMPILER,CMAKE_$(1)))))))
 
-# One [binaries] line, from a TOOLS name $(1) and a tool path $(2). meson calls the C++
-# compiler cpp, wants c beside cc and fortran rather than fc, and ldshared is a driver.
+# One line of Meson's [binaries], from a TOOLS name $(1) and its path $(2). Meson calls the C++
+# compiler cpp, wants c beside cc and fortran for fc, and takes ldshared as a driver.
 _meson_cross_entry = \
   $(if $(filter cpp,$(1)),echo "# Ref: https://mesonbuild.com/Machine-files.html#binaries" ; echo "cpp = '$(call tc,g++)'" ;,\
   $(if $(filter fc,$(1)),echo "fortran = '$(2)'" ;,\
@@ -82,37 +60,35 @@ _meson_cross_entry = \
   $(if $(filter ldshared,$(1)),echo "ldshared = '$(2) $(TC_LDSHARED_ARGS)'" ;,\
   echo "$(1) = '$(2)'" ;))))
 
-# The same for the native machine file, where the tools are the host's own: no
-# overlay to honour, and the shared link takes no target flags.
+# The same for the build machine's tools: no overlay, and no target flags on the shared link.
 _meson_native_entry = \
   $(if $(filter cc,$(1)),echo "c = '$(2)'" ; echo "cc = '$(2)'" ;,\
   $(if $(filter fc,$(1)),echo "fortran = '$(2)'" ;,\
   $(if $(filter ldshared,$(1)),echo "ldshared = '$(2) -shared'" ;,\
   echo "$(1) = '$(2)'" ;)))
 
-# Mark tc_vars generation as completed using status cookie
+# Says the files are written: tcvars then does nothing.
 TCVARS_COOKIE = $(WORK_DIR)/.$(COOKIE_PREFIX)stage1-tcvars_done
 
-#####
-
-# Include cross-compilation definitions
-# (provides arch-specific variables for toolchain generation)
+# -----------------------------------------------------------------------------
+# What the files are made from
+# -----------------------------------------------------------------------------
+# The architecture's settings for CMake, Meson and Rust.
 include ../../mk/spksrc.cross/env-cmake.mk
 include ../../mk/spksrc.cross/env-meson.mk
 include ../../mk/spksrc.cross/env-rust.mk
 
-#####
-
-# Avoid looping when calling itself
+# Each file is written by a sub-make of this same Makefile, which must not start tcvars again.
 ifeq ($(TCVARS_SUBMAKE),1)
 .DEFAULT_GOAL :=
 else
 .DEFAULT_GOAL := tcvars
 endif
 
-#####
-
-# Mappings (target_name:output_file)
+# -----------------------------------------------------------------------------
+# One rule per file
+# -----------------------------------------------------------------------------
+# <target that prints it>:<file>
 TC_VAR_MAPPING_MK = \
 	tc_vars:tc_vars.mk \
 	tc_overlay_vars:tc_vars.overlay.mk \
@@ -126,8 +102,7 @@ TC_VAR_MAPPING_OTHER = \
 	tc_meson_cross_vars:tc_vars.meson-cross \
 	tc_meson_native_vars:tc_vars.meson-native
 
-# Common variables to simply calls
-# (e.g. direct call such as 'make work/tc_vars.mk')
+# The files by name, for the targets below or a direct 'make work/tc_vars.mk'.
 TC_VARS_MK           = $(WORK_DIR)/tc_vars.mk
 TC_VARS_OVERLAY_MK   = $(WORK_DIR)/tc_vars.overlay.mk
 TC_VARS_SYNOLOGY_MK  = $(WORK_DIR)/tc_vars.synology.mk
@@ -138,7 +113,7 @@ TC_VARS_CMAKE        = $(WORK_DIR)/tc_vars.cmake
 TC_VARS_MESON_CROSS  = $(WORK_DIR)/tc_vars.meson-cross
 TC_VARS_MESON_NATIVE = $(WORK_DIR)/tc_vars.meson-native
 
-# Template to generate toolchain rule
+# The rule: a sub-make runs the target, and what it prints is the file.
 define make_tc_var_rule
 $(WORK_DIR)/$(2):
 	@$(MSG) "Generating $(WORK_DIR)/$(2)"
@@ -149,28 +124,27 @@ $(WORK_DIR)/$(2):
 		$(1) > $$@
 endef
 
-# Generate all .mk files
+# The .mk files, then those of CMake and Meson.
 $(foreach mapping,$(TC_VAR_MAPPING_MK),\
   $(eval $(call make_tc_var_rule,$(word 1,$(subst :, ,$(mapping))),$(word 2,$(subst :, ,$(mapping))))))
-
-# Generate all other targets (cmake, meson)
 $(foreach mapping,$(TC_VAR_MAPPING_OTHER),\
   $(eval $(call make_tc_var_rule,$(word 1,$(subst :, ,$(mapping))),$(word 2,$(subst :, ,$(mapping))))))
 
-# Grouped targets to generate multiple files
+# All of a kind at once.
 .PHONY: generate_tc_vars_mk
 generate_tc_vars_mk: $(foreach m,$(TC_VAR_MAPPING_MK),$(WORK_DIR)/$(word 2,$(subst :, ,$(m))))
 
 .PHONY: generate_tc_vars_other
 generate_tc_vars_other: $(foreach m,$(TC_VAR_MAPPING_OTHER),$(WORK_DIR)/$(word 2,$(subst :, ,$(m))))
 
-# Toolchain identity alone (TC_GCC, TC_TARGET, ...), the three files free of INSTALL_PREFIX and
-# thus generatable from stage0's parse; the rest needs the recipe environment.
+# The three stage0.mk asks for at parse time: free of INSTALL_PREFIX, they need no recipe
+# environment. The others do.
 .PHONY: tcvars-identity
 tcvars-identity: $(TC_VARS_MK) $(TC_VARS_OVERLAY_MK) $(TC_VARS_SYNOLOGY_MK)
 
-#####
-
+# -----------------------------------------------------------------------------
+# The pre, main and post targets
+# -----------------------------------------------------------------------------
 .PHONY: $(PRE_TCVARS_TARGET) $(TCVARS_TARGET) $(POST_TCVARS_TARGET)
 ifeq ($(strip $(PRE_TCVARS_TARGET)),)
 PRE_TCVARS_TARGET = pre_tcvars_target
@@ -192,8 +166,6 @@ endif
 tcvars_msg:
 	@$(MSG) "Generating toolchain cross-compilation configuration files for $(or $(lastword $(subst -, ,$(TC_NAME))),$(TC_ARCH))-$(TC_VERS)"
 
-#####
-
 pre_tcvars_target: tcvars_msg
 
 .PHONY: tcvars_target
@@ -208,8 +180,9 @@ tcvars_target: \
 
 post_tcvars_target: $(TCVARS_TARGET)
 
-#####
-
+# -----------------------------------------------------------------------------
+# tc_vars.cmake: the CMake toolchain definitions
+# -----------------------------------------------------------------------------
 .PHONY: tc_cmake_vars
 tc_cmake_vars:
 	@echo "# the name of the target operating system" ; \
@@ -281,11 +254,13 @@ endif
 	echo "set(ENV{CARGO_TARGET_$(RUST_TARGET_UENV)_AR} \$${RUST_AR})" ; \
 	echo "set(ENV{CARGO_TARGET_$(RUST_TARGET_UENV)_RUSTFLAGS} $(if $(_OVERLAY_RUSTC_ON),,$(TC_EXTRA_RUSTFLAGS)))"
 
-
-# The toolchain's own -Zunstable-options shim (spksrc.overlay/rust.mk, rustc >= 1.95):
-# looked up when the tc_vars are written, after the toolchain and its overlays install.
+# -----------------------------------------------------------------------------
+# tc_vars.meson-cross, tc_vars.meson-native: Meson's machine files
+# -----------------------------------------------------------------------------
+# The toolchain's own -Zunstable-options shim (spksrc.overlay/rust.mk, rustc >= 1.95), looked
+# up when the files are written: the toolchain and its overlays are installed then.
 _TC_RUSTC_SHIM = $(wildcard $(RUSTUP_HOME)/toolchains/$(TC_RUSTUP_TOOLCHAIN)/bin/rustc-unstable)
-# Meson's rust compiler: plain rustc, with the option as a list where the toolchain needs it
+# Meson's rust compiler where the shim exists: plain rustc, with the option as a list.
 _TC_MESON_RUST_UNSTABLE = ['$(CARGO_HOME)/bin/rustc', '-Zunstable-options']
 
 .PHONY: tc_meson_cross_vars
@@ -313,35 +288,24 @@ tc_meson_native_vars:
         echo "g-ir-generate = '$$(which g-ir-generate)'" ; \
         echo "g-ir-scanner = '$$(which g-ir-scanner)'"
 
-# cc-rs CC_/CXX_/AR_/RANLIB_<rust triple>: TARGET_CC is ignored on x64 (host == target
-# triple), and underscored since dash drops hyphenated names from the environment.
-# RUST_TARGET, TC_RUSTC and TC_RUSTUP_TOOLCHAIN are emitted as make variables: this
-# fragment is what every cross package reads them from, so a package calling cargo
-# itself needs no rust mk of its own.
+# -----------------------------------------------------------------------------
+# tc_vars.rust.mk: the Rust and Cargo environment
+# -----------------------------------------------------------------------------
+# Read by every cross package, so one that calls cargo itself needs no rust mk of its own.
+#
+# The target's flags go under names that carry its triple, never a global one, which would
+# also reach the build scripts and proc-macros run on the build machine:
+#  - CARGO_TARGET_<triple>_RUSTFLAGS: link args, the arch's codegen options, and
+#    ADDITIONAL_RUSTFLAGS. Cargo ignores it when a global RUSTFLAGS is set. No
+#    TC_EXTRA_RUSTFLAGS with the rust overlay: its target spec has them, and rustc would warn.
+#  - CC_<triple>, CFLAGS_<triple>, ...: what cc-rs reads first. Not TARGET_CC, ignored on x64.
+#    With underscores: dash drops hyphenated names from the environment.
+#
+# HOST_* is the build machine, with empty flags. Left out on x64, where both have the same
+# triple: a build script that compares the two (aws-lc-sys) would compile the target's code
+# with HOST_CC, and the link fails on __isoc23_* symbols no DSM glibc has.
 .PHONY: tc_rust_vars
 tc_rust_vars:
-	@# Target rustflags go through CARGO_TARGET_<triple>_RUSTFLAGS, never a global
-	@# RUSTFLAGS: cargo ranks the global one higher, so it would silently drop the arch
-	@# codegen options ($(TC_EXTRA_RUSTFLAGS): -Ctarget-cpu / -Ctarget-feature, e.g. ppc
-	@# SPE) and put the target sysroot link-args on host build scripts and proc-macros.
-	@# Consolidated here -- link-args, arch codegen, debug ADDITIONAL_RUSTFLAGS -- they
-	@# reach the target alone. TC_EXTRA_RUSTFLAGS is skipped under the rust overlay,
-	@# whose JSON spec carries cpu/features already; re-passing them makes rustc warn.
-	@# The C flags work the same, one layer down: cc-rs prefers CFLAGS_<triple> and
-	@# HOST_CFLAGS over a bare CFLAGS it would otherwise use for both sides. HOST_C*FLAGS
-	@# are empty, the host wanting no target sysroot; ADDITIONAL_C*FLAGS stay deferred.
-	@#
-	@# HOST_* names the build machine, and is emitted only where that machine's triple
-	@# differs from the target's -- so everywhere but x64, where the two are the same
-	@# string. A build script that answers "am I cross compiling?" by comparing them
-	@# (aws-lc-sys: cargo_env("HOST") != target()) then reads HOST_CC and HOST_CFLAGS as
-	@# if they described the target, and overwrites CC_<triple> and CFLAGS_<triple> with
-	@# them. Its bcm.c is compiled by the build machine's gcc against the build machine's
-	@# headers, where _GNU_SOURCE over glibc >= 2.38 redirects sscanf and strtol to
-	@# __isoc23_*, which no DSM sysroot carries (glibc 2.26 on 7.1), and the link ends on
-	@# those two symbols. Left unsaid, the per-triple names stand: the target gets the
-	@# cross compiler, and so does a host-side crate on x64 -- the same arch, built
-	@# against an older sysroot, which is what it had before HOST_* existed.
 	@echo TC_ENV += CARGO_HOME=\"$(realpath $(CARGO_HOME))\" ; \
 	echo TC_ENV += RUSTUP_HOME=\"$(realpath $(RUSTUP_HOME))\" ; \
 	echo TC_ENV += RUSTUP_TOOLCHAIN=\"$(TC_RUSTUP_TOOLCHAIN)\" ; \
@@ -374,25 +338,19 @@ endif
 	echo "# The release TC_RUSTUP_TOOLCHAIN resolved to when this file was written (informational)" ; \
 	echo TC_RUSTC_RELEASE := $$($(CARGO_HOME)/bin/rustc +$(TC_RUSTUP_TOOLCHAIN) --version 2>/dev/null | cut -d' ' -f2)
 
-# The build/host split autoconf actually uses. With --host=<triple> the *bare* CC, CFLAGS
-# and LDFLAGS below are the host's -- autoconf's host being the machine the output runs on,
-# which is our target -- so they stay as they are. Drop them and AC_PROG_CC probes for
-# itself: no <triple>-gcc on PATH, so it settles on /usr/bin/gcc and configures a native
-# build that looks like it worked.
+# -----------------------------------------------------------------------------
+# tc_vars.autotools.mk: the environment of a configure script
+# -----------------------------------------------------------------------------
+# Autoconf's host is the machine the result runs on, our target: with --host=<triple>, the bare
+# CC, CFLAGS and LDFLAGS are the target's. Without them it would find /usr/bin/gcc, and
+# configure a native build that looks fine.
 #
-# What was missing is the other axis, the build machine, which autoconf spells *_FOR_BUILD
-# and reads for a generator a package compiles and runs during the build. Having no name
-# for it, each package that needs one invented its own: cross/bind-9.* says BUILD_CC,
-# cross/cyrus-sasl patches CC_FOR_BUILD into a Makefile.in, cross/ffmpeg* passes
-# --host-cc. The standard names are emitted here once, so a package can ask instead of
-# improvise. The flags are empty on purpose, as HOST_CFLAGS is in the rust fragment above:
-# the build machine wants none of the target's.
+# *_FOR_BUILD is the build machine, for a generator compiled and run during the build. Its
+# flags are empty: it wants none of the target's. No TARGET_*: they are for a package that is
+# itself a compiler, and autoconf warns about them elsewhere.
 #
-# No TARGET_*: --target and CC_FOR_TARGET mean something only for a package that is itself
-# a compiler, and autoconf warns when they reach anything else.
-#
-# The libraries a toolchain declares (-lrt, -latomic) go to LIBS as well as LDFLAGS: autoconf
-# puts LIBS after the objects, where a package's own -Wl,--as-needed (coreutils) keeps them.
+# The toolchain's libraries (-lrt, -latomic) go to LIBS as well as LDFLAGS: autoconf puts LIBS
+# after the objects, where a package's own -Wl,--as-needed (coreutils) keeps them.
 .PHONY: tc_autotools_vars
 tc_autotools_vars:
 	@echo TC_CONFIGURE_ARGS := --host=$(TC_TARGET) --build=i686-pc-linux ; \
@@ -414,9 +372,12 @@ tc_autotools_vars:
 	echo TC_ENV += CPPFLAGS_FOR_BUILD=\"\" ; \
 	echo TC_ENV += LDFLAGS_FOR_BUILD=\"\"
 
+# -----------------------------------------------------------------------------
+# tc_vars.flags.mk: the compiler and linker flags
+# -----------------------------------------------------------------------------
+# The toolchain's own first, as declared: already part of the ones below, and read again where
+# the CMake and Meson files list them per language.
 .PHONY: tc_flags
-# The toolchain's own flags first, as declared -- already folded into the ones below, and read
-# again where the CMake toolchain file and the meson cross file list them per language.
 tc_flags:
 	@echo TC_EXTRA_BUILD_FLAGS := $(TC_EXTRA_BUILD_FLAGS) ; \
 	echo TC_EXTRA_CFLAGS := $(TC_EXTRA_CFLAGS) ; \
@@ -432,16 +393,15 @@ tc_flags:
 	$(if $(TC_HAS_FORTRAN),echo FFLAGS := $(FFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(GCC_DEBUG_FLAGS\) $$\(ADDITIONAL_FFLAGS\) ; ) \
 	echo LDFLAGS := $(LDFLAGS) $(OVERLAY_BINUTILS_FLAG) $$\(ADDITIONAL_LDFLAGS\)
 
+# -----------------------------------------------------------------------------
+# tc_vars.mk: what the build takes
+# -----------------------------------------------------------------------------
+# TC_BINUTILS, like TC_GCC, is the version this build uses: the overlay's when every compile
+# goes through its as/ld (overlay_binutils_version, shared with tc-capability.mk).
+# TC_RUSTC is the rust overlay's, else the rustup toolchain env-rust.mk names: 'stable', or the
+# release it pins for an old gcc.
+# TC_KERNEL has a "+" from 4.4 on, as those kernels name themselves (EXTRAVERSION).
 .PHONY: tc_vars
-# TC_KERNEL takes a "+" from 4.4 on, the EXTRAVERSION those kernels carry.
-#
-# TC_BINUTILS sits beside TC_GCC, TC_GLIBC and TC_KERNEL, the four a toolchain declares:
-# it was the one missing here, so a package reading the generated file saw an empty value
-# where the other three were there. Emitted as the version this build will use -- the
-# overlay's as/ld when that is what every compile goes through, like TC_GCC under a gcc
-# overlay -- through the same macro tc-capability.mk resolves a package's with.
-# TC_RUSTC is the overlay's version, else the rustup toolchain env-rust.mk names: 'stable',
-# or the release it pins for an old gcc.
 tc_vars:
 	@echo TC_TYPE := $(TC_TYPE) ; \
 	echo TC_WORK_DIR := $(TC_WORK_DIR) ; \
@@ -461,46 +421,52 @@ tc_vars:
 	echo TC_RUSTC := $(TC_RUSTC) ; \
 	echo TC_KERNEL := $(TC_KERNEL)$(if $(filter 1,$(call version_ge, $(TC_KERNEL), 4.4)),+)
 
-
+# -----------------------------------------------------------------------------
+# tc_vars.synology.mk: what Synology ships
+# -----------------------------------------------------------------------------
+# As the toolchain's Makefile declares it, overlays aside. For reference: nothing includes it.
 .PHONY: tc_synology_vars
-# tc_vars.synology.mk: what Synology ships, as the toolchain's Makefile declares it, where
-# tc_vars.mk has what the build takes. For reference: nothing includes it.
 tc_synology_vars:
-	@$(foreach c,BINUTILS GCC GLIBC KERNEL,echo TC_SYNOLOGY_$(c) := $(call read_makefile_var,Makefile,TC_$(c)) ; )
+	@$(foreach c,BINUTILS GCC GLIBC KERNEL,echo TC_$(c)_VENDOR := $(call read_makefile_var,Makefile,TC_$(c)) ; )
 
+# -----------------------------------------------------------------------------
+# tc_vars.overlay.mk: the overlays the arch ships
+# -----------------------------------------------------------------------------
+# One block each, filled whether this build uses the overlay or not:
+#  TC_<c>_OVERLAY_ON    TRUE or FALSE: this build uses it
+#  TC_<c>_OVERLAY       its version
+#  TC_<c>_OVERLAY_DIR   its directory
+#  TC_<c>_OVERLAY_PATH  its bin directory, trailing slash as in TC_PATH (binutils and gcc). The
+#                       tc macro (macros/tools.mk) takes it only when the overlay is on
+#
+# For binutils, _ON means every compile goes through it, and _RUSTC_ON the Rust link; _SHIM is
+# the directory both pass to gcc's -B.
+#
+# The overlay decisions (spksrc.common/overlay.mk) read none of these names. stage0.mk only
+# compares the _ON with what a run resolves, and stops a build that differs.
 .PHONY: tc_overlay_vars
-# tc_vars.overlay.mk: the overlays the arch ships, one block each, so tc_vars.mk keeps the
-# toolchain alone. TC_OVERLAY_<c>_ON TRUE or FALSE says whether this build uses it;
-# TC_OVERLAY_<c> is its version (beside TC_BINUTILS / TC_GCC, the ones the build takes),
-# TC_OVERLAY_<c>_DIR its consumer dir and TC_OVERLAY_<c>_PATH its bin dir (binutils and gcc;
-# trailing slash, like TC_PATH), filled used or not. The tc macro (macros/tools.mk) takes a
-# _PATH only when ON. The tree computes none of these names -- its own are _OVERLAY_<c>_DIR
-# and _OVERLAY_<c>_ON -- so the file, included at parse, records without changing a
-# decision; stage0.mk compares TC_OVERLAY_<c>_ON with what a run resolves, and stops a run
-# that differs. Binutils is ON only as the GLOBAL overlay; its narrow rust-link use, on where
-# the binutils overlay is newer, is TC_OVERLAY_BINUTILS_RUSTC_ON. TC_OVERLAY_BINUTILS_SHIM is
-# the shim dir both uses pass to gcc's -B.
 tc_overlay_vars:
-	@echo TC_OVERLAY_BINUTILS_ON := $(if $(_OVERLAY_BINUTILS_ON),TRUE,FALSE) ; \
-	echo TC_OVERLAY_BINUTILS := $(call read_makefile_var,$(firstword $(_OVERLAY_BINUTILS_DIR))/Makefile,PKG_VERS) ; \
-	echo TC_OVERLAY_BINUTILS_DIR := $(firstword $(_OVERLAY_BINUTILS_DIR)) ; \
-	echo TC_OVERLAY_BINUTILS_PATH := $(TC_OVERLAY_BINUTILS_PATH) ; \
-	echo TC_OVERLAY_BINUTILS_SHIM := $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_SHIM)) ; \
-	echo TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH := $(TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH) ; \
-	echo TC_OVERLAY_BINUTILS_RUSTC_ON := $(if $(and $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(strip $(_OVERLAY_BINUTILS_DIR))),TRUE,FALSE) ; \
-	echo TC_OVERLAY_GCC_ON := $(if $(_OVERLAY_GCC_ON),TRUE,FALSE) ; \
-	echo TC_OVERLAY_GCC := $(call read_makefile_var,$(firstword $(_OVERLAY_GCC_DIR))/Makefile,PKG_VERS) ; \
-	echo TC_OVERLAY_GCC_DIR := $(firstword $(_OVERLAY_GCC_DIR)) ; \
-	echo TC_OVERLAY_GCC_PATH := $(TC_OVERLAY_GCC_PATH) ; \
-	echo TC_OVERLAY_RUSTC_ON := $(if $(_OVERLAY_RUSTC_ON),TRUE,FALSE) ; \
-	echo TC_OVERLAY_RUSTC := $(call read_makefile_var,$(firstword $(_OVERLAY_RUSTC_DIR))/Makefile,PKG_VERS) ; \
-	echo TC_OVERLAY_RUSTC_DIR := $(firstword $(_OVERLAY_RUSTC_DIR))
+	@echo TC_BINUTILS_OVERLAY_ON := $(if $(_OVERLAY_BINUTILS_ON),TRUE,FALSE) ; \
+	echo TC_BINUTILS_OVERLAY := $(call read_makefile_var,$(firstword $(_OVERLAY_BINUTILS_DIR))/Makefile,PKG_VERS) ; \
+	echo TC_BINUTILS_OVERLAY_DIR := $(firstword $(_OVERLAY_BINUTILS_DIR)) ; \
+	echo TC_BINUTILS_OVERLAY_PATH := $(TC_BINUTILS_OVERLAY_PATH) ; \
+	echo TC_BINUTILS_OVERLAY_SHIM := $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_SHIM)) ; \
+	echo TC_BINUTILS_OVERLAY_GCC_VENDOR_PATH := $(TC_BINUTILS_OVERLAY_GCC_VENDOR_PATH) ; \
+	echo TC_BINUTILS_OVERLAY_RUSTC_ON := $(if $(and $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(strip $(_OVERLAY_BINUTILS_DIR))),TRUE,FALSE) ; \
+	echo TC_GCC_OVERLAY_ON := $(if $(_OVERLAY_GCC_ON),TRUE,FALSE) ; \
+	echo TC_GCC_OVERLAY := $(call read_makefile_var,$(firstword $(_OVERLAY_GCC_DIR))/Makefile,PKG_VERS) ; \
+	echo TC_GCC_OVERLAY_DIR := $(firstword $(_OVERLAY_GCC_DIR)) ; \
+	echo TC_GCC_OVERLAY_PATH := $(TC_GCC_OVERLAY_PATH) ; \
+	echo TC_RUSTC_OVERLAY_ON := $(if $(_OVERLAY_RUSTC_ON),TRUE,FALSE) ; \
+	echo TC_RUSTC_OVERLAY := $(call read_makefile_var,$(firstword $(_OVERLAY_RUSTC_DIR))/Makefile,PKG_VERS) ; \
+	echo TC_RUSTC_OVERLAY_DIR := $(firstword $(_OVERLAY_RUSTC_DIR))
 
-#####
-
-# The declared TC_SYSROOT has to be the sysroot the toolchain's gcc searches: every -I/-L,
-# SYSROOT and the CMake find root are built on it. Checked here, once gcc exists -- stage0
-# writes tc_vars.mk before it does. LC_ALL=C for the DSM 5.2 gcc.
+# -----------------------------------------------------------------------------
+# tcvars: write them all, once per work dir
+# -----------------------------------------------------------------------------
+# TC_SYSROOT has to be the sysroot the toolchain's gcc searches: every -I and -L, SYSROOT and the
+# CMake find root are built on it. Checked here, once gcc exists: stage0 writes tc_vars.mk
+# before that. LC_ALL=C for the DSM 5.2 gcc.
 .PHONY: tcvars-sysroot-check
 tcvars-sysroot-check:
 	@gcc_sysroot=$$(LC_ALL=C $(TC_WORK_DIR)/$(TC_TARGET)/bin/$(TC_PREFIX)gcc -print-sysroot 2>/dev/null) ; \
@@ -511,7 +477,7 @@ tcvars-sysroot-check:
 ifeq ($(wildcard $(TCVARS_COOKIE)),)
 tcvars: overlay-binutils-warn overlay-rustc-warn generate_tc_vars_mk generate_tc_vars_other $(TCVARS_COOKIE)
 
-# The check before the cookie: a failed one is not skipped next time.
+# The check comes before the cookie: a failed one is not skipped next time.
 $(TCVARS_COOKIE): tcvars-sysroot-check $(POST_TCVARS_TARGET)
 	$(create_target_dir)
 	@touch -f $@

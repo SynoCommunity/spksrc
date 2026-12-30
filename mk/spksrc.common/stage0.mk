@@ -119,15 +119,16 @@ endif
 # -----------------------------------------------------------------------------
 # 3. Refuse a work dir made with other overlays
 # -----------------------------------------------------------------------------
-# The overlays whose state in the work dir (TC_OVERLAY_<c>_ON) is not what this run asks.
-_TC_VARS_OVERLAY_CHANGED := $(strip $(foreach c,BINUTILS GCC RUSTC,$(if $(filter TRUE FALSE,$(TC_OVERLAY_$(c)_ON)),\
-                              $(if $(filter $(TC_OVERLAY_$(c)_ON),$(if $(_OVERLAY_$(c)_ON),TRUE,FALSE)),,$(c)))))
+# The overlays whose state in the work dir (TC_<c>_OVERLAY_ON) is not what this run asks. A
+# work dir from before a variable was renamed has none, and is refused too.
+_TC_VARS_OVERLAY_CHANGED := $(strip $(foreach c,BINUTILS GCC RUSTC,$(if $(wildcard $(WORK_DIR)/tc_vars.overlay.mk),\
+                              $(if $(filter $(TC_$(c)_OVERLAY_ON),$(if $(_OVERLAY_$(c)_ON),TRUE,FALSE)),,$(c)))))
 
 # Its flags (-B<shim>, the overlay gcc) and the verdicts depend.mk keeps there hold for the
 # overlays it was made with, and those only.
 ifneq ($(_TC_VARS_OVERLAY_CHANGED),)
 ifeq ($(filter $(_GOALS_SKIP_STAGE0_CHECKS),$(MAKECMDGOALS)),)
-$(error $(WORK_DIR)/tc_vars.overlay.mk was generated with $(foreach c,$(_TC_VARS_OVERLAY_CHANGED),the $(c) overlay $(if $(filter TRUE,$(TC_OVERLAY_$(c)_ON)),ON,OFF)) and this run has it $(foreach c,$(_TC_VARS_OVERLAY_CHANGED),$(if $(_OVERLAY_$(c)_ON),ON,OFF)): run make clean first)
+$(error $(WORK_DIR)/tc_vars.overlay.mk was generated with $(foreach c,$(_TC_VARS_OVERLAY_CHANGED),the $(c) overlay $(if $(filter TRUE,$(TC_$(c)_OVERLAY_ON)),ON,OFF)) and this run has it $(foreach c,$(_TC_VARS_OVERLAY_CHANGED),$(if $(_OVERLAY_$(c)_ON),ON,OFF)): run make clean first)
 endif
 endif
 

@@ -95,7 +95,7 @@ RUST_STAGE_DIR  = $(RUST_BUILD_ROOT)/host/stage$(TC_RUSTC_STAGE)
 RUST_TOOLS_BIN  = $(RUST_BUILD_ROOT)/host/stage$(TC_RUSTC_STAGE)-tools-bin
 
 # The target gcc this rustc is built with: the stock one, or the gcc overlay when it is
-# active. TC_GCC_SUFFIX and TC_OVERLAY_GCC_PATH both come from overlay.mk, which now
+# active. TC_GCC_SUFFIX and TC_GCC_OVERLAY_PATH both come from overlay.mk, which now
 # resolves here because native-toolchain.mk declares TC_ARCH_SUFFIX.
 #
 # gcc and g++ only: the overlay archive ships no binutils, so ar and ranlib keep coming

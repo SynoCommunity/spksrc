@@ -267,11 +267,11 @@ hand-built path silently resolves to the **vendor** tool the moment an overlay i
 
 | Tool family | Resolved through | Tools |
 |-------------|------------------|-------|
-| gcc | `TC_OVERLAY_GCC_PATH` when `TC_OVERLAY_GCC_ON`, else `TC_PATH` (plus `TC_GCC_SUFFIX`) | `gcc` `g++` `c++` `cpp` `gfortran` |
-| binutils | `TC_OVERLAY_BINUTILS_PATH` when `TC_OVERLAY_BINUTILS_ON`, else `TC_PATH` | `ld` `as` `ar` `nm` `ranlib` `strip` `objdump` `objcopy` `readelf` |
+| gcc | `TC_GCC_OVERLAY_PATH` when `TC_GCC_OVERLAY_ON`, else `TC_PATH` (plus `TC_GCC_SUFFIX`) | `gcc` `g++` `c++` `cpp` `gfortran` |
+| binutils | `TC_BINUTILS_OVERLAY_PATH` when `TC_BINUTILS_OVERLAY_ON`, else `TC_PATH` | `ld` `as` `ar` `nm` `ranlib` `strip` `objdump` `objcopy` `readelf` |
 | anything else | `TC_PATH` | — |
 
-`TC_OVERLAY_<c>_PATH` is empty unless that overlay is *active* for the build (see
+`TC_<c>_OVERLAY_PATH` is empty unless that overlay is *active* for the build (see
 [Overlay switches](../framework/toolchain.md#overlay-switches)), so the call is already
 correct with no overlay and stays correct when one is grafted on — nothing to revisit in
 the package.
