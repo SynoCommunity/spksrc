@@ -61,6 +61,10 @@
 # commands.
 ###############################################################################
 
+# Goals that report on an arch, refused or not: no check stops them, here, in
+# rules/pre-check.mk or in kernel/dependency.mk.
+_GOALS_REPORT := check check-% overlay overlay-% help help-%
+
 ifneq ($(strip $(filter-out noarch,$(ARCH))),)
 ifneq ($(strip $(TCVERSION)),)
 ifneq ($(call tree),toolchain)
@@ -75,7 +79,7 @@ TC_WORK_DIR := $(abspath $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/work)
 # version the arch does not ship, a work dir made with other overlays. cat_PLIST too, which an
 # spk's copy step runs in each dependency with the spk's WORK_DIR: a driver/ has no overlay
 # there, its kernel spk has.
-_GOALS_SKIP_STAGE0_CHECKS := clean clean% %clean dependency-% check check-% overlay overlay-% help help-% cat_PLIST
+_GOALS_SKIP_STAGE0_CHECKS := $(_GOALS_REPORT) clean clean% %clean dependency-% cat_PLIST
 
 # An arch or a version with no toolchain: nothing is built, and no work dir is made.
 _TC_MAKEFILE := $(wildcard $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile)
