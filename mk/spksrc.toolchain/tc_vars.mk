@@ -427,7 +427,7 @@ tc_vars:
 # As the toolchain's Makefile declares it, overlays aside. For reference: nothing includes it.
 .PHONY: tc_synology_vars
 tc_synology_vars:
-	@$(foreach c,BINUTILS GCC GLIBC KERNEL,echo TC_SYNOLOGY_$(c) := $(call read_makefile_var,Makefile,TC_$(c)) ; )
+	@$(foreach c,BINUTILS GCC GLIBC KERNEL,echo TC_$(c)_VENDOR := $(call read_makefile_var,Makefile,TC_$(c)) ; )
 
 # -----------------------------------------------------------------------------
 # tc_vars.overlay.mk: the overlays the arch ships

@@ -40,12 +40,14 @@ _TC_CAP_MK := $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile
 # All in one pass, as "KEY=value" words, rather than one sed each at every parse.
 _TC_CAP_DECL := $(shell sed -n 's/^\(TC_GCC\|TC_GLIBC\|TC_KERNEL\|TC_BINUTILS\) *= *\(.*\)/\1=\2/p' $(_TC_CAP_MK) 2>/dev/null)
 _tc_cap_of    = $(patsubst $(1)=%,%,$(filter $(1)=%,$(_TC_CAP_DECL)))
-TC_GCC      := $(call _tc_cap_of,TC_GCC)
 TC_GLIBC    := $(call _tc_cap_of,TC_GLIBC)
 TC_KERNEL   := $(call _tc_cap_of,TC_KERNEL)
 
 # TC_BINUTILS is the as/ld a build uses: the overlay's when every compile goes through it, or a
-# floor would refuse an arch the overlay has just equipped. TC_BINUTILS_VENDOR is Synology's.
+# floor would refuse an arch the overlay has just equipped. TC_GCC is Synology's until #7391.
+# TC_<X>_VENDOR is always the version Synology ships.
+TC_GCC_VENDOR := $(call _tc_cap_of,TC_GCC)
+TC_GCC := $(TC_GCC_VENDOR)
 TC_BINUTILS_VENDOR := $(call _tc_cap_of,TC_BINUTILS)
 TC_BINUTILS := $(call overlay_binutils_version,$(TC_BINUTILS_VENDOR))
 

@@ -189,10 +189,10 @@ What Synology ships, as the toolchain's own Makefile declares it. `tc_vars.mk` h
 takes, so `TC_BINUTILS` is 2.30 there once the overlay is used; this file keeps the original:
 
 ```makefile
-TC_SYNOLOGY_BINUTILS := 2.25
-TC_SYNOLOGY_GCC := 4.9.3
-TC_SYNOLOGY_GLIBC := 2.20
-TC_SYNOLOGY_KERNEL := 2.6.32
+TC_BINUTILS_VENDOR := 2.25
+TC_GCC_VENDOR := 4.9.3
+TC_GLIBC_VENDOR := 2.20
+TC_KERNEL_VENDOR := 2.6.32
 ```
 
 ### tc_vars.overlay.mk
