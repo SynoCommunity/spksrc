@@ -1,0 +1,16 @@
+# Allow building with the Meson 1.7.0 shipped in the spksrc CI image.
+#
+# Upstream raised the declared floor to 1.11.0, but the build files use no
+# newer Meson features for the options built here (doc/tests disabled);
+# configuration and cross-build succeed with 1.7.0.
+#
+--- ./meson.build.orig
++++ ./meson.build
+@@ -1,6 +1,6 @@
+ project('fontconfig', 'c',
+   version: '2.19.0',
+-  meson_version : '>= 1.11.0',
++  meson_version : '>= 1.7.0',
+   default_options: [
+     'c_std=c11,c99',
+     'buildtype=debugoptimized',
