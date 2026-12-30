@@ -14,8 +14,9 @@ LICENSE  = GPLv2
 CONFIGURE_ARGS  = -Ddoc=disabled
 CONFIGURE_ARGS += -Dtests=disabled
 CONFIGURE_ARGS += -Dcache-build=disabled
+# Force C99: the upstream c11,c99 default picks -std=c11 even on GCC 4.6 (88f6281).
+CONFIGURE_ARGS += -Dc_std=c99
 
 ADDITIONAL_CFLAGS  = -O
-ADDITIONAL_CFLAGS += -std=c99
 
 include ../../mk/spksrc.cross-meson.mk
