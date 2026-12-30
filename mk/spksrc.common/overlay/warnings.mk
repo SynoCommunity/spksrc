@@ -37,7 +37,7 @@ endef
 define OVERLAY_WARN_RUSTC_GCC_FALLBACK
 $(MSG) "*********************************************************************" ; \
 $(MSG) "*** No rust $(OVERLAY_RUSTC_VERSION) overlay built with gcc $(OVERLAY_GCC_VERSION) for [$(_OVERLAY_TC)]" ; \
-$(MSG) "*** Using $(patsubst $(_OVERLAY_TC)_%,%,$(notdir $(_OVERLAY_RUSTC_VENDOR))) instead" ; \
+$(MSG) "*** Using $(patsubst $(_OVERLAY_TC)_%,%,$(notdir $(_OVERLAY_RUSTC_GCC_VENDOR))) instead" ; \
 $(MSG) "*** The rust std is built against the vendor gcc, the C around it is not" ; \
 $(MSG) "*********************************************************************"
 endef

@@ -41,11 +41,11 @@ OVERLAY_BINUTILS_FLAG = $(if $(_OVERLAY_BINUTILS_ON),-B$(OVERLAY_BINUTILS_SHIM))
 # -----------------------------------------------------------------------------
 # So that the next build installs them again. Added to the generic clean, whose own rm the
 # last message announces.
-ifneq ($(strip $(TC_OVERLAY_ALL)),)
+ifneq ($(strip $(_OVERLAYS_ALL)),)
 clean: clean-overlay-consumers
 .PHONY: clean-overlay-consumers
 clean-overlay-consumers:
-	@for d in $(TC_OVERLAY_ALL) ; do \
+	@for d in $(_OVERLAYS_ALL) ; do \
 	  if [ -d "$$d" ] ; then $(MSG) "clean consumer $$(basename $$d)" ; $(MAKE) --no-print-directory -C "$$d" clean ; fi ; \
 	done
 	@$(MSG) "clean toolchain $(TC)"

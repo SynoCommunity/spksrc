@@ -28,7 +28,7 @@
 #   refused   OVERLAY_BINUTILS_REFUSED      OVERLAY_BINUTILS=0 asked beside an active gcc
 #             _OVERLAY_VERSIONS_MISSING     the overlays whose version asked for is not there
 #
-#   shared    TC_OVERLAY_ALL                every overlay dir of the arch, installed with it
+#   shared    _OVERLAYS_ALL                 every overlay dir of the arch, installed with it
 #             RUSTC_LINK_VIA_BINUTILS_OVERLAY
 #                                           the Rust link through the binutils overlay ld
 #             overlay_binutils_version      $(call ...,<vendor>): the as/ld version in use
@@ -133,7 +133,7 @@ _OVERLAY_VERSIONS_MISSING = $(strip $(foreach c,BINUTILS GCC RUSTC,\
 # -----------------------------------------------------------------------------
 # Every overlay of the arch, installed and cleaned with its toolchain whether a build uses it
 # or not. binutils first: the gcc overlay links its as/ld when it installs.
-TC_OVERLAY_ALL := $(_OVERLAY_BINUTILS_ANY) $(_OVERLAY_GCC_ANY) $(_OVERLAY_RUSTC_ENABLED)
+_OVERLAYS_ALL := $(_OVERLAY_BINUTILS_ANY) $(_OVERLAY_GCC_ANY) $(_OVERLAY_RUSTC_ENABLED)
 
 # Those of them this build uses, for their status line.
 _OVERLAYS_ACTIVE = $(foreach c,BINUTILS GCC RUSTC,$(if $(_OVERLAY_$(c)_ON),$(firstword $(_OVERLAY_$(c)_DIR))))
