@@ -18,12 +18,12 @@ _gate_no_tc = $(if $(filter noarch,$(ARCH)),,$(if $(wildcard $(_TC_CAP_MK)),,1))
 # being its own make check, and left out of this package's sections with what they provide
 # (<NS>_DEPENDS, cross/ffmpeg8 for the ffmpeg meta), which the build does not make here
 # either. Not the package itself: spk/ffmpeg8 includes the ffmpeg meta, which names it.
-_gate_meta_all  = $(sort $(foreach n,$(META_NAMESPACES),$(if $(filter $(call tree)/$(notdir $(CURDIR)),spk/$($(n)_PACKAGE)),,$(n))))
+_gate_meta_all  = $(sort $(foreach n,$(_meta_namespaces),$(if $(filter $(call tree)/$(notdir $(CURDIR)),spk/$($(n)_PACKAGE)),,$(n))))
 _gate_meta_spks = $(foreach n,$(_gate_meta_all),spk/$($(n)_PACKAGE))
 _gate_excl      = $(strip $(EXCLUDE_DEPENDS) $(_gate_meta_spks) $(foreach n,$(_gate_meta_all),$($(n)_DEPENDS)))
 # What the metas add to OPTIONAL_DEPENDS, their whole-arch supersets: not followed by the
 # optional walk. But for the package's own namespace, which is its tree.
-_gate_meta_opt  = $(filter-out $(foreach n,$(filter-out $(_gate_meta_all),$(META_NAMESPACES)),$($(n)_DEPENDS)),$(META_OPTIONAL_DEPENDS))
+_gate_meta_opt  = $(filter-out $(foreach n,$(filter-out $(_gate_meta_all),$(_meta_namespaces)),$($(n)_DEPENDS)),$(_meta_optional))
 # The dependencies its Makefile names, without the metas and the optional ones.
 _gate_direct    = $(filter-out $(_gate_excl) $(filter-out $(_DEPEND_CANDIDATES_REQUIRED),$(OPTIONAL_DEPENDS)),$(DEPENDS))
 _gate_root      = $(call tree)/$(notdir $(CURDIR))
@@ -32,7 +32,7 @@ _gate_root      = $(call tree)/$(notdir $(CURDIR))
 # the arch refuses the build. The tree without the metas is then read again, raw with
 # REPORT_OPTIONAL: each package in it says what its own OPTIONAL_DEPENDS came to. Optional
 # is what a third walk adds when OPTIONAL_DEPENDS are followed too, neither into the metas
-# nor into what they add (META_OPTIONAL_DEPENDS). A set difference, not a label carried
+# nor into what they add (_meta_optional). A set difference, not a label carried
 # down the walk: a package under both a required and an optional parent is required.
 _gate_walks = req=$$($(_gate_walk)) ; failed=$$(echo "$$req" | grep '^FAILED ') ; \
 	req=$$(echo "$$req" | grep -v '^FAILED ' | sort -u) ; \
@@ -57,14 +57,14 @@ _gate_sub = echo "$$req" | grep -q "^$$d " || { \
 _gate_subs = if [ $$nreq -gt 0 ] ; then \
 	  $(_DEPEND_WALK_PREP) ; \
 	  for d in $(_gate_direct) ; do $(call _gate_sub) ; done ; \
-	  for d in $(_gate_meta_spks) ; do $(call _gate_sub,-u PRECHECK_TREE_DONE $(foreach m,$(META_NAMESPACES),-u $(m)_PACKAGE)) ; done ; \
+	  for d in $(_gate_meta_spks) ; do $(call _gate_sub,-u PRECHECK_TREE_DONE $(foreach m,$(_meta_namespaces),-u $(m)_PACKAGE)) ; done ; \
 	fi
 
 # This package's own optional dependencies its tree refuses, the count check-brief gives:
-# depend.mk's verdict 0, but for what a meta spk adds there (META_OPTIONAL_DEPENDS) and the
+# depend.mk's verdict 0, but for what a meta spk adds there (_meta_optional) and the
 # versions of a required alternative (_DEPEND_CANDIDATES_REQUIRED): glib-latest passed over for
 # glib-2.66 is a version choice, not an option lost.
-_gate_refused = $(patsubst cross/%,%,$(foreach p,$(sort $(filter-out $(DEPENDS) $(META_OPTIONAL_DEPENDS) $(_DEPEND_CANDIDATES_REQUIRED),$(OPTIONAL_DEPENDS))),$(if $(filter 0,$(_DEPEND_OK_$(subst /,__,$(p)))),$(p))))
+_gate_refused = $(patsubst cross/%,%,$(foreach p,$(sort $(filter-out $(DEPENDS) $(_meta_optional) $(_DEPEND_CANDIDATES_REQUIRED),$(OPTIONAL_DEPENDS))),$(if $(filter 0,$(_DEPEND_OK_$(subst /,__,$(p)))),$(p))))
 
 # Every capability gate in the dependency tree that this arch fails, or nothing when it
 # builds. Pure diagnostic: reads the declared floors across the tree, extracts no toolchain.
