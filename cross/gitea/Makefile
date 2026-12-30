@@ -28,10 +28,10 @@ include ../../mk/spksrc.cross-go.mk
 PATH := $(WORK_DIR)/../../../native/nodejs/work-native/node/bin:$(PATH)
 
 SYNOPKG_PKGVAR = /var/packages/$(PKG_NAME)/var
-CUSTOM_PATH = -X \"gitea.dev/modules/setting.CustomPath=$(SYNOPKG_PKGVAR)/custom\"
-CUSTOM_CONF = -X \"gitea.dev/modules/setting.CustomConf=$(SYNOPKG_PKGVAR)/conf.ini\"
-WORK_PATH = -X \"gitea.dev/modules/setting.AppWorkPath=$(SYNOPKG_PKGVAR)\"
-PID = -X \"gitea.dev/cmd.PIDFile=$(SYNOPKG_PKGVAR)/gitea.pid\"
+CUSTOM_PATH = -X \"code.gitea.io/gitea/modules/setting.CustomPath=$(SYNOPKG_PKGVAR)/custom\"
+CUSTOM_CONF = -X \"code.gitea.io/gitea/modules/setting.CustomConf=$(SYNOPKG_PKGVAR)/conf.ini\"
+WORK_PATH = -X \"code.gitea.io/gitea/modules/setting.AppWorkPath=$(SYNOPKG_PKGVAR)\"
+PID = -X \"code.gitea.io/gitea/modules/setting.PIDFile=$(SYNOPKG_PKGVAR)/gitea.pid\"
 
 ENV += LDFLAGS="$(CUSTOM_PATH) $(CUSTOM_CONF) $(WORK_PATH) $(PID)"
 ENV += TAGS="bindata sqlite_mattn sqlite_unlock_notify"
