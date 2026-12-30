@@ -33,11 +33,11 @@ COOKIE_PREFIX =
 # Written as is to tc_vars.mk, so this file and the packages find a tool in the same place.
 # An overlay's path is set wherever the arch ships it; the tc macro takes it only when that
 # overlay is on.
-TC_PATH                   = $(TC_WORK_DIR)/$(TC_TARGET)/bin/
-TC_OVERLAY_BINUTILS_PATH  = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_BIN)/)
+TC_PATH                  = $(TC_WORK_DIR)/$(TC_TARGET)/bin/
+TC_BINUTILS_OVERLAY_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_BIN)/)
 # The vendor gcc drivers that pass -B to the binutils shim (toolchain/overlay/binutils.mk).
-TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/)
-TC_OVERLAY_GCC_PATH       = $(if $(strip $(_OVERLAY_GCC_DIR)),$(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/bin/)
+TC_BINUTILS_OVERLAY_GCC_VENDOR_PATH = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_GCC_VENDOR_DIR)/)
+TC_GCC_OVERLAY_PATH      = $(if $(strip $(_OVERLAY_GCC_DIR)),$(firstword $(_OVERLAY_GCC_DIR))/work/install/usr/local/bin/)
 
 # -----------------------------------------------------------------------------
 # What CMake and Meson call each tool
@@ -433,10 +433,10 @@ tc_synology_vars:
 # tc_vars.overlay.mk: the overlays the arch ships
 # -----------------------------------------------------------------------------
 # One block each, filled whether this build uses the overlay or not:
-#  TC_OVERLAY_<c>_ON    TRUE or FALSE: this build uses it
-#  TC_OVERLAY_<c>       its version
-#  TC_OVERLAY_<c>_DIR   its directory
-#  TC_OVERLAY_<c>_PATH  its bin directory, trailing slash as in TC_PATH (binutils and gcc). The
+#  TC_<c>_OVERLAY_ON    TRUE or FALSE: this build uses it
+#  TC_<c>_OVERLAY       its version
+#  TC_<c>_OVERLAY_DIR   its directory
+#  TC_<c>_OVERLAY_PATH  its bin directory, trailing slash as in TC_PATH (binutils and gcc). The
 #                       tc macro (macros/tools.mk) takes it only when the overlay is on
 #
 # For binutils, _ON means every compile goes through it, and _RUSTC_ON the Rust link; _SHIM is
@@ -446,20 +446,20 @@ tc_synology_vars:
 # compares the _ON with what a run resolves, and stops a build that differs.
 .PHONY: tc_overlay_vars
 tc_overlay_vars:
-	@echo TC_OVERLAY_BINUTILS_ON := $(if $(_OVERLAY_BINUTILS_ON),TRUE,FALSE) ; \
-	echo TC_OVERLAY_BINUTILS := $(call read_makefile_var,$(firstword $(_OVERLAY_BINUTILS_DIR))/Makefile,PKG_VERS) ; \
-	echo TC_OVERLAY_BINUTILS_DIR := $(firstword $(_OVERLAY_BINUTILS_DIR)) ; \
-	echo TC_OVERLAY_BINUTILS_PATH := $(TC_OVERLAY_BINUTILS_PATH) ; \
-	echo TC_OVERLAY_BINUTILS_SHIM := $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_SHIM)) ; \
-	echo TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH := $(TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH) ; \
-	echo TC_OVERLAY_BINUTILS_RUSTC_ON := $(if $(and $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(strip $(_OVERLAY_BINUTILS_DIR))),TRUE,FALSE) ; \
-	echo TC_OVERLAY_GCC_ON := $(if $(_OVERLAY_GCC_ON),TRUE,FALSE) ; \
-	echo TC_OVERLAY_GCC := $(call read_makefile_var,$(firstword $(_OVERLAY_GCC_DIR))/Makefile,PKG_VERS) ; \
-	echo TC_OVERLAY_GCC_DIR := $(firstword $(_OVERLAY_GCC_DIR)) ; \
-	echo TC_OVERLAY_GCC_PATH := $(TC_OVERLAY_GCC_PATH) ; \
-	echo TC_OVERLAY_RUSTC_ON := $(if $(_OVERLAY_RUSTC_ON),TRUE,FALSE) ; \
-	echo TC_OVERLAY_RUSTC := $(call read_makefile_var,$(firstword $(_OVERLAY_RUSTC_DIR))/Makefile,PKG_VERS) ; \
-	echo TC_OVERLAY_RUSTC_DIR := $(firstword $(_OVERLAY_RUSTC_DIR))
+	@echo TC_BINUTILS_OVERLAY_ON := $(if $(_OVERLAY_BINUTILS_ON),TRUE,FALSE) ; \
+	echo TC_BINUTILS_OVERLAY := $(call read_makefile_var,$(firstword $(_OVERLAY_BINUTILS_DIR))/Makefile,PKG_VERS) ; \
+	echo TC_BINUTILS_OVERLAY_DIR := $(firstword $(_OVERLAY_BINUTILS_DIR)) ; \
+	echo TC_BINUTILS_OVERLAY_PATH := $(TC_BINUTILS_OVERLAY_PATH) ; \
+	echo TC_BINUTILS_OVERLAY_SHIM := $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(OVERLAY_BINUTILS_SHIM)) ; \
+	echo TC_BINUTILS_OVERLAY_GCC_VENDOR_PATH := $(TC_BINUTILS_OVERLAY_GCC_VENDOR_PATH) ; \
+	echo TC_BINUTILS_OVERLAY_RUSTC_ON := $(if $(and $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(strip $(_OVERLAY_BINUTILS_DIR))),TRUE,FALSE) ; \
+	echo TC_GCC_OVERLAY_ON := $(if $(_OVERLAY_GCC_ON),TRUE,FALSE) ; \
+	echo TC_GCC_OVERLAY := $(call read_makefile_var,$(firstword $(_OVERLAY_GCC_DIR))/Makefile,PKG_VERS) ; \
+	echo TC_GCC_OVERLAY_DIR := $(firstword $(_OVERLAY_GCC_DIR)) ; \
+	echo TC_GCC_OVERLAY_PATH := $(TC_GCC_OVERLAY_PATH) ; \
+	echo TC_RUSTC_OVERLAY_ON := $(if $(_OVERLAY_RUSTC_ON),TRUE,FALSE) ; \
+	echo TC_RUSTC_OVERLAY := $(call read_makefile_var,$(firstword $(_OVERLAY_RUSTC_DIR))/Makefile,PKG_VERS) ; \
+	echo TC_RUSTC_OVERLAY_DIR := $(firstword $(_OVERLAY_RUSTC_DIR))
 
 # -----------------------------------------------------------------------------
 # tcvars: write them all, once per work dir
