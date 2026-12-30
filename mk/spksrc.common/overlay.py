@@ -34,8 +34,8 @@ def toolchain(v):
     rustc, which Synology does not ship: an overlay's, or rustup's."""
     o = Overlays(v)
     syno, ovl = [], []
-    for comp, name, vendor in (("BINUTILS", "binutils", v["_ovl_vendor_binutils"] or v["TC_BINUTILS"]),
-                               ("GCC", "gcc", v["TC_GCC_VENDOR"] or v["TC_GCC"])):
+    for comp, name, vendor in (("BINUTILS", "binutils", v["TC_BINUTILS_VENDOR"]),
+                               ("GCC", "gcc", v["TC_GCC_VENDOR"])):
         state, colour = o.state(comp)
         given = o.version(comp) if state == "ON" else state
         if o.refused(comp):
@@ -230,7 +230,7 @@ def overlay(v):
     elif link == "1" and o.shipped("BINUTILS") and not o.missing("BINUTILS"):
         ld = o.version("BINUTILS") + " overlay (rust link only)"
     else:
-        ld = v["_ovl_vendor_binutils"] + " vendor"
+        ld = v["TC_BINUTILS_VENDOR"] + " vendor"
     ovl_sub("RUSTC_LINK_VIA_BINUTILS_OVERLAY=" + (link or "0"), "binutils " + ld)
     if o.missing("RUSTC"):
         pool = o.version("GCC") if o.on("GCC") else v["TC_GCC"]
