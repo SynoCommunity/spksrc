@@ -1,10 +1,12 @@
 PKG_NAME = mesa
 PKG_VERS = 23.3.6
-PKG_EXT = tar.bz2
-PKG_DIST_NAME = $(PKG_NAME)-$(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
+PKG_EXT = tar.xz
+# Official 23.3.6 release tarball mirrored by Spack, with Mesa archive fallback.
+PKG_DIST_NAME = cd3d6c60121dea73abbae99d399dc2facaecde1a8c6bd647e6d85410ff4b577b.$(PKG_EXT)
 PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
-PKG_DIST_SITE = https://gitlab.freedesktop.org/mesa/mesa/-/archive/$(PKG_NAME)-$(PKG_VERS)
-PKG_DIR = $(PKG_NAME)-$(PKG_NAME)-$(PKG_VERS)
+PKG_DIST_SITE = https://mirror.spack.io/_source-cache/archive/cd
+PKG_DIST_MIRRORS = https://archive.mesa3d.org https://mesa.freedesktop.org/archive
+PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS  = cross/libdrm
 DEPENDS += cross/libexpat
