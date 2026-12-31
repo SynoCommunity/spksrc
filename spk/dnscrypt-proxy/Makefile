@@ -1,7 +1,7 @@
 # Package identity
 SPK_NAME = dnscrypt-proxy
 SPK_VERS = 2.1.20
-SPK_REV = 9
+SPK_REV = 8
 SPK_ICON = src/dnscrypt-proxy.png
 
 # Dependencies

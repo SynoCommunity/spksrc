@@ -3,7 +3,7 @@ SPK_VERS = 1.6.2
 SPK_REV = 27
 SPK_ICON = src/chromaprint.png
 
-FFMPEG_PACKAGE = ffmpeg7
+FFMPEG_PACKAGE = ffmpeg8
 DEPENDS = cross/chromaprint
 
 STARTABLE = no
