@@ -1,4 +1,4 @@
-# Based on SABnzbd 5.2.0 requirements.txt, December 15, 2026
+# Based on SABnzbd 5.2.1 requirements.txt, December 30, 2026
 
 cffi==2.1.1
 charset_normalizer==3.5.3
