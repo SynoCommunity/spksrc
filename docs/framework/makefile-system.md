@@ -20,8 +20,9 @@ The `mk/` directory contains all makefile includes, organized by function:
 | `spksrc.rules.mk` | Rules entry point (`clean`, `smart-clean`, `changelog`, `rustup`); aggregates `dependency-tree.mk` + `generate-digests.mk` |
 | `spksrc.rules/dependency.mk` | Dependency resolution and build |
 | `spksrc.rules/dependency-tree.mk` | Dependency graph |
+| `spksrc.rules/gates.mk` | What makes a package refuse an arch |
 | `spksrc.rules/generate-digests.mk` | Digests generation |
-| `spksrc.rules/pre-check.mk` | Pre-build validation |
+| `spksrc.rules/pre-check.mk` | Pre-build validation: stops a build the gates refuse |
 | `spksrc.rules/status.mk` | Build status tracking |
 | `spksrc.rules/supported.mk` | Arch/version support (`build-arch-*` targets) |
 | `spksrc.rules/tests.mk` | Test harness rules |
@@ -193,6 +194,7 @@ spksrc.rules/
 ├── depend.mk                 # dependency resolution/build
 ├── dependency.mk             # builds the DEPENDS, in order
 ├── dependency-tree.mk        # dependency graph
+├── gates.mk                  # what makes a package refuse an arch, for pre-check.mk and dependency-tree.mk
 ├── generate-digests.mk       # digests generation
 ├── overlay.mk                # make overlay / overlay-<arch>-<tcvers>: the overlay report
 ├── pre-check.mk              # pre-build validation

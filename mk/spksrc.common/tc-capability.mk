@@ -15,8 +15,8 @@
 # An UNSUPPORTED_ARCHS list says where a package fails, not why, and has to be checked again
 # each time a toolchain moves. A floor stays right on its own.
 #
-# A floor REFUSES the arch: a failed one adds its reason to TC_CAPABILITY_UNSUPPORTED, which
-# pre-check.mk turns into the error, next to UNSUPPORTED_ARCHS. A package that must instead
+# A floor REFUSES the arch: a failed one adds its reason to TC_CAPABILITY_UNSUPPORTED, one
+# of the rules of rules/gates.mk, next to UNSUPPORTED_ARCHS. A package that must instead
 # CHOOSE between versions of itself (the cross/<pkg> virtuals) compares TC_GCC, TC_GLIBC,
 # TC_KERNEL or TC_RUSTC with version_ge directly.
 ###############################################################################

@@ -126,6 +126,18 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 31st 2026 — the rules that refuse an arch are written once, in gates.mk (#7973)"
+
+    - **`make check` and a build now always agree.** `make check` answered OK where the build
+      was refused: `INSTALLER_SCRIPT` on DSM 7, kernel modules with no kernel for any sub-arch,
+      `REQUIRE_KERNEL` without modules on a generic arch.
+    - **A build is no longer refused for a similar name:** `UNSUPPORTED_ARCHS = alpine4k`
+      refused `alpine` too.
+    - **The error names the package's own reason:** `not supported by homeassistant: DSM 7.1 <
+      7.2`. It gave only the number of failed checks, but for a toolchain floor.
+    - **How:** `spksrc.rules/gates.mk` has each rule, as the reason to print. `pre-check.mk`
+      stops the build on it, `dependency-tree.mk` reports it during a walk.
+
 ??? note "December 30th 2026 — clearer names for the toolchain and overlay versions; make clean needed (#7966)"
 
     - **Run `make clean` in work directories made before this.** A build there stops and asks
