@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "December 31st 2026 — the rules that refuse an arch are written once, in gates.mk (#NNNN)"
+??? note "December 31st 2026 — the rules that refuse an arch are written once, in gates.mk (#7973)"
 
     - **`make check` and a build now always agree.** `make check` answered OK where the build
       was refused: `INSTALLER_SCRIPT` on DSM 7, kernel modules with no kernel for any sub-arch,
