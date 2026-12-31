@@ -15,6 +15,8 @@
 #
 ###############################################################################
 
+include $(BASEDIR)/mk/spksrc.rules/gates.mk
+
 # Not for dependency targets, for the goals that report on a refused arch (_GOALS_REPORT,
 # spksrc.common.mk), nor for download-wheels, which only downloads wheel sources, without an arch.
 ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter $(_GOALS_REPORT) download-wheels,$(MAKECMDGOALS))),)
@@ -23,7 +25,6 @@ ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter $(_GOALS_REPORT) download-whe
 # 1. What this package refuses
 # -----------------------------------------------------------------------------
 # The reasons, comma-joined; empty when it accepts the arch.
-include $(BASEDIR)/mk/spksrc.rules/gates.mk
 _PRECHECK_OWN := $(_refused_reasons)
 
 # -----------------------------------------------------------------------------
