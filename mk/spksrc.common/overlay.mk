@@ -18,7 +18,8 @@
 #             _OVERLAY_<c>_ON         requested AND available
 #             OVERLAY_BINUTILS_ASKED  OVERLAY_BINUTILS as the first make was given it,
 #                                     carried to every sub-make: 0 is refused beside gcc
-#             OVERLAY_GCC_ASKED       likewise for OVERLAY_GCC, off for packages for now
+#             OVERLAY_GCC_ASKED       OVERLAY_GCC before gcc.mk turns it off for packages, for
+#                                     make overlay to show. Goes with #7391
 #
 #   degraded  OVERLAY_BINUTILS_MISSING      wanted, arch ships none
 #             OVERLAY_GCC_NO_BINUTILS       wanted, but no binutils overlay to drive
@@ -72,22 +73,12 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 #
 # Set before the components: the rust pool and _OVERLAY_RUSTC_DIR (rustc.mk) are immediate
 # (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an unset switch
-# while everything later sees the default.
+# while everything later sees the default. gcc.mk turns OVERLAY_GCC off for packages.
 OVERLAY_RUSTC    ?= 1
 OVERLAY_BINUTILS ?= 1
 OVERLAY_GCC      ?= 0
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
-# What the first make was asked, for make overlay to show as N/A. Has to come before the
-# override below, which leaves 0 whatever was asked.
-ifeq ($(origin OVERLAY_GCC_ASKED),undefined)
-OVERLAY_GCC_ASKED := $(OVERLAY_GCC)
-endif
-# Off outside native/, where native/rustc-1.98 builds with it: packages compile with the vendor
-# gcc. To remove with #7391, which sets the default above to 1.
-ifneq ($(call tree),native)
-override OVERLAY_GCC := 0
-endif
 
 _OVERLAY_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))overlay
 
