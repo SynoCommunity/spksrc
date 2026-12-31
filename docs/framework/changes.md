@@ -135,6 +135,8 @@ If you only read one thing, read this. The details are in the dated log below.
       them again each time. New macro: `$(call memo,<function>,<a>,<b>)`.
     - **Optional dependencies share their walks:** the trees of all the `$(call depend,...)`
       candidates are read together, a dependency they have in common once.
+    - **A build walks its tree once.** When the *Dependency checks* line says OK, the pre-check
+      that follows does not walk the same tree again. On a refusal it does, and stops the build.
     - **The rustup installer runs only when rustup is missing.** Otherwise a toolchain does
       `rustup self update`.
 

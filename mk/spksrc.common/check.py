@@ -257,9 +257,9 @@ def check(v):
 
 
 def brief(v):
-    """The verdict, last of what an arch build starts with."""
+    """The verdict, last of what an arch build starts with. 0 when the arch is accepted."""
     if no_toolchain(v):
-        return 0
+        return 2
     t = Tree(v.walk)
     details = "check-" + v["REPORT_TARGET"]
     why = refused(v, t)
@@ -275,7 +275,7 @@ def brief(v):
         left = v.words("_gate_refused")
         note = "%s %s%s optional refused (%s)%s" % (GREY, DIM, len(left), ", ".join(left), RST) if left else ""
         start_line("Dependency checks", True, note, details)
-    return 0
+    return 2 if why else 0
 
 
 if __name__ == "__main__":

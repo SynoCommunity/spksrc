@@ -34,7 +34,8 @@ _PRECHECK_OWN := $(_refused_reasons)
 # would split on. The required dependencies only, and this package again, as make check has them.
 #
 # Once per WORK_DIR: PRECHECK_TREE_DONE, exported in step 3, skips it in the sub-makes, which
-# build this same tree. Not without a version: an ARCH the package forces (noarch) has none yet.
+# build this same tree, and build-arch-% sets it when its check-brief accepted the tree. Not
+# without a version: an ARCH the package forces (noarch) has none yet.
 ifneq ($(strip $(TCVERSION)),)
 ifneq ($(PRECHECK_TREE_DONE),$(WORK_DIR))
 _PRECHECK_TREE := $(shell DEPENDENCY_WALK=1 $(MAKE) -s --no-print-directory dependency-unsupported \
