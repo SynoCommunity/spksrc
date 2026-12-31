@@ -93,8 +93,7 @@ _STATUS_ENV = STATUS_LOG="$(STATUS_LOG)" _STATUS_ACTIVE="$(notdir $(_OVERLAYS_AC
 ifneq ($(call is_true,$(PSTAT)),)
 # GNU time(1) by path, not by name: under bash "time" is a keyword that rejects -o, and
 # the recipes that pipe need bash for pipefail. Empty if absent, which disables PSTAT.
-ifeq ($(origin TIME_CMD),undefined)
-TIME_CMD := $(shell command -v time 2>/dev/null)
-endif
+TIME_CMD = $(call memo,_time_cmd)
+_time_cmd = $(shell command -v time 2>/dev/null)
 PSTAT_TIME = $(TIME_CMD) -o $(_STATUS_LOG_OWN) --append --quiet
 endif

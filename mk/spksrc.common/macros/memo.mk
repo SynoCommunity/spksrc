@@ -7,6 +7,7 @@
 # Macro: a function's result, computed once per make process
 #
 #   version_ge = $(call memo,_version_ge,$(1),$(2))
+#   NCPUS      = $(call memo,_nproc)
 #
 # common.mk is read several times per parse and asks the same questions at each read, each
 # answer a forked shell. The first answer is kept in _MEMO_<function>_<a>_<b> and returned
