@@ -30,6 +30,8 @@ DEPENDS += cross/libde265
 DEPENDS += cross/x265
 DEPENDS += cross/libaom-latest
 DEPENDS += cross/highway
+DEPENDS += cross/libraw
+DEPENDS += cross/libjxl
 
 HOMEPAGE = https://www.libvips.org
 COMMENT  = libvips is a fast image processing library with low memory needs.
@@ -37,10 +39,16 @@ LICENSE  = LGPLv2
 
 CONFIGURE_ARGS  = -Ddeprecated=false
 CONFIGURE_ARGS += -Dexamples=false
+CONFIGURE_ARGS += -Dtests=false
+CONFIGURE_ARGS += -Dtools=false
+CONFIGURE_ARGS += -Dman=false
+CONFIGURE_ARGS += -Dpo=false
 CONFIGURE_ARGS += -Dintrospection=disabled
 CONFIGURE_ARGS += -Dmodules=disabled
 CONFIGURE_ARGS += -Dheif=enabled
 CONFIGURE_ARGS += -Dheif-module=disabled
+CONFIGURE_ARGS += -Draw=enabled
+CONFIGURE_ARGS += -Djpeg-xl=enabled
 CONFIGURE_ARGS += -Dcplusplus=true
 
 POST_INSTALL_TARGET = libvips_post_install
