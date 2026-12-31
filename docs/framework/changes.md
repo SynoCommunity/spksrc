@@ -128,8 +128,9 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ??? note "December 31st 2026 — make starts a build faster (#7887)"
 
-    - **The first read of a package takes about half the time.** tvheadend on x64-7.1: 1.5 s,
-      it took 2.8 s; synocli-file 1.2 s, it took 2.2 s. Verdicts and dependencies are the same.
+    - **A build starts its work sooner:** tvheadend on x64-7.1 after 1.8 s, it took 4.5 s. The
+      first read of a package takes about half the time: 1.5 s for tvheadend, it took 2.8 s;
+      1.3 s for synocli-file, it took 2.2 s. Verdicts and dependencies are the same.
     - **Repeated shell lookups are kept:** `version_ge` and the like, `read_makefile_var`, the
       versions a toolchain declares. `spksrc.common.mk` is read several times per make, and ran
       them again each time. New macro: `$(call memo,<function>,<a>,<b>)`.
