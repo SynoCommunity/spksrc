@@ -23,7 +23,8 @@ tree = $(notdir $(patsubst %/,%,$(dir $(patsubst %/,%,$(or $(1),$(CURDIR))))))
 # raw text: a reference inside it is not expanded. Empty when the file or the line is absent.
 # A comment after the value is left out, and so are the blanks before it, as make itself
 # leaves the comment out of the value: SPK_REV = 9 # unreleased reads 9.
-read_makefile_var = $(shell sed -n '/^$(2)[[:space:]]*[:?]*=/{s/^[^=]*=[[:space:]]*//;s/#.*//;s/[[:space:]]*$$//;p;}' $(1) 2>/dev/null)
+read_makefile_var = $(call memo,_read_makefile_var,$(1),$(2))
+_read_makefile_var = $(shell sed -n '/^$(2)[[:space:]]*[:?]*=/{s/^[^=]*=[[:space:]]*//;s/#.*//;s/[[:space:]]*$$//;p;}' $(1) 2>/dev/null)
 
 # Macro: locate a toolchain tool
 #
