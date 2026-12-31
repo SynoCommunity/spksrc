@@ -61,10 +61,6 @@
 # commands.
 ###############################################################################
 
-# Goals that report on an arch, refused or not: no check stops them, here, in
-# rules/pre-check.mk or in kernel/dependency.mk.
-_GOALS_REPORT := check check-% overlay overlay-% help help-%
-
 ifneq ($(strip $(filter-out noarch,$(ARCH))),)
 ifneq ($(strip $(TCVERSION)),)
 ifneq ($(call tree),toolchain)

@@ -63,6 +63,10 @@ space := $(empty) $(empty)
 # For literal ',' in $(eval ...) contexts interpreted as individual arguments -> $(eval -Wl$(,)--rpath-link$(,)/some/path)
 , := ,
 
+# Goals that report on an arch, refused or not: no check stops them (common/stage0.mk,
+# rules/pre-check.mk, kernel/dependency.mk).
+_GOALS_REPORT := check check-% overlay overlay-% help help-%
+
 # Ahead of every include below, not further down the file: an included makefile that uses
 # these in a `:=` assignment expands them at its own parse, and would otherwise get empty.
 # Load macros early

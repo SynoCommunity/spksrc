@@ -15,7 +15,7 @@
 ###############################################################################
 
 # Disabled for dependency targets, for the goals that report on a refused arch (_GOALS_REPORT,
-# stage0.mk), and for download-wheels, which only downloads wheel sources, without an arch.
+# spksrc.common.mk), and for download-wheels, which only downloads wheel sources, without an arch.
 ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter $(_GOALS_REPORT) download-wheels,$(MAKECMDGOALS))),)
 
 # SPK_FOLDER    
