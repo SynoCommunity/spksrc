@@ -391,7 +391,29 @@ _why_optional = $(foreach p,$(sort $(filter-out $(_meta_optional),$(OPTIONAL_DEP
 #    own OPTIONAL_DEPENDS when the context is set. WORK_DIR goes with them,
 #    as depend.mk sends it through $(ENV) for a real build: the walk then
 #    reads the root's tc_vars.mk instead of writing one per package visited.
+#  - Under DEP_WALK_SHARED, a directory depend.mk gives to walks that run side by side, no
+#    stamp: the first to reach a dependency keeps what its walk prints there, whole, and the
+#    others print that. The lock makes them wait for it, or walk too after a minute.
+#    DEP_WALK_PATH, the dependencies above, stops a loop, as the stamp does.
 # -------------------------------------------------------------------
+_dep_walk = DEPENDENCY_WALK=1 \
+	$(MAKE) -s --output-sync=target \
+		-C ../../$$dep \
+		WORK_DIR=$(WORK_DIR) \
+		$(if $(REPORT_UNSUPPORTED),REPORT_UNSUPPORTED=1) \
+		$(if $(WALK_OPTIONAL_DEPENDS),WALK_OPTIONAL_DEPENDS=1) \
+		$(if $(ARCH),ARCH=$(ARCH)) \
+		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
+		dependency-flat-mk
+_dep_walk_shared = case " $(DEP_WALK_PATH) " in *" $$dep "*) exit 0 ;; esac; \
+	f="$(DEP_WALK_SHARED)/$$(echo $$dep | sed 's|/|__|g')"; \
+	exec 9>"$$f.lock"; flock -w 60 9; \
+	if [ ! -f "$$f" ]; then \
+	   out=$$(DEP_WALK_PATH="$(DEP_WALK_PATH) $$dep" $(_dep_walk) 9>&-) || { echo "$$out"; exit 1; }; \
+	   echo "$$out" | awk '!s[$$0]++' > "$$f.$$$$" && mv "$$f.$$$$" "$$f"; \
+	fi; \
+	cat "$$f"
+
 .PHONY: dep-flat-mk-%
 dep-flat-mk-%: | $(DEP_FLAT_STAMP_DIR)
 	@raw=$*; \
@@ -401,16 +423,7 @@ dep-flat-mk-%: | $(DEP_FLAT_STAMP_DIR)
 	   *" $$dep "*) exit 0 ;; \
 	esac; \
 	echo "$${dep_type} $${dep}"; \
-	$(call dep_seen,$(DEP_FLAT_STAMP_DIR),$$dep) && exit 0; \
-	DEPENDENCY_WALK=1 \
-	$(MAKE) -s --output-sync=target \
-		-C ../../$$dep \
-		WORK_DIR=$(WORK_DIR) \
-		$(if $(REPORT_UNSUPPORTED),REPORT_UNSUPPORTED=1) \
-		$(if $(WALK_OPTIONAL_DEPENDS),WALK_OPTIONAL_DEPENDS=1) \
-		$(if $(ARCH),ARCH=$(ARCH)) \
-		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
-		dependency-flat-mk
+	$(if $(DEP_WALK_SHARED),$(_dep_walk_shared),$(call dep_seen,$(DEP_FLAT_STAMP_DIR),$$dep) && exit 0; $(_dep_walk))
 
 # -------------------------------------------------------------------
 # dependency-unsupported
