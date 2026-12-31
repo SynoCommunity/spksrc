@@ -148,6 +148,8 @@ spksrc.common/
 ├── logs.mk                   # logging helpers
 ├── help.py                   # prints make help
 ├── report.py                 # what the printing scripts share: colours, make's variables
+├── overlay.py                # prints make overlay, and its lines at a build's start
+├── check.py                  # prints make check, and its verdict at a build's start
 ├── macros.mk                 # GNU Make helper macros, one file per theme:
 ├── macros/
 │   ├── archs.mk              #   which toolchain an overlay or its producer stands for, at which revision

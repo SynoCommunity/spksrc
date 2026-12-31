@@ -14,10 +14,9 @@
 #
 ###############################################################################
 
-# Disabled for dependency targets, for the check goal -- whose whole job is to REPORT
-# the gates this arch fails, which a fatal pre-check would cut short at the first one --
-# and for download-wheels, which only downloads wheel sources and runs without an arch.
-ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter check download-wheels,$(MAKECMDGOALS))),)
+# Disabled for dependency targets, for the goals that report on a refused arch (_GOALS_REPORT,
+# spksrc.common.mk), and for download-wheels, which only downloads wheel sources, without an arch.
+ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter $(_GOALS_REPORT) download-wheels,$(MAKECMDGOALS))),)
 
 # SPK_FOLDER    
 # name of the spk package folder

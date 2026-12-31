@@ -27,6 +27,15 @@
 # order of the Makefile.
 ###############################################################################
 
+# -----------------------------------------------------------------------------
+# Where the walks run, make check's too
+# -----------------------------------------------------------------------------
+# A walk that has alternatives to resolve in turn is already there, and stays. The toolchain's
+# identity is copied ahead of the walks, or each would write it, in parallel.
+_DEPEND_WALK_DIR = $(if $(filter depends,$(notdir $(WORK_DIR))),$(WORK_DIR),$(WORK_DIR)/depends)
+_DEPEND_WALK_PREP = mkdir -p $(_DEPEND_WALK_DIR) && \
+    { [ $(_DEPEND_WALK_DIR) = $(WORK_DIR) ] || cp -p $(addprefix $(WORK_DIR)/tc_vars,.mk .overlay.mk .synology.mk) $(_DEPEND_WALK_DIR) 2>/dev/null || : ; }
+
 ifneq ($(strip $(_DEPEND_LIST)),)
 ifneq ($(and $(ARCH),$(TCVERSION)),)
 
@@ -73,22 +82,19 @@ endif
 # -----------------------------------------------------------------------------
 # Compute the missing verdicts, and add them to the cache
 # -----------------------------------------------------------------------------
-# One walk per candidate, in parallel. A walk that has alternatives to resolve in turn is
-# already in the walk directory, and stays there.
-_DEPEND_WALK_DIR = $(if $(filter depends,$(notdir $(WORK_DIR))),$(WORK_DIR),$(WORK_DIR)/depends)
-_DEPEND_WANTED = $(if $(filter 1,$(DEPENDENCY_WALK)),$(_DEPEND_CANDIDATES_REQUIRED),$(_DEPEND_CANDIDATES))
+# One walk per candidate, in parallel. A walk computes the required ones only, unless
+# REPORT_OPTIONAL (make check) asks what each package's optional dependencies came to.
+_DEPEND_WANTED = $(if $(and $(filter 1,$(DEPENDENCY_WALK)),$(if $(filter 1,$(REPORT_OPTIONAL)),,1)),$(_DEPEND_CANDIDATES_REQUIRED),$(_DEPEND_CANDIDATES))
 _DEPEND_MISSING = $(strip $(foreach p,$(_DEPEND_WANTED),$(if $(filter undefined,$(origin $(call _depend_var,$(p)))),$(p))))
 ifneq ($(_DEPEND_MISSING),)
 # "<var> := 1" when the dependency's tree is clear, 0 when anything in it refuses the arch,
 # then the files of that tree, both from one walk. Only its UNSUPPORTED and SOURCES lines
-# count: a toolchain bootstrap shares the walk's stdout. The toolchain's identity is copied
-# ahead of the walks, or each would write it, in parallel.
-_DEPEND_NEW := $(shell mkdir -p $(_DEPEND_WALK_DIR) && \
-    { [ $(_DEPEND_WALK_DIR) = $(WORK_DIR) ] || cp -p $(addprefix $(WORK_DIR)/tc_vars,.mk .overlay.mk .synology.mk) $(_DEPEND_WALK_DIR) 2>/dev/null || : ; } ; \
+# count: a toolchain bootstrap shares the walk's stdout.
+_DEPEND_NEW := $(shell $(_DEPEND_WALK_PREP) ; \
     printf '%s\n' $(_DEPEND_MISSING) | xargs -P $$(nproc) -I{} sh -c ' \
       v=$$(echo {} | sed "s|/|__|g") ; \
       out=$$(env -u RUN_ID -u DEP_FLAT_STAMP_DIR -u SPK_LIST_STAMP_DIR DEPENDENCY_WALK=1 \
-                 $(MAKE) -s --no-print-directory -C $(BASEDIR)/{} dependency-flat-raw REPORT_UNSUPPORTED=1 \
+                 $(MAKE) -s --no-print-directory -C $(BASEDIR)/{} dependency-flat-raw REPORT_UNSUPPORTED=1 REPORT_OPTIONAL= \
                  ARCH=$(ARCH) TCVERSION=$(TCVERSION) WORK_DIR=$(_DEPEND_WALK_DIR) 2>/dev/null \
              | grep -E "^(UNSUPPORTED|SOURCES) ") ; \
       if echo "$$out" | grep -q "^UNSUPPORTED " ; then echo "_DEPEND_OK_$$v~:=~0" ; else echo "_DEPEND_OK_$$v~:=~1" ; fi ; \

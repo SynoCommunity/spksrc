@@ -67,7 +67,7 @@ else
 KERNEL_DEPEND = $(filter $(addsuffix -$(KO_TCVERSION),$(filter-out $(UNSUPPORTED_ARCHS),$(shell sed -n -e '/TC_ARCH/ s/.*= *//p' ../../toolchain/syno-$(KO_ARCH)-$(KO_TCVERSION)/Makefile 2>/dev/null))), $(filter $(LEGACY_ARCHS),$(AVAILABLE_KERNEL)))
 REMOVE_FROM_GENERIC_ARCHS += $(filter-out $(patsubst %-$(KO_TCVERSION),%,$(KERNEL_DEPEND)),$(TC_ARCH))
 # A generic arch none of whose sub-archs has a kernel the package supports
-ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter check,$(MAKECMDGOALS)),$(if $(KO_TCVERSION),,1),$(strip $(KERNEL_DEPEND))),)
+ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter $(_GOALS_REPORT),$(MAKECMDGOALS)),$(if $(KO_TCVERSION),,1),$(strip $(KERNEL_DEPEND))),)
 $(call precheck_fatal,Arch '$(ARCH)-$(TCVERSION)' is not supported by $(SPK_NAME): none of its sub-archs is)
 endif
 endif

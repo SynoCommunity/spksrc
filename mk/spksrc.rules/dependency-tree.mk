@@ -301,6 +301,7 @@ dependency-tree:
 # correct set of dependencies is traversed for the given toolchain context,
 # and REPORT_UNSUPPORTED with them, so a caller asking for verdicts gets the
 # "UNSUPPORTED <pkg> <reason>" lines interleaved with the "TYPE dep/path" ones.
+# Under it too, a walk that stops says why, make's own errors as "FAILED <error>".
 # Cleans up the stamp directory on completion.
 # -------------------------------------------------------------------
 .PHONY: dependency-flat-raw
@@ -309,8 +310,8 @@ dependency-flat-raw:
 		$(if $(ARCH),ARCH=$(ARCH)) \
 		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
 		$(if $(REPORT_UNSUPPORTED),REPORT_UNSUPPORTED=1) \
-		dependency-flat-mk 2>/dev/null || true
-	@rm -rf $(DEP_FLAT_STAMP_DIR)
+		dependency-flat-mk 2>$(if $(REPORT_UNSUPPORTED),$(DEP_FLAT_STAMP_DIR).err || sed -n '/\*\*\*/s/^/FAILED /p' $(DEP_FLAT_STAMP_DIR).err,/dev/null || true)
+	@rm -rf $(DEP_FLAT_STAMP_DIR) $(DEP_FLAT_STAMP_DIR).err
 
 # -------------------------------------------------------------------
 # dependency-flat
@@ -333,8 +334,10 @@ dependency-flat:
 		| sort -u
 
 # -------------------------------------------------------------------
-# Why this package refuses this arch, in the shape pre-check.mk reports it. Four parts:
+# Why this package refuses this arch, in the shape pre-check.mk reports it. Its parts:
 #
+#   _why_disabled         a BROKEN or DISABLED file in its directory
+#   _why_kernel           kernel modules to build, and no kernel source for the arch
 #   _why_reason           the optional UNSUPPORTED_ARCHS_REASON, parenthesised
 #   _why_arch_list        refused by an arch list, the two lists named apart
 #   _why_dsm_window       refused by the DSM/SRM window
@@ -355,7 +358,13 @@ _why_dsm_window      = $(strip \
   $(if $(and $(REQUIRED_MAX_DSM),$(call version_ge,$(TCVERSION),3.0),$(call version_gt,$(TCVERSION),$(REQUIRED_MAX_DSM))),DSM $(TCVERSION) > $(REQUIRED_MAX_DSM)) \
   $(if $(and $(REQUIRED_MIN_SRM),$(call version_lt,$(TCVERSION),3.0),$(call version_lt,$(TCVERSION),$(REQUIRED_MIN_SRM))),SRM $(TCVERSION) < $(REQUIRED_MIN_SRM)))
 
-_why_unsupported     = $(call comma_append,$(call comma_append,$(TC_CAPABILITY_UNSUPPORTED),$(_why_arch_list)),$(_why_dsm_window))
+_why_disabled        = $(if $(wildcard BROKEN),broken package,$(if $(wildcard DISABLED),disabled package))
+
+_why_kernel          = $(if $(and $(REQUIRE_KERNEL),$(REQUIRE_KERNEL_MODULE),$(TCVERSION)),\
+                     $(if $(filter $(ARCH),$(GENERIC_ARCHS))$(filter $(ARCH)-$(TCVERSION),$(AVAILABLE_KERNEL)),,no kernel source for $(ARCH)-$(TCVERSION)))
+
+_why_package         = $(call comma_append,$(_why_disabled),$(strip $(_why_kernel)))
+_why_unsupported     = $(call comma_append,$(call comma_append,$(call comma_append,$(_why_package),$(TC_CAPABILITY_UNSUPPORTED)),$(_why_arch_list)),$(_why_dsm_window))
 
 # -------------------------------------------------------------------
 # dependency-flat-mk
@@ -373,6 +382,23 @@ _walk_sources = $(sort $(foreach f,$(patsubst $(BASEDIR)/%,%,$(filter $(BASEDIR)
 dependency-flat-mk: $(DEP_FLAT_TARGETS_MK)
 	@$(if $(and $(strip $(REPORT_UNSUPPORTED)),$(strip $(_why_unsupported))),echo "UNSUPPORTED $(call tree)/$(notdir $(CURDIR)) $(_why_unsupported)",true)
 	@$(if $(strip $(REPORT_UNSUPPORTED)),echo "SOURCES $(_walk_sources)",true)
+	@$(if $(filter 1,$(REPORT_OPTIONAL)),$(_why_optional)) true
+
+# The metas this package uses, for make check: only their files (spk-meta/) set META_DEPENDS.
+# Then what they add to OPTIONAL_DEPENDS, which comes from them, not left out by the package.
+_meta_namespaces = $(foreach n,PYTHON FFMPEG VIDEODRV,$(if $(filter $(META_DEPENDS),$($(n)_DEPENDS)),$(n)))
+_meta_optional = $(foreach n,$(_meta_namespaces),$(or $($(n)_OPTIONAL_DEPENDS),$($(n)_DEPENDS)))
+
+# Under REPORT_OPTIONAL (make check), what each of this package's own OPTIONAL_DEPENDS came
+# to: "OPTIONAL <tree>/<pkg> <dep> used|refused|unpicked|absent opt|req [taken]", from depend.mk's
+# verdict -- in DEPENDS, its tree refuses the arch, another alternative taken, or no verdict
+# (not declared for this arch, which make check shows only when a gate explains it) -- and
+# whether it is an optional dependency or a required alternative (a|b with no switch, a
+# virtual package). What a meta adds (_meta_optional) is not reported.
+_opt_state   = $(if $(filter $(1),$(DEPENDS)),used,$(if $(filter 0,$(_DEPEND_OK_$(subst /,__,$(1)))),refused,$(if $(filter 1,$(_DEPEND_OK_$(subst /,__,$(1)))),unpicked,absent)))
+# The alternative taken over an unpicked one: in the same $(call depend,a|b) call, in DEPENDS.
+_opt_taken   = $(firstword $(foreach n,$(_DEPEND_LIST),$(if $(filter $(1),$(subst |, ,$(_DEPEND_$(n)_PKGS))),$(filter-out $(1),$(_DEPEND_$(n)_DEP)))))
+_why_optional = $(foreach p,$(sort $(filter-out $(_meta_optional),$(OPTIONAL_DEPENDS))),$(if $(call _opt_state,$(p)),echo "OPTIONAL $(call tree)/$(notdir $(CURDIR)) $(p) $(call _opt_state,$(p)) $(if $(filter $(p),$(_DEPEND_CANDIDATES_REQUIRED)),req,opt) $(call _opt_taken,$(p))" ;))
 
 # -------------------------------------------------------------------
 # dep-flat-mk-%
@@ -420,7 +446,8 @@ dep-flat-mk-%: | $(DEP_FLAT_STAMP_DIR)
 #     <tree>/<package> <reason>[, <reason>...]
 # Empty output means the whole tree accepts it. The same stamped walk as dependency-flat, so
 # a diamond is visited once and OPTIONAL_DEPENDS stay out unless WALK_OPTIONAL_DEPENDS asks
-# for them. The sed keeps only verdicts: stage0's bootstrap notice shares this stdout.
+# for them. The sed keeps the verdicts, and the FAILED lines of a walk that stopped: stage0's
+# bootstrap notice shares this stdout.
 # -------------------------------------------------------------------
 .PHONY: dependency-unsupported
 dependency-unsupported:
@@ -428,7 +455,7 @@ dependency-unsupported:
 		$(if $(ARCH),ARCH=$(ARCH)) \
 		$(if $(TCVERSION),TCVERSION=$(TCVERSION)) \
 		dependency-flat-raw \
-		| sed -n 's/^UNSUPPORTED //p' \
+		| sed -n -e 's/^UNSUPPORTED //p' -e '/^FAILED /p' \
 		| sort -u
 
 # -------------------------------------------------------------------
