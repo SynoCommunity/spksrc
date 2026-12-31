@@ -1,6 +1,6 @@
 SPK_NAME = ffsync
 SPK_VERS = 0.25.2
-SPK_REV = 14
+SPK_REV = 15
 SPK_ICON = src/ffsync.png
 
 DEPENDS = cross/syncstorage-rs cross/diesel
