@@ -7,7 +7,7 @@
     },{
         "desc": "Local path imports, repository adoption, OpenID 2.0 and Git dumb HTTP are no longer supported."
     },{
-        "desc": "Check Gitea admin panel after upgrade and adjust <b>/var/packages/gitea/var/conf.ini</b> as needed."
+        "desc": "The package moves conf.ini to <b>/var/packages/gitea/var/custom/conf/app.ini</b>. If both exist, app.ini takes precedence and conf.ini is retained. Update scripts using the old path. For a separate instance under bin/custom, specify its configuration with --config."
     },{
         "desc": "Remember to restart Gitea package afterwards."
     }]
