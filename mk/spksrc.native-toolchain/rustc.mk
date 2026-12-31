@@ -71,7 +71,8 @@ $(RUST_TARGET_JSON):
 	  | RUST_TARGET_JSON_BASE="$(RUST_TARGET_JSON_BASE)" \
 	    TC_EXTRA_RUSTFLAGS="$(TC_EXTRA_RUSTFLAGS)" \
 	    RUST_MAX_ATOMIC_WIDTH="$(RUST_MAX_ATOMIC_WIDTH)" \
-	    python3 $(BASEDIR)/mk/spksrc.native-toolchain/rust-target-spec.py > $@
+	    python3 $(BASEDIR)/mk/spksrc.native-toolchain/rust-target-spec.py > $@.tmp
+	@mv $@.tmp $@
 # Reuse the exact flags the toolchain declares (qoriq/ppc853x SPE), instead of
 # repeating them here.
 TC_EXTRA_CFLAGS    := $(call _tc_get,TC_EXTRA_CFLAGS)

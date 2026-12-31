@@ -230,6 +230,7 @@ spksrc.native-toolchain/      # one file per producer component, picked by PKG_N
 ├── binutils.mk               # PKG_NAME = binutils
 ├── gcc.mk                    # PKG_NAME = gcc
 ├── pgo-sources.sh            # generates the PGO training sources
+├── rust-target-spec.py       # rewrites rustc's JSON target spec
 └── rustc.mk                  # PKG_NAME = rustc
 
 # SPK assembly entry point
