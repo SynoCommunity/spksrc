@@ -90,7 +90,11 @@ ifneq ($(_DEPEND_MISSING),)
 # "<var> := 1" when the dependency's tree is clear, 0 when anything in it refuses the arch,
 # then the files of that tree, both from one walk. Only its UNSUPPORTED and SOURCES lines
 # count: a toolchain bootstrap shares the walk's stdout.
+#
+# DEP_WALK_SHARED: these walks, and those that resolve an alternative below them, go through a
+# common dependency once (dependency-tree.mk). Removed by the make that created it.
 _DEPEND_NEW := $(shell $(_DEPEND_WALK_PREP) ; \
+    export DEP_WALK_SHARED=$(or $(DEP_WALK_SHARED),$(_DEPEND_WALK_DIR)/.shared-$$$$) ; mkdir -p $$DEP_WALK_SHARED ; \
     printf '%s\n' $(_DEPEND_MISSING) | xargs -P $$(nproc) -I{} sh -c ' \
       v=$$(echo {} | sed "s|/|__|g") ; \
       out=$$(env -u RUN_ID -u DEP_FLAT_STAMP_DIR -u SPK_LIST_STAMP_DIR DEPENDENCY_WALK=1 \
@@ -98,7 +102,7 @@ _DEPEND_NEW := $(shell $(_DEPEND_WALK_PREP) ; \
                  ARCH=$(ARCH) TCVERSION=$(TCVERSION) WORK_DIR=$(_DEPEND_WALK_DIR) 2>/dev/null \
              | grep -E "^(UNSUPPORTED|SOURCES) ") ; \
       if echo "$$out" | grep -q "^UNSUPPORTED " ; then echo "_DEPEND_OK_$$v~:=~0" ; else echo "_DEPEND_OK_$$v~:=~1" ; fi ; \
-      echo "_DEPEND_SRC_$$v~:=~$$(echo "$$out" | sed -n "s/^SOURCES //p" | tr " " "\n" | sort -u | paste -sd"~")"' | sort)
+      echo "_DEPEND_SRC_$$v~:=~$$(echo "$$out" | sed -n "s/^SOURCES //p" | tr " " "\n" | sort -u | paste -sd"~")"' | sort $(if $(DEP_WALK_SHARED),,; rm -rf $$DEP_WALK_SHARED))
 $(foreach l,$(_DEPEND_NEW),$(eval $(subst ~, ,$(l))))
 $(shell printf '%s\n' $(subst ~, ,$(foreach l,$(_DEPEND_NEW),'$(l)')) >> $(_DEPEND_CACHE))
 endif

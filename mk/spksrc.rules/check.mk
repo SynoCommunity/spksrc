@@ -84,8 +84,9 @@ check-%:
 
 # The verdict line an arch build starts with: OK and the optional dependencies its tree
 # refuses, or the gates that refuse the build, which it is about to stop on. Only the
-# required walk: one tree, not two.
+# required walk: one tree, not two. On descriptor 7, where build-arch-% opens it, the work
+# dir when all of the tree accepts the arch.
 .PHONY: check-brief
 check-brief: SHELL:=/bin/bash
 check-brief:
-	@{ $(if $(_gate_no_tc),,$(_gate_walk) | sed '/^FAILED /!s/^/REQ /' ;) $(call report_vars,REPORT_TARGET _gate_no_tc _gate_refused _OVERLAY_VERSIONS_MISSING _TC_VARS_OVERLAY_CHANGED) } | $(call report,check,brief)
+	@{ $(if $(_gate_no_tc),,$(_gate_walk) | sed '/^FAILED /!s/^/REQ /' ;) $(call report_vars,REPORT_TARGET _gate_no_tc _gate_refused _OVERLAY_VERSIONS_MISSING _TC_VARS_OVERLAY_CHANGED) } | $(call report,check,brief) && { echo "$(WORK_DIR)" >&7 ; } 2>/dev/null || :

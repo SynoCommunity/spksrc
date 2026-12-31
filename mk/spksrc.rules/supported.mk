@@ -113,12 +113,17 @@ build-arch-%:
 	@# Informational: a report that fails does not fail the build.
 	@MAKEFLAGS= $(MAKE) --no-print-directory $(FWRD_ARGS) \
 	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) overlay-brief || :
-	@MAKEFLAGS= $(MAKE) --no-print-directory $(FWRD_ARGS) \
-	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) check-brief || :
+	@#
+	@# When the whole tree accepts the arch, check-brief gives the work dir on descriptor 7, and
+	@# the build's pre-check does not walk that tree again. Else nothing, and it does.
+	@#
 	@# pipefail: _runlog ends in a pipeline, so without it $$? would be tee's, and a
 	@# failed build would be reported as a success.
-	@set -o pipefail ; \
-	$(call _runlog,MAKEFLAGS= $(MAKE) $(FWRD_ARGS) $(DBG_ARGS) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)),build-$*.log) ; \
+	@set -o pipefail ; exec 8>&1 ; \
+	accepted=$$(MAKEFLAGS= $(MAKE) --no-print-directory $(FWRD_ARGS) \
+	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) check-brief 7>&1 >&8) || accepted= ; \
+	exec 8>&- ; \
+	$(call _runlog,MAKEFLAGS= PRECHECK_TREE_DONE="$$accepted" $(MAKE) $(FWRD_ARGS) $(DBG_ARGS) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)),build-$*.log) ; \
 	status=$$? ; \
 	$(call STATUS,$*,$(NAME),[END]) ; \
 	[ $$status -eq 0 ] || false

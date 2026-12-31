@@ -50,8 +50,17 @@ rustc_msg:
 	@$(MSG) "- cargo installation PATH: $(CARGO_HOME)"
 	@$(MSG) "- default PATH: $(PATH)"
 
+# The installer only when rustup is missing; otherwise rustup updates itself, which downloads
+# only when a newer one exists. rustc_target updates the toolchains.
 pre_rustc_target: rustc_msg
-	@$(MSG) "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --default-toolchain $(TC_RUSTC)" ; \
+	@if [ -x "$(CARGO_HOME)/bin/rustup" ] ; then \
+	   $(MSG) "rustup self update" ; \
+	   $(call LOCK,$(RUSTUP_HOME)) ; \
+	   rustup -q self update || $(MSG) "rustup self update failed -- keeping the installed rustup" ; \
+	   $(call UNLOCK,$(RUSTUP_HOME)) ; \
+	   exit 0 ; \
+	fi ; \
+	$(MSG) "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --default-toolchain $(TC_RUSTC)" ; \
 	$(call LOCK,$(RUSTUP_HOME)) ; \
 	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --default-toolchain $(TC_RUSTC) ; \
 	$(call UNLOCK,$(RUSTUP_HOME))
