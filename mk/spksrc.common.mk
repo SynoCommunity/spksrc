@@ -64,7 +64,7 @@ space := $(empty) $(empty)
 , := ,
 
 # Goals that report on an arch, refused or not: no check stops them (common/stage0.mk,
-# rules/pre-check.mk, kernel/dependency.mk).
+# rules/pre-check.mk).
 _GOALS_REPORT := check check-% overlay overlay-% help help-%
 
 # Ahead of every include below, not further down the file: an included makefile that uses

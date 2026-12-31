@@ -1,22 +1,20 @@
 ###############################################################################
 # spksrc.rules/pre-check.mk
 #
-# Common requirement checks
+# Stops a build the package or its tree refuses for this arch. The rules are in gates.mk, which
+# make check reads too.
 #
 # Variables:
 #  BUILD_UNSUPPORTED_FILE  Set by github build action to collect
 #                          and suppress errors for unsupported packages.
-#  REQUIRED_MIN_DSM        Set to define minimal supported DSM version for a package.
-#  REQUIRED_MAX_DSM        Set to define maximal supported DSM version for a package.
-#  REQUIRED_MIN_SRM        Set to define minimal supported SRM version for a package.
-#  INSTALLER_SCRIPT        Used before introduction of generic installer. Not recommended anymore,
-#                          use SERVICE_SETUP instead, this includes support for DSM >= 7.
 #
 ###############################################################################
 
 # Disabled for dependency targets, for the goals that report on a refused arch (_GOALS_REPORT,
 # spksrc.common.mk), and for download-wheels, which only downloads wheel sources, without an arch.
 ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter $(_GOALS_REPORT) download-wheels,$(MAKECMDGOALS))),)
+
+include $(BASEDIR)/mk/spksrc.rules/gates.mk
 
 # SPK_FOLDER    
 # name of the spk package folder
@@ -44,27 +42,6 @@ $(if $(BUILD_UNSUPPORTED_FILE),$(shell echo "$$(date +'%Y.%m.%d %H:%M:%S') - $(S
 $(error $(1))
 endef
 
-# A package is disabled by dropping a BROKEN or DISABLED file in its folder
-# (both are treated identically).
-ifneq ($(strip $(wildcard BROKEN) $(wildcard DISABLED)),)
-  $(call precheck_fatal,$(NAME): Broken package)
-endif
-
-# Check for build for generic archs, these are not supporting by default 'require kernel'.
-# Unless building kernel modules where a package will contain multiple kernel sub-architectures and versions.
-ifneq ($(REQUIRE_KERNEL),)
-  ifeq ($(REQUIRE_KERNEL_MODULE),)
-    ifneq (,$(findstring $(ARCH),$(GENERIC_ARCHS)))
-      $(call precheck_fatal,Generic arch '$(ARCH)' cannot be used when REQUIRE_KERNEL is set unless using REQUIRE_KERNEL_MODULE)
-    endif
-  else ifneq ($(TCVERSION),)
-    # A toolchain may come without its kernel (kernel/syno-<arch>-<version>)
-    ifeq ($(filter $(ARCH),$(GENERIC_ARCHS))$(filter $(ARCH)-$(TCVERSION),$(AVAILABLE_KERNEL)),)
-      $(call precheck_fatal,No kernel source for '$(ARCH)-$(TCVERSION)')
-    endif
-  endif
-endif
-
 # Every gate in the tree, required ones only, as `make check-<arch>-<vers>` walks it: a
 # package is as blocked by a floor it never declared. ~ carries the spaces $(shell) eats.
 # Walked once per WORK_DIR: PRECHECK_TREE_DONE (exported once the tree passed) skips it for
@@ -79,70 +56,17 @@ endif
 endif
 
 # What this package refuses on its own, then how much the tree adds.
-_own_why  = $(if $(strip $(TC_CAPABILITY_UNSUPPORTED)),: $(TC_CAPABILITY_UNSUPPORTED))
-_tree_why = $(if $(strip $(_TREE_GATES)), ($(words $(_TREE_GATES)) failed check(s) in the tree))
+_OWN_GATES := $(_why_unsupported)
+_own_why    = $(if $(ARCH),Arch '$(ARCH)$(addprefix -,$(TCVERSION))' is not supported by $(SPK_NAME)$(PKG_NAME),$(NAME) cannot be built)$(if $(_OWN_GATES),: $(_OWN_GATES))
+_tree_why   = $(if $(strip $(_TREE_GATES)), ($(words $(_TREE_GATES)) failed check(s) in the tree))
 
 # Refuse the arch, naming every gate rather than the first, so one run tells the whole story.
-ifneq ($(or $(strip $(TC_CAPABILITY_UNSUPPORTED)),$(strip $(_TREE_GATES))),)
+ifneq ($(strip $(_OWN_GATES)$(_TREE_GATES)),)
   $(foreach _g,$(_TREE_GATES),$(info ===>  check: $(subst ~, ,$(_g))))
-  $(call precheck_fatal,Arch '$(ARCH)-$(TCVERSION)' is not supported by $(SPK_NAME)$(PKG_NAME)$(_own_why)$(_tree_why))
+  $(call precheck_fatal,$(_own_why)$(_tree_why))
 endif
 ifneq ($(strip $(TCVERSION)),)
 export PRECHECK_TREE_DONE := $(WORK_DIR)
 endif
-
-# UNSUPPORTED_ARCHS says WHERE a package fails, never why, and is often added by an include
-# rather than by the package -- so whoever adds the archs adds UNSUPPORTED_ARCHS_REASON too.
-_unsupported_why = $(if $(strip $(UNSUPPORTED_ARCHS_REASON)), ($(strip $(UNSUPPORTED_ARCHS_REASON))))
-
-# Check whether package supports ARCH
-ifneq ($(UNSUPPORTED_ARCHS),)
-  ifneq (,$(findstring $(ARCH),$(UNSUPPORTED_ARCHS)))
-    $(call precheck_fatal,Arch '$(ARCH)' is not a supported architecture$(_unsupported_why))
-  endif
-endif
-
-ifneq ($(TCVERSION),)
-
-ifneq ($(UNSUPPORTED_ARCHS_TCVERSION),)
-  ifneq (,$(findstring $(ARCH)-$(TCVERSION),$(UNSUPPORTED_ARCHS_TCVERSION)))
-    $(call precheck_fatal,Arch '$(ARCH)-$(TCVERSION)' is not a supported architecture$(_unsupported_why))
-  endif
-endif
-
-ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
-  ifneq ($(strip $(INSTALLER_SCRIPT)),)
-    $(call precheck_fatal,INSTALLER_SCRIPT '$(INSTALLER_SCRIPT)' cannot be used for DSM ${TCVERSION})
-  endif
-endif
-
-# Check maximal DSM requirements of package
-ifneq ($(REQUIRED_MAX_DSM),)
-  ifeq ($(call version_ge, ${TCVERSION}, 3.0),1)
-    ifeq ($(call version_gt,$(TCVERSION),$(REQUIRED_MAX_DSM)),1)
-      $(call precheck_fatal,DSM Toolchain $(TCVERSION) is higher than $(REQUIRED_MAX_DSM))
-    endif
-  endif
-endif
-
-# Check minimum DSM requirements of package
-ifneq ($(REQUIRED_MIN_DSM),)
-  ifeq ($(call version_ge, ${TCVERSION}, 3.0),1)
-    ifeq ($(call version_lt,$(TCVERSION),$(REQUIRED_MIN_DSM)),1)
-      $(call precheck_fatal,DSM Toolchain $(TCVERSION) is lower than $(REQUIRED_MIN_DSM))
-    endif
-  endif
-endif
-
-# Check minimum SRM requirements of package
-ifneq ($(REQUIRED_MIN_SRM),)
-  ifeq ($(call version_lt, ${TCVERSION}, 3.0),1)
-    ifeq ($(call version_lt,$(TCVERSION),$(REQUIRED_MIN_SRM)),1)
-      $(call precheck_fatal,SRM Toolchain $(TCVERSION) is lower than $(REQUIRED_MIN_SRM))
-    endif
-  endif
-endif
-
-endif # ifneq ($(TCVERSION),)
 
 endif # ifeq (DEPENDENCY_WALK / check goal)

@@ -334,37 +334,9 @@ dependency-flat:
 		| sort -u
 
 # -------------------------------------------------------------------
-# Why this package refuses this arch, in the shape pre-check.mk reports it. Its parts:
-#
-#   _why_disabled         a BROKEN or DISABLED file in its directory
-#   _why_kernel           kernel modules to build, and no kernel source for the arch
-#   _why_reason           the optional UNSUPPORTED_ARCHS_REASON, parenthesised
-#   _why_arch_list        refused by an arch list, the two lists named apart
-#   _why_dsm_window       refused by the DSM/SRM window
-#   _why_unsupported      all of the above plus the capability floors, comma-joined
-#
-# Only _why_unsupported is read outside this block, by dependency-flat-mk below. The version
-# comparisons are macros.mk's, the same ones pre-check.mk makes, so what is reported here and
-# what is refused there cannot drift apart.
+# Why this package refuses this arch: _why_unsupported, which dependency-flat-mk reports.
 # -------------------------------------------------------------------
-_why_reason          = $(if $(strip $(UNSUPPORTED_ARCHS_REASON)), ($(strip $(UNSUPPORTED_ARCHS_REASON))))
-
-_why_arch_list       = $(call comma_append,\
-                     $(if $(filter $(ARCH),$(UNSUPPORTED_ARCHS)),unsupported arch$(_why_reason)),\
-                     $(if $(filter $(ARCH)-$(TCVERSION),$(UNSUPPORTED_ARCHS_TCVERSION)),unsupported arch-tcversion$(_why_reason)))
-
-_why_dsm_window      = $(strip \
-  $(if $(and $(REQUIRED_MIN_DSM),$(call version_ge,$(TCVERSION),3.0),$(call version_lt,$(TCVERSION),$(REQUIRED_MIN_DSM))),DSM $(TCVERSION) < $(REQUIRED_MIN_DSM)) \
-  $(if $(and $(REQUIRED_MAX_DSM),$(call version_ge,$(TCVERSION),3.0),$(call version_gt,$(TCVERSION),$(REQUIRED_MAX_DSM))),DSM $(TCVERSION) > $(REQUIRED_MAX_DSM)) \
-  $(if $(and $(REQUIRED_MIN_SRM),$(call version_lt,$(TCVERSION),3.0),$(call version_lt,$(TCVERSION),$(REQUIRED_MIN_SRM))),SRM $(TCVERSION) < $(REQUIRED_MIN_SRM)))
-
-_why_disabled        = $(if $(wildcard BROKEN),broken package,$(if $(wildcard DISABLED),disabled package))
-
-_why_kernel          = $(if $(and $(REQUIRE_KERNEL),$(REQUIRE_KERNEL_MODULE),$(TCVERSION)),\
-                     $(if $(filter $(ARCH),$(GENERIC_ARCHS))$(filter $(ARCH)-$(TCVERSION),$(AVAILABLE_KERNEL)),,no kernel source for $(ARCH)-$(TCVERSION)))
-
-_why_package         = $(call comma_append,$(_why_disabled),$(strip $(_why_kernel)))
-_why_unsupported     = $(call comma_append,$(call comma_append,$(call comma_append,$(_why_package),$(TC_CAPABILITY_UNSUPPORTED)),$(_why_arch_list)),$(_why_dsm_window))
+include $(BASEDIR)/mk/spksrc.rules/gates.mk
 
 # -------------------------------------------------------------------
 # dependency-flat-mk
