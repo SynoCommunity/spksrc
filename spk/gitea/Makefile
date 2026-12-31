@@ -6,12 +6,12 @@ SPK_ICON = src/gitea.png
 MAINTAINER = wkobiela
 DESCRIPTION  = Gitea is a community managed lightweight code hosting solution written in Go.
 DISPLAY_NAME = Gitea
-CHANGELOG = "Update to 29.0.0 (fixes Git mirroring on older Synology kernels)."
+CHANGELOG = "Update to 29.0.0. Fix HTTPS mirroring on older kernels. Requires Git 2.43.2 or newer. Review outbound access rules and SSH keys. Local imports, repository adoption and Git dumb HTTP are no longer supported."
 
 LICENSE = MIT
 
 DEPENDS = cross/gitea
-SPK_DEPENDS = "git>=2.43.0"
+SPK_DEPENDS = "git>=2.43.2"
 
 SERVICE_USER = auto
 SERVICE_SETUP = src/service-setup.sh

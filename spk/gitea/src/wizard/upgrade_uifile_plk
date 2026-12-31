@@ -1,7 +1,11 @@
 [{
     "step_title": "Aktualizacja Gitea",
     "items": [{
-        "desc": "Uwaga: plik konfiguracyjny może wymagać manualnego dopasowania."
+        "desc": "Wymagany jest Git w wersji 2.43.2 lub nowszej. Przed aktualizacją wykonaj kopię zapasową konfiguracji, bazy danych i repozytoriów."
+    },{
+        "desc": "Sprawdź reguły połączeń wychodzących dla kopii lustrzanych i webhooków. Zastąp klucze DSA i sprawdź klientów korzystających z podpisów SHA-1. Tokeny API w adresach URL są domyślnie wyłączone."
+    },{
+        "desc": "Usunięto obsługę importu ze ścieżek lokalnych, przejmowania repozytoriów, OpenID 2.0 i protokołu Git dumb HTTP."
     },{
         "desc": "Po aktualizacji sprawdź panel administracyjny Gitea i edytuj plik <b>/var/packages/gitea/var/conf.ini</b> według potrzeb."
     },{

@@ -1,7 +1,11 @@
 [{
     "step_title": "Updating Gitea",
     "items": [{
-        "desc": "Please, be aware that configuration file may require some manual adjustments."
+        "desc": "Requires Git 2.43.2 or later. Back up your configuration, database and repositories before upgrading."
+    },{
+        "desc": "Review outbound access rules for mirrors and webhooks. Replace DSA keys and check clients that rely on SHA-1 signatures. API tokens in URLs are disabled by default."
+    },{
+        "desc": "Local path imports, repository adoption, OpenID 2.0 and Git dumb HTTP are no longer supported."
     },{
         "desc": "Check Gitea admin panel after upgrade and adjust <b>/var/packages/gitea/var/conf.ini</b> as needed."
     },{
