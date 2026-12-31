@@ -33,7 +33,8 @@ Every macro, by the file under `mk/spksrc.common/macros/` that defines it. The h
 | `list.mk` | `$(call dedup,STRING,DELIMITER)` | De-duplicates a delimiter-separated string, dropping empty entries |
 | `list.mk` | `$(call dedup_files,FILES)` | Removes files whose content (`md5sum`) was already seen, in order |
 | `list.mk` | `$(call merge,ENV,VAR,DELIMITER)` | Every `VAR=` value in `ENV`, last one first, joined with `DELIMITER` |
-| `depend.mk` | `$(call depend,PKGS[,ON[,OFF]])` | Declares a dependency: required, alternatives with `\|`, or optional with its switches |
+| `depend.mk` | `$(call depend,PKGS)` | Declares a required dependency, or alternatives with `\|` |
+| `depend.mk` | `$(call o_depend,PKGS[,ON[,OFF]])` | Declares an optional dependency, with its switches |
 | `depend.mk` | `$(call dep_seen,STAMPS,DEP)` | Shell test: true when `DEP` was already visited in a dependency walk |
 | `tools.mk` | `$(call read_makefile_var,FILE,VAR)` | The value `FILE` assigns to `VAR`, unexpanded, without including the file |
 | `tools.mk` | `$(call tc,TOOL)` | Absolute path of a cross tool, honouring the active overlays |
@@ -104,10 +105,10 @@ ACTIVE = $(if $(call is_true,$(PSTAT)),1)
 
 ## Dependencies
 
-`$(call depend,...)` declares a dependency the build takes **where it can**, with the
-configure switches that come with it. It does not replace `DEPENDS` and
-`OPTIONAL_DEPENDS`: it removes the conditions a package like ffmpeg had to copy, word for
-word, from each of its dependencies.
+`$(call depend,...)` declares a dependency the build **requires**. `$(call o_depend,...)`
+declares one it takes **where it can**, with the configure switches that come with it: no
+condition to copy, word for word, from each dependency. They do not replace `DEPENDS` and
+`OPTIONAL_DEPENDS`, they fill them.
 
 The first argument is a list of packages, read two ways:
 
@@ -123,13 +124,16 @@ The two combine: `cross/a|cross/b cross/c` is "a or b, and c".
 | `$(call depend,cross/x)` | `DEPENDS += cross/x` -- required, as before |
 | `$(call depend,cross/a cross/b ... cross/z)` | required, all of them -- a plain `DEPENDS` too |
 | `$(call depend,cross/a\|cross/b\|...\|cross/z)` | required alternatives: the first whose tree supports the build, else the last, which then refuses it -- a virtual package |
-| `$(call depend,<list>,<if-switches>)` | optional: where the list holds, its packages go to `DEPENDS` and `<if-switches>` to `CONFIGURE_ARGS`; elsewhere nothing |
-| `$(call depend,<list>,<if-switches>,<else-switches>)` | the same, and `<else-switches>` where the list does not hold |
-| `$(call depend,<list>,nop)` | optional, with no switch |
+| `$(call o_depend,<list>)` | optional, with no switch: its packages go to `DEPENDS` where the list holds |
+| `$(call o_depend,<list>,<if-switches>)` | optional: where the list holds, its packages go to `DEPENDS` and `<if-switches>` to `CONFIGURE_ARGS`; elsewhere nothing |
+| `$(call o_depend,<list>,<if-switches>,<else-switches>)` | the same, and `<else-switches>` where the list does not hold |
 
 `<list>` is any of the AND/OR forms above: one package, `cross/a cross/b ... cross/z`
 (all must pass, else `<else-switches>`), `cross/a|cross/b|...|cross/z` (the first that
 passes, else `<else-switches>`).
+
+`depend` with switches, and `nop` in an `o_depend`, stop with an error: they are the forms used
+before `o_depend` existed.
 
 ```makefile
 include ../../mk/spksrc.common.mk
@@ -138,36 +142,36 @@ include ../../mk/spksrc.common.mk
 $(call depend,cross/cairo)
 
 # one package, if-switches: taken where vvenc's own floors (gcc 7.5, its archs) are met
-$(call depend,cross/vvenc,--enable-libvvenc)
+$(call o_depend,cross/vvenc,--enable-libvvenc)
 
 # one package, if- and else-switches: enabled by default upstream, so turned off by name
 # where x265 cannot be built
-$(call depend,cross/x265,--enable-libx265,--disable-libx265)
+$(call o_depend,cross/x265,--enable-libx265,--disable-libx265)
 
 # no switch: the build finds it on its own
-$(call depend,cross/intel-mediasdk,nop)
+$(call o_depend,cross/intel-mediasdk)
 
 # AND: flac and libtheora together, or neither
-$(call depend,cross/flac cross/libtheora,--enable-libtheora)
+$(call o_depend,cross/flac cross/libtheora,--enable-libtheora)
 
 # AND with an else: dvbcsa needs both libraries
-$(call depend,cross/libdvbcsa cross/dvb-apps,--enable-dvbcsa,--disable-dvbcsa)
+$(call o_depend,cross/libdvbcsa cross/dvb-apps,--enable-dvbcsa,--disable-dvbcsa)
 
 # OR: the first supported version
-$(call depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf)
+$(call o_depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf)
 
 # OR with an else
-$(call depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf,--disable-libvmaf)
+$(call o_depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf,--disable-libvmaf)
 
 include ../../mk/spksrc.cross-cc.mk
 ```
 
 !!! warning "Include `spksrc.common.mk` before the first call"
-    The macro is defined there; called earlier it expands to nothing, silently.
+    Both macros are defined there; called earlier they expand to nothing, silently.
 
 ### A virtual package
 
-The required OR form, with no switch, is a whole virtual package: one of the versions is
+`depend` with the OR form is a whole virtual package: one of the versions is
 required, the first one the architecture supports.
 
 ```makefile
@@ -254,7 +258,7 @@ missing there is a floor to add there, not a condition to put back in the caller
 - `make check` reports the outcome: `optional in use` / `optional unused`.
 
 !!! warning "A call inside an `ifeq` is not seen without an ARCH"
-    A `$(call depend,...)` inside a block that a parse without `ARCH` does not enter (the
+    An `$(call o_depend,...)` inside a block that a parse without `ARCH` does not enter (the
     videodriver block of ffmpeg, say) cannot declare its package: name it in
     `OPTIONAL_DEPENDS` yourself.
 

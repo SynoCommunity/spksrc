@@ -43,7 +43,7 @@ If you only read one thing, read this. The details are in the dated log below.
     [Architecture Support](../developer-guide/packaging/makefile-variables.md#architecture-support).
 
 - **Take a dependency where it can be built, without copying its conditions.**
-  `$(call depend,cross/vvenc,--enable-libvvenc)` adds vvenc and its switch wherever vvenc's
+  `$(call o_depend,cross/vvenc,--enable-libvvenc)` adds vvenc and its switch wherever vvenc's
   own floors are met, and leaves both out elsewhere; `$(call depend,cross/x)` is a plain
   `DEPENDS`. A package like ffmpeg no longer repeats, in an `ifeq` per library, the floors
   each library already declares. See [Macros](../reference/macros.md#dependencies).
@@ -125,6 +125,17 @@ If you only read one thing, read this. The details are in the dated log below.
   shows which are active for your arch.
 
 ---
+
+??? note "January 1st 2027 — optional dependencies have their own macro, o_depend (#7977)"
+
+    - **`$(call o_depend,<pkgs>[,<switches>[,<else>]])` declares an optional dependency**, and
+      `$(call depend,<pkgs>)` only a required one, or required alternatives (`a|b`). Until now a
+      second argument was what made a dependency optional.
+    - **`nop` is gone:** `$(call depend,cross/x,nop)` is `$(call o_depend,cross/x)`.
+    - **To do in a package not merged yet:** use `o_depend` where the call has switches or `nop`.
+      The old forms stop with an error that gives the new one.
+    - Every package is converted; none changes its dependencies or its switches.
+    - **Details:** [Dependencies](../reference/macros.md#dependencies).
 
 ??? note "January 1st 2027 — x86-5.2, hi3535 and ARMv8 on DSM 6.2.4 build with stable rust (#7980)"
 

@@ -174,11 +174,11 @@ BUILD_DEPENDS = native/cmake
 ```
 
 A feature that comes with its own dependency is best declared with
-[`$(call depend,...)`](../../reference/macros.md#dependencies): the dependency is taken,
+[`$(call o_depend,...)`](../../reference/macros.md#dependencies): the dependency is taken,
 with its switch, wherever its own floors are met — no condition to copy from it.
 
 ```makefile
-$(call depend,cross/vvenc,--enable-libvvenc)
+$(call o_depend,cross/vvenc,--enable-libvvenc)
 ```
 
 ### How DEPENDS and OPTIONAL_DEPENDS are processed
@@ -218,10 +218,10 @@ refuses the arch if any package in it fails a floor (`MIN_GCC_VERSION`,
 every one. An optional dependency's floor never refuses the package -- which is exactly why
 a dependency the build can do without must not sit in `DEPENDS` unconditionally.
 
-#### `$(call depend,...)`: resolved before the pre-check
+#### `$(call o_depend,...)`: resolved before the pre-check
 
-[`$(call depend,...)`](../../reference/macros.md#dependencies) fills both lists for you.
-Its optional form declares the packages in `OPTIONAL_DEPENDS` and registers them;
+[`$(call o_depend,...)`](../../reference/macros.md#dependencies) fills both lists for you.
+It declares the packages in `OPTIONAL_DEPENDS` and registers them;
 `spksrc.rules/depend.mk`, included by the entry points just **before** the pre-check, then
 asks each candidate's own tree whether it supports `ARCH`-`TCVERSION` (the same verdict as
 `make check`) and appends the supported ones to `DEPENDS`, with their switches. So:
@@ -236,15 +236,15 @@ asks each candidate's own tree whether it supports `ARCH`-`TCVERSION` (the same 
 - **Dependency walks** (pre-check, `make check`, `dependency-flat` under an arch) do not
   compute optional verdicts: they reuse the file a build wrote, or leave optional
   dependencies out -- the required tree stays the required tree. **Required alternatives**
-  (`cross/a|cross/b` with no switch, a virtual package) are resolved in walks too, since the
+  (`$(call depend,cross/a|cross/b)`, a virtual package) are resolved in walks too, since the
   tree must hold the version that is picked.
 - **With no `ARCH`** nothing is resolved; the `OPTIONAL_DEPENDS` declaration carries every
   candidate to `dependency-list-spk`.
 
 #### Writing it
 
-- **Include `spksrc.common.mk` before the first `$(call depend,...)`.** The macro is defined
-  there; called earlier, it expands to nothing, silently. Virtual packages need it too.
+- **Include `spksrc.common.mk` before the first `depend` or `o_depend`.** They are defined
+  there; called earlier, they expand to nothing, silently. Virtual packages need it too.
 - **Never reset `DEPENDS`, `CONFIGURE_ARGS` or `OPTIONAL_DEPENDS` with `=` after a call**:
   it wipes what the calls declared, placeholders included. Use `+=`, or put the `=` first.
 - **Test the content of `DEPENDS` or `CONFIGURE_ARGS` only after the entry point**
@@ -257,7 +257,7 @@ asks each candidate's own tree whether it supports `ARCH`-`TCVERSION` (the same 
 - **Keep `ifeq` for conditions that belong to the consumer**, not to the dependency: a
   videodriver option, a choice paired with the `spk/` (tvheadend's ffmpeg4 or ffmpeg8).
   A condition that merely repeats a dependency's floor goes away: declare the floor in the
-  dependency and use `$(call depend,...)`.
+  dependency and use `$(call o_depend,...)`.
 
 ### SPK Dependencies
 
@@ -527,7 +527,7 @@ x86-5.2 and hi3535-6.2.4 -- glibc 2.8, 2.15, 2.17 and 2.19.
 
 **Make an optional dependency optional instead of raising the floor.** When a
 dependency is optional, do not lift the whole package's floor for it. Declare it with
-`$(call depend,cross/x,--enable-x)`: it is taken, with its configure option, wherever its
+`$(call o_depend,cross/x,--enable-x)`: it is taken, with its configure option, wherever its
 own floors are met, and dropped elsewhere -- the way ffmpeg's codecs are wired. See
 [How DEPENDS and OPTIONAL_DEPENDS are processed](#how-depends-and-optional_depends-are-processed).
 
@@ -538,8 +538,8 @@ In an `spk/` that gathers tools, every optional one goes the same way, grouped r
 ```makefile
 include ../../mk/spksrc.common.mk
 
-$(call depend,cross/nnn,nop)
-$(call depend,cross/fuse3|cross/fuse,nop)
+$(call o_depend,cross/nnn)
+$(call o_depend,cross/fuse3|cross/fuse)
 
 # ...
 

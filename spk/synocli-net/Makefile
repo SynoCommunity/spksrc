@@ -21,9 +21,9 @@ DEPENDS += cross/screen
 include ../../mk/spksrc.common.mk
 
 # Each taken where its own floors admit the arch; descriptions follow spksrc.spk.mk.
-$(call depend,cross/bind,nop)
-$(call depend,cross/ser2net,nop)
-$(call depend,cross/aria2,nop)
+$(call o_depend,cross/bind)
+$(call o_depend,cross/ser2net)
+$(call o_depend,cross/aria2)
 
 OPTIONAL_DESC =
 
