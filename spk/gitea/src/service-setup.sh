@@ -69,7 +69,11 @@ validate_preupgrade ()
     [ -n "$SYNOPKG_TEMP_UPGRADE_FOLDER" ] || exit 1
     mkdir -p "$SYNOPKG_TEMP_UPGRADE_FOLDER" || exit 1
     mkdir "$saved" || exit 1
-    rsync -a --exclude=/gitea "$bin/" "$saved/" || exit 1
+    if [ "$(readlink "$bin/data")" = "$SYNOPKG_PKGVAR/data" ]; then
+        rsync -a --exclude=/gitea --exclude=/data "$bin/" "$saved/" || exit 1
+    else
+        rsync -a --exclude=/gitea "$bin/" "$saved/" || exit 1
+    fi
 }
 
 service_restore ()
@@ -116,6 +120,12 @@ service_postupgrade ()
             mv "$saved" "$backup/bin" || return 1
             echo "Retained conflicting files in $backup/bin"
         fi
+    fi
+    # Keep absolute references to the former default valid without editing app.ini.
+    local data="$SYNOPKG_PKGDEST/bin/data"
+    if [ -f "$CFG_FILE" ] && grep -Fq "$data" "$CFG_FILE" &&
+       [ -d "$SYNOPKG_PKGVAR/data" ] && [ ! -e "$data" ] && [ ! -L "$data" ]; then
+        ln -s "$SYNOPKG_PKGVAR/data" "$data" || return 1
     fi
 }
 
