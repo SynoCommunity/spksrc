@@ -1,6 +1,5 @@
 # Assembled manually from sickchill's pyproject.toml: sickchill is not on PyPI
 # (last release 2024.3.1). Once it is released again, regenerate with:
-# Once it is released again, regenerate with:
 #   tools/generate_requirements.sh --poetry-lock <poetry.lock> 312
 # sickchill itself is built by python/sickchill and is not listed here.
 # PyJWT is imported optionally for Cloudflare Access and is not in the lock.
@@ -46,7 +45,7 @@ pymediainfo==8.0.0
 # 1.9.1 is the CPython >= 3.15 pin; 1.8.1 is the lock pin for Python 3.12.
 pysubs2==1.8.1
 python_dateutil==4.0.0
-# python312 ships python-discovery 1.9.5, which meets >=1.6.1.
+# python312 ships python-discovery 1.9.5, which meets >=1.9.2.
 #python_discovery==1.9.10              ==> python312 (virtualenv dependency)
 python_slugify==9.2.1
 qbittorrent_api==2026.11.0
@@ -67,6 +66,6 @@ tus_py==1.4.0
 typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
-# python312 ships virtualenv 21.10.0, below the >=21.15.1 floor.
+# python312 ships virtualenv 21.10.0, below the >=21.19.0 floor.
 virtualenv==21.19.0
 werkzeug==3.1.9
