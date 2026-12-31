@@ -126,6 +126,18 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "December 31st 2026 — make starts a build faster (#7887)"
+
+    - **The first read of a package takes about half the time.** tvheadend on x64-7.1: 1.5 s,
+      it took 2.8 s; synocli-file 1.2 s, it took 2.2 s. Verdicts and dependencies are the same.
+    - **Repeated shell lookups are kept:** `version_ge` and the like, `read_makefile_var`, the
+      versions a toolchain declares. `spksrc.common.mk` is read several times per make, and ran
+      them again each time. New macro: `$(call memo,<function>,<a>,<b>)`.
+    - **Optional dependencies share their walks:** the trees of all the `$(call depend,...)`
+      candidates are read together, a dependency they have in common once.
+    - **The rustup installer runs only when rustup is missing.** Otherwise a toolchain does
+      `rustup self update`.
+
 ??? note "December 31st 2026 — the rules that refuse an arch are written once, in gates.mk (#7973)"
 
     - **`make check` and a build now always agree.** `make check` answered OK where the build

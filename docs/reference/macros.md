@@ -5,7 +5,7 @@ description: GNU Make helper macros provided by spksrc and how to use them
 
 # Macros
 
-spksrc ships a small set of GNU Make helper macros in `mk/spksrc.common/macros.mk`, which includes one file per theme from `mk/spksrc.common/macros/` (`string.mk`, `version.mk`, `bool.mk`, `list.mk`, `depend.mk`, `tools.mk`, `archs.mk`, `runlog.mk`, `lock.mk`). They are **loaded automatically**: `spksrc.common.mk` includes `spksrc.common/macros.mk` first, so the macros are available in any package Makefile that includes a spksrc entry point (`spksrc.cross-cc.mk`, `spksrc.spk.mk`, ...).
+spksrc ships a small set of GNU Make helper macros in `mk/spksrc.common/macros.mk`, which includes one file per theme from `mk/spksrc.common/macros/` (`string.mk`, `version.mk`, `bool.mk`, `list.mk`, `depend.mk`, `tools.mk`, `archs.mk`, `runlog.mk`, `lock.mk`, `memo.mk`). They are **loaded automatically**: `spksrc.common.mk` includes `spksrc.common/macros.mk` first, so the macros are available in any package Makefile that includes a spksrc entry point (`spksrc.cross-cc.mk`, `spksrc.spk.mk`, ...).
 
 !!! note "Architecture awareness is loaded early too"
     The same `spksrc.common.mk` also pulls in the parse-time toolchain pre-bootstrap (`spksrc.common/stage0.mk`) and the architecture classification (`spksrc.common/archs.mk`). That is what makes `TC_GCC` and the [architecture groups](architectures.md#architecture-groups) available **while a package's `DEPENDS` are parsed**, so version- and arch-gated dependencies resolve correctly on a cold tree.
@@ -47,6 +47,7 @@ Every macro, by the file under `mk/spksrc.common/macros/` that defines it. The h
 | `runlog.mk` | `$(call RUNLOG,GOAL)` | Recipe line: runs a goal of this Makefile, logged, and reports a failure |
 | `runlog.mk` | `$(RUNLOG_BEGIN)` ... `$(call RUNLOG_END,LOG)` | Around a recipe's commands: copies their output to `LOG`, beside the build's log (crossenv, wheels) |
 | `lock.mk` | `$(call LOCK,PATH)`, `$(call UNLOCK,PATH)` | Shell fragments: hold `PATH.lock` around the commands between them, and delete it |
+| `memo.mk` | `$(call memo,FUNCTION,A,B)` | The result of `$(call FUNCTION,A,B)`, computed once per make process |
 
 The sections below show them in use.
 
