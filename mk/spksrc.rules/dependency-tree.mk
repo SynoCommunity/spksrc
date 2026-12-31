@@ -391,9 +391,12 @@ _why_optional = $(foreach p,$(sort $(filter-out $(_meta_optional),$(OPTIONAL_DEP
 #    own OPTIONAL_DEPENDS when the context is set. WORK_DIR goes with them,
 #    as depend.mk sends it through $(ENV) for a real build: the walk then
 #    reads the root's tc_vars.mk instead of writing one per package visited.
-#  - Under DEP_WALK_SHARED, a directory depend.mk gives to walks that run side by side, no
-#    stamp: the first to reach a dependency keeps what its walk prints there, whole, and the
-#    others print that. The lock makes them wait for it, or walk too after a minute.
+#  - Under DEP_WALK_SHARED, a directory depend.mk gives to the walks it runs side by side, one
+#    per optional dependency, a file instead of a stamp: the first walk to reach a dependency
+#    keeps there all that it prints, and the others print the file. A stamp only says
+#    "visited, print nothing", right within one walk; from one to another it would hide a
+#    refusal: with zlib refused and seen by the walk of A, the walk of B would accept B.
+#    The lock makes the others wait for the file, or walk too after a minute.
 #    DEP_WALK_PATH, the dependencies above, stops a loop, as the stamp does.
 # -------------------------------------------------------------------
 _dep_walk = DEPENDENCY_WALK=1 \
