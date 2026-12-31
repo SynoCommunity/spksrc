@@ -334,7 +334,7 @@ dependency-flat:
 		| sort -u
 
 # -------------------------------------------------------------------
-# Why this package refuses this arch: _why_unsupported, which dependency-flat-mk reports.
+# Why this package refuses this arch: _refused_reasons, which dependency-flat-mk reports.
 # -------------------------------------------------------------------
 include $(BASEDIR)/mk/spksrc.rules/gates.mk
 
@@ -343,7 +343,7 @@ include $(BASEDIR)/mk/spksrc.rules/gates.mk
 # Parallel orchestrator — invokes all annotated dep-flat-mk-% targets.
 # Emits nothing itself, save one line under REPORT_UNSUPPORTED: this package's own
 # verdict, so a single walk yields both the tree and every refusal in it. Emitted by
-# the package rather than by its parent, _why_unsupported being correct only in its
+# the package rather than by its parent, _refused_reasons being correct only in its
 # own make, and named <tree>/<pkg> because $(NAME) is the PKG_NAME that cross/foo
 # and spk/foo share. With it, SOURCES: the files outside mk/ this package was read from, and
 # those its own alternatives were decided from, which depend.mk keeps beside a verdict.
@@ -352,7 +352,7 @@ _walk_sources = $(sort $(foreach f,$(patsubst $(BASEDIR)/%,%,$(filter $(BASEDIR)
                   $(if $(or $(filter mk/% local.mk,$(f)),$(findstring /work,$(f))),,$(f))) $(_DEPEND_SOURCES))
 .PHONY: dependency-flat-mk
 dependency-flat-mk: $(DEP_FLAT_TARGETS_MK)
-	@$(if $(and $(strip $(REPORT_UNSUPPORTED)),$(strip $(_why_unsupported))),echo "UNSUPPORTED $(call tree)/$(notdir $(CURDIR)) $(_why_unsupported)",true)
+	@$(if $(and $(strip $(REPORT_UNSUPPORTED)),$(strip $(_refused_reasons))),echo "UNSUPPORTED $(call tree)/$(notdir $(CURDIR)) $(_refused_reasons)",true)
 	@$(if $(strip $(REPORT_UNSUPPORTED)),echo "SOURCES $(_walk_sources)",true)
 	@$(if $(filter 1,$(REPORT_OPTIONAL)),$(_why_optional)) true
 

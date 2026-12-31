@@ -56,7 +56,7 @@ endif
 endif
 
 # What this package refuses on its own, then how much the tree adds.
-_OWN_GATES := $(_why_unsupported)
+_OWN_GATES := $(_refused_reasons)
 _own_why    = $(if $(ARCH),Arch '$(ARCH)$(addprefix -,$(TCVERSION))' is not supported by $(SPK_NAME)$(PKG_NAME),$(NAME) cannot be built)$(if $(_OWN_GATES),: $(_OWN_GATES))
 _tree_why   = $(if $(strip $(_TREE_GATES)), ($(words $(_TREE_GATES)) failed check(s) in the tree))
 
