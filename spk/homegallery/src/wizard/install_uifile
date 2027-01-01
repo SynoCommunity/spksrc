@@ -1,0 +1,25 @@
+[
+  {
+    "step_title": "Home Gallery address",
+    "items": [
+      {
+        "type": "textfield",
+        "desc": "Enter the Home Gallery HTTPS reverse-proxy URL. Configure the reverse proxy from this HTTPS address to HTTP 127.0.0.1:3081 and preserve the incoming Cookie header. Assign a trusted DSM certificate for the same hostname. Home Gallery is a convenience application, not a security product or backup solution, and does not guarantee against data loss or system failure. Maintain current NAS backups.",
+        "subitems": [
+          {
+            "key": "wizard_home_gallery_url",
+            "desc": "Home Gallery reverse-proxy URL (must include its HTTPS port)",
+            "defaultValue": "https://",
+            "validator": {
+              "allowBlank": false,
+              "regex": {
+                "expr": "/^https:\\/\\/[A-Za-z0-9.-]+:[0-9]{1,5}$/",
+                "errorText": "Enter the Gallery reverse-proxy HTTPS URL including its port, for example https://nas.example.net:7443"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
