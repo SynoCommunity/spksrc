@@ -1,6 +1,6 @@
 SPK_NAME = fish
 SPK_VERS = 4.9.3
-SPK_REV = 10
+SPK_REV = 11
 SPK_ICON = src/fish.png
 
 DEPENDS = cross/fish
