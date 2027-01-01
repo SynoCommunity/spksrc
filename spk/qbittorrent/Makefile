@@ -1,6 +1,6 @@
 SPK_NAME = qbittorrent
-SPK_VERS = 5.3.1
-SPK_REV = 9
+SPK_VERS = 5.3.2
+SPK_REV = 10
 SPK_ICON = src/qbittorrent.png
 
 DEPENDS = cross/qbittorrent cross/qbittorrent-pwhash
@@ -13,7 +13,7 @@ MAINTAINER = SynoCommunity
 DESCRIPTION = qBittorrent is a cross-platform free and open-source BitTorrent client with a feature-rich web interface for remote access.
 STARTABLE = yes
 DISPLAY_NAME = qBittorrent
-CHANGELOG = "Update qBittorrent to 5.3.1. Fixed compatibility with older 32-bit devices."
+CHANGELOG = "Update qBittorrent to 5.3.2."
 
 HOMEPAGE = https://www.qbittorrent.org
 LICENSE  = GPLv2
