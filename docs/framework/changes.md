@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "January 1st 2027 — x86-5.2, hi3535 and ARMv8 on DSM 6.2.4 build with stable rust"
+??? note "January 1st 2027 — x86-5.2, hi3535 and ARMv8 on DSM 6.2.4 build with stable rust (#7980)"
 
     - **`x86-5.2` takes rustup's `stable`**, it was 1.82: its three rust overlays are removed.
       The official std needs glibc 2.16, DSM 5.2 has 2.17 there.
