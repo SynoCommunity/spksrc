@@ -117,7 +117,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 - **Rust builds on the legacy archs, and overlays are a first-class notion.** The archs
   `rustup` has no usable `rust-std` for — PowerPC e500 (`qoriq`, `ppc853x`), ARMv5
-  `88f6281`, `x86-5.2` — now get a Rust toolchain built from source, published as an
+  `88f6281` — now get a Rust toolchain built from source, published as an
   archive and pulled in like any other dependency. That fixes long-standing failures on
   those archs (SPE float, the ppc853x TLS relocations, `AtomicU64`). It also
   generalises: a component shipped **beside** a base toolchain is an *overlay*, switched
@@ -125,6 +125,18 @@ If you only read one thing, read this. The details are in the dated log below.
   shows which are active for your arch.
 
 ---
+
+??? note "January 1st 2027 — x86-5.2, hi3535 and ARMv8 on DSM 6.2.4 build with stable rust"
+
+    - **`x86-5.2` takes rustup's `stable`**, it was 1.82: its three rust overlays are removed.
+      The official std needs glibc 2.16, DSM 5.2 has 2.17 there.
+    - **`hi3535`, `aarch64-6.2.4` and `rtd1296-6.2.4` are no longer pinned to 1.97.1.** Rust 1.98
+      gave the linker an option Synology's does not know; 1.101 no longer does.
+    - `88f6281`, `qoriq` and `ppc853x` keep their rust overlays: the official std needs a newer
+      glibc than DSM's on the first, and does not exist for the other two.
+    - **Installed toolchains of `hi3535`, `aarch64-6.2.4` and `rtd1296-6.2.4` need a
+      `make clean`**, in `toolchain/syno-hi3535-6.2.4` for instance: they have the std of
+      1.97.1 only. So do the work directories of `x86-5.2`, made with the overlay.
 
 ??? note "January 1st 2027 — the libraries a package carries from the toolchain are stripped (#7979)"
 

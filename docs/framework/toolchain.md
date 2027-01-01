@@ -161,7 +161,7 @@ What the toolchain is, as plain values: where it lives, its target and prefix, a
 the capability floors compare against (`MIN_GCC_VERSION`,
 `MIN_KERNEL_VERSION`, …). The overlays are in `tc_vars.overlay.mk`, below.
 `TC_BINUTILS` and `TC_RUSTC` are what the build takes: an active overlay's version, or, for rustc,
-the rustup toolchain -- `stable`, or the release pinned for an old gcc.
+the rustup toolchain, `stable`.
 
 ```makefile
 TC_TYPE := DSM
@@ -436,7 +436,7 @@ An overlay is a toolchain component installed **beside** a base toolchain instea
 
 | Component | Versions | Toolchains | Used by builds |
 |-----------|----------|------------|----------------|
-| rust | 1.82 (vendor gcc), 1.82 and 1.98 (gcc 8.5) | `x86-5.2`, `ppc853x-5.2`, `88f6281-5.2`, `88f6281-6.2.4`, `qoriq-6.2.4` | the vendor-gcc build, see [Custom From-Source Rust Toolchains](#custom-from-source-rust-toolchains) |
+| rust | 1.82 (vendor gcc), 1.82 and 1.98 (gcc 8.5) | `ppc853x-5.2`, `88f6281-5.2`, `88f6281-6.2.4`, `qoriq-6.2.4` | the vendor-gcc build, see [Custom From-Source Rust Toolchains](#custom-from-source-rust-toolchains) |
 | binutils | 2.30 | 68 toolchains of DSM 5.2 to 7.1 | for the Rust link where it is newer than the vendor ld (`RUSTC_LINK_VIA_BINUTILS_OVERLAY`) |
 | gcc | 8.5 | the same 68 | not yet: installed only |
 
@@ -577,7 +577,7 @@ Every `arch-<arch>-<tcvers>` build starts, right after its `[BEGIN]` line, with 
 
 - **Synology (vendor)**: what the toolchain ships. Green where the build takes it, grey where an overlay replaces it; glibc and the kernel, which no overlay changes, are always grey.
 - **Overlays (spksrc)**: what replaces it, in bold green. `OFF` (yellow) is an overlay the arch ships and this run does not use, `NONE` one it does not ship, `N/A` one asked for that no build takes yet.
-- **rustc** is always on the second line, as Synology ships none: an overlay's version, or rustup's with its origin, `1.101.0 (rustup stable)`, or `1.97.1 (rustup)` for a release pinned for an old gcc. Until rustup is installed, `stable (rustup)`.
+- **rustc** is always on the second line, as Synology ships none: an overlay's version, or rustup's with its origin, `1.101.0 (rustup stable)`. Until rustup is installed, `stable (rustup)`.
 - A yellow rustc is a fallback, built with the vendor gcc under the gcc overlay.
 - **`✗ REFUSED`** on a line means the build stops there: a version asked for that the arch does not ship, in red, a work dir made with other overlays, or a gate.
 
@@ -603,7 +603,7 @@ Every `arch-<arch>-<tcvers>` build starts, right after its `[BEGIN]` line, with 
 
 ## Custom From-Source Rust Toolchains
 
-A few legacy archs cannot use a stock `rustup` std: Tier-3 PowerPC e500 (`ppc853x`, `qoriq`) has no prebuilt std at all, and ARMv5 `88f6281` / `x86-5.2` only ship one built against a newer glibc than the DSM toolchain. For these, spksrc builds Rust **from source** (rustc + cargo + host/target std, LLVM from the bundled source) against the arch's own gcc, and ships it as an overlay (see [Toolchain Overlays](#toolchain-overlays)).
+A few legacy archs cannot use a stock `rustup` std: Tier-3 PowerPC e500 (`ppc853x`, `qoriq`) has no prebuilt std at all, and that of ARMv5 (`88f6281`) needs a newer glibc than DSM's. Every other arch takes rustup's `stable`: a rust overlay, where there is one, is always used instead of it, even when it is older. For these, spksrc builds Rust **from source** (rustc + cargo + host/target std, LLVM from the bundled source) against the arch's own gcc, and ships it as an overlay (see [Toolchain Overlays](#toolchain-overlays)).
 
 An arch opts in simply by having a rust overlay (`_OVERLAY_RUSTC_DIR`, `TC_RUSTC_OVERLAY_ON := TRUE` in its `tc_vars.overlay.mk`); the Synology-vendored triple (`…-unknown-…` → `…-synology-…`) is derived from the central arch map. The C toolchain keeps its stock vendor `gcc`+`ld`; only the Rust link routes through the binutils 2.30 overlay (`RUSTC_LINK_VIA_BINUTILS_OVERLAY`). The rust builds made with the gcc 8.5 overlay are installed beside the vendor one, and not selected.
 
