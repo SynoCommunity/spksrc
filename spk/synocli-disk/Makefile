@@ -1,6 +1,6 @@
 SPK_NAME = synocli-disk
 SPK_VERS = 4.2
-SPK_REV = 18
+SPK_REV = 17
 SPK_ICON = src/synocli-disk.png
 
 # ATTENTION: build order of dependent packages matters
