@@ -7,7 +7,7 @@
     },{
         "desc": "Usunięto obsługę importu ze ścieżek lokalnych, przejmowania repozytoriów, OpenID 2.0 i protokołu Git dumb HTTP."
     },{
-        "desc": "Pakiet przenosi conf.ini do <b>/var/packages/gitea/var/custom/conf/app.ini</b>. Jeśli istnieją oba pliki, używany jest app.ini, a conf.ini pozostaje bez zmian. Zaktualizuj skrypty korzystające ze starej ścieżki. Dla osobnej instancji w bin/custom wskaż plik za pomocą --config."
+        "desc": "Pakiet przenosi conf.ini do <b>/var/packages/gitea/var/custom/conf/app.ini</b>. Jeśli istnieją oba pliki, używany jest app.ini, a conf.ini pozostaje bez zmian. Zaktualizuj skrypty korzystające ze starej ścieżki. Dla osobnej instancji w bin/custom wskaż plik za pomocą --config. Domyślna ścieżka WORK_PATH zmienia się z katalogu bin pakietu na /var/packages/gitea/var. Wartości niestandardowe pozostają bez zmian."
     },{
         "desc": "Pamiętaj, aby po zmianach ponownie uruchomić pakiet Gitea."
     }]

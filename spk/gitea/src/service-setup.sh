@@ -33,16 +33,20 @@ gitea_config ()
         # Moving a relative symlink would change its target.
         ln -s ../../conf.ini "$CFG_FILE"
     elif [ -f "$LEGACY_CFG" ]; then
-        mv -n "$LEGACY_CFG" "$CFG_FILE"
+        chmod 600 "$LEGACY_CFG" && mv -n "$LEGACY_CFG" "$CFG_FILE"
     elif [ "$SYNOPKG_PKG_STATUS" = "INSTALL" ]; then
         IP=$(ip route get 1 | awk '{print $(NF);exit}')
         local tmp
         tmp=$(mktemp "${CFG_FILE}.XXXXXX") || return 1
-        sed -e "s|@share_path@|${SHARE_PATH}|g" \
+        if ! sed -e "s|@share_path@|${SHARE_PATH}|g" \
             -e "s|@appdata_path@|${SYNOPKG_PKGVAR}|g" \
             -e "s|@ip_address@|${IP:-localhost}|g" \
             -e "s|@service_port@|${SERVICE_PORT}|g" \
-            "${SYNOPKG_PKGDEST}/share/app.ini" > "$tmp" && mv -n "$tmp" "$CFG_FILE"
+            "${SYNOPKG_PKGDEST}/share/app.ini" > "$tmp" ||
+           ! mv -n "$tmp" "$CFG_FILE" || [ -e "$tmp" ]; then
+            rm -f "$tmp"
+            return 1
+        fi
     fi
 }
 
@@ -69,11 +73,7 @@ validate_preupgrade ()
     [ -n "$SYNOPKG_TEMP_UPGRADE_FOLDER" ] || exit 1
     mkdir -p "$SYNOPKG_TEMP_UPGRADE_FOLDER" || exit 1
     mkdir "$saved" || exit 1
-    if [ "$(readlink "$bin/data")" = "$SYNOPKG_PKGVAR/data" ]; then
-        rsync -a --exclude=/gitea --exclude=/data "$bin/" "$saved/" || exit 1
-    else
-        rsync -a --exclude=/gitea "$bin/" "$saved/" || exit 1
-    fi
+    rsync -a --exclude=/gitea "$bin/" "$saved/" || exit 1
 }
 
 service_restore ()
@@ -88,7 +88,7 @@ service_restore ()
                { [ -e "$SYNOPKG_PKGVAR/$file" ] || [ -L "$SYNOPKG_PKGVAR/$file" ]; }; then
                 backup=$(mktemp -d "$TMP_DIR/gitea-restore.XXXXXX") || return 1
                 mv "$incoming" "$backup/" || return 1
-                echo "Retained conflicting $file in ${backup##*/}"
+                echo "Retained conflicting $file in $SYNOPKG_PKGVAR/${backup##*/}"
             fi
         done
     fi
@@ -98,20 +98,55 @@ service_restore ()
     fi
 }
 
+# Only the old executable-directory default in the unnamed INI section
+# belongs to the package. Never replace a user-managed symlink.
+gitea_migrate_work_path ()
+{
+    local line tmp
+    [ -f "$CFG_FILE" ] && [ ! -L "$CFG_FILE" ] || return 0
+    line=$(awk -v old="$SYNOPKG_PKGDEST/bin" '
+        /^[[:space:]]*\[/ { exit }
+        /^[[:space:]]*WORK_PATH[[:space:]]*=/ {
+            sub(/^[^=]*=[[:space:]]*/, "")
+            sub(/[[:space:]]+$/, "")
+            line = ($0 == old ? NR : 0)
+        }
+        END { if (line) print line }
+    ' "$CFG_FILE") || return 1
+    [ -n "$line" ] || return 0
+    tmp=$(mktemp "${CFG_FILE}.XXXXXX") || return 1
+    # Retain the service account and group even when DSM runs us as root.
+    if ! cp -p "$CFG_FILE" "$tmp" || ! chmod 600 "$tmp" ||
+       ! sed "${line}s|=.*|= /var/packages/gitea/var|" "$CFG_FILE" > "$tmp" ||
+       ! mv -f "$tmp" "$CFG_FILE"; then
+        rm -f "$tmp"
+        return 1
+    fi
+}
+
 service_postupgrade ()
 {
-    local saved="${SYNOPKG_PKGVAR}/.gitea-bin" work="${SYNOPKG_PKGVAR}"
+    local saved="${SYNOPKG_PKGVAR}/.gitea-bin"
     gitea_config || return 1
+    gitea_migrate_work_path || return 1
     if [ -d "$saved" ] && [ ! -L "$saved" ] && [ -f "$CFG_FILE" ]; then
-        # A configured WORK_PATH still wins over the new linker default.
-        if grep -qi '^[[:space:]]*WORK_PATH[[:space:]]*=[[:space:]]*[^[:space:]]' "$CFG_FILE"; then
-            work="${SYNOPKG_PKGDEST}/bin"
-        fi
         # Leave conflicting files in the backup, including any old CLI app.ini.
-        local item
+        local item old target
         for item in "$saved"/* "$saved"/.[!.]* "$saved"/..?*; do
             [ -e "$item" ] || [ -L "$item" ] || continue
-            rsync -a --ignore-existing --remove-source-files "$item" "$work/" || return 1
+            old="$SYNOPKG_PKGDEST/bin/${item##*/}"
+            target="$SYNOPKG_PKGVAR/${item##*/}"
+            # Keep absolute paths into the former work tree usable. On a
+            # later upgrade restore the compatibility link only in bin.
+            if [ -L "$item" ] && [ "$(readlink "$item")" = "$target" ]; then
+                mv -n "$item" "$old" || return 1
+                continue
+            fi
+            rsync -a --ignore-existing --remove-source-files "$item" "$SYNOPKG_PKGVAR/" || return 1
+            if [ -e "$target" ] && [ ! -e "$old" ] && [ ! -L "$old" ] &&
+               grep -Fq "$old" "$CFG_FILE"; then
+                ln -s "$target" "$old" || return 1
+            fi
         done
         find "$saved" -depth -type d -empty -delete
         if [ -d "$saved" ]; then
