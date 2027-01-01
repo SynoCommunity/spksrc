@@ -4,34 +4,36 @@
 # Dependencies: declaring optional ones, and visiting each once in a walk.
 ###############################################################################
 
-# Macro: a dependency the build takes when it can, with the switches that come with it
+# Macro: a required dependency
 #
-#   $(call depend,cross/vvenc,--enable-libvvenc)
-#   $(call depend,cross/x265,--enable-libx265,--disable-libx265)
-#   $(call depend,cross/intel-mediasdk,nop)
-#   $(call depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf)
 #   $(call depend,cross/flac)
 #   $(call depend,cross/libaom-latest|cross/libaom-3.8)
 #
-# With a second argument -- switches, or nop for none -- the dependency is optional: it is
-# declared in OPTIONAL_DEPENDS, and spksrc.rules/depend.mk adds it to DEPENDS with $(2)
-# only where its own tree supports the arch, else passes $(3). The condition lives in the
-# dependency's floors, not in a copy here. Space-separated packages go together (all or
-# none); | lists alternatives, the first supported wins.
+# Plain DEPENDS, or with | the first alternative that supports the arch -- the last one when
+# none does, so the refusal names it. That is what a virtual package is.
+depend = $(if $(strip $(2)$(3)),$(error $$(call depend,$(1),...) takes no switches: an optional dependency is $$(call opt_depend,$(1),...)))$(if $(findstring |,$(1)),$(call _depend,$(1),,,1),$(eval DEPENDS += $(1)))
+
+# Macro: an optional dependency, taken where it can be, with the switches that come with it
 #
-# Without a second argument it is required: plain DEPENDS, or with | the first supported
-# alternative -- the last one when none is, so the refusal names it. That is what a
-# virtual package is.
+#   $(call opt_depend,cross/intel-mediasdk)
+#   $(call opt_depend,cross/vvenc,--enable-libvvenc)
+#   $(call opt_depend,cross/x265,--enable-libx265,--disable-libx265)
+#   $(call opt_depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf)
 #
-# The call leaves a placeholder word (_depend_<n>_) in DEPENDS and CONFIGURE_ARGS, which
-# depend.mk replaces once the verdicts are in: the outcome keeps the place of the call,
-# as an ifeq at that line would.
-depend = $(if $(strip $(2)),$(call _depend,$(1),$(2),$(3)),$(if $(findstring |,$(1)),$(call _depend,$(1),,,1),$(eval DEPENDS += $(1))))
+# It is declared in OPTIONAL_DEPENDS, and spksrc.rules/depend.mk adds it to DEPENDS, with $(2)
+# in CONFIGURE_ARGS, only where its own tree supports the arch; elsewhere it passes $(3). The
+# condition lives in the dependency's floors, not in a copy here. Space-separated packages go
+# together (all or none); | lists alternatives, the first supported wins.
+opt_depend = $(if $(filter nop,$(2) $(3)),$(error $$(call opt_depend,$(1),...) takes no nop: leave the switches out))$(call _depend,$(1),$(2),$(3))
+
+# What both leave for depend.mk: a placeholder word (_depend_<n>_) in DEPENDS and
+# CONFIGURE_ARGS, which it replaces once the verdicts are in. The outcome keeps the place of
+# the call, as an ifeq at that line would.
 define _depend
 $(eval _DEPEND_N := $(words $(_DEPEND_LIST) x))$(eval _DEPEND_LIST += $(_DEPEND_N))\
 $(eval _DEPEND_$(_DEPEND_N)_PKGS := $(1))\
-$(eval _DEPEND_$(_DEPEND_N)_ON := $(filter-out nop,$(2)))\
-$(eval _DEPEND_$(_DEPEND_N)_OFF := $(filter-out nop,$(3)))\
+$(eval _DEPEND_$(_DEPEND_N)_ON := $(2))\
+$(eval _DEPEND_$(_DEPEND_N)_OFF := $(3))\
 $(eval _DEPEND_$(_DEPEND_N)_REQ := $(4))\
 $(eval OPTIONAL_DEPENDS += $(subst |, ,$(1)))\
 $(eval DEPENDS += _depend_$(_DEPEND_N)_)$(eval CONFIGURE_ARGS += _depend_$(_DEPEND_N)_)

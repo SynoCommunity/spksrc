@@ -17,7 +17,7 @@ SPK_DEPENDS = "Perl"
 include ../../mk/spksrc.common.mk
 
 # Taken where its own floors admit the arch (cross/llvm: llvm-latest, or llvm-9.0 from gcc 4.8).
-$(call depend,cross/llvm,nop)
+$(call opt_depend,cross/llvm)
 
 # build binutils bofore the following
 # otherwise it fails to build for ARMv5

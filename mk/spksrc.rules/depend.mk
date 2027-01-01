@@ -1,8 +1,8 @@
 ###############################################################################
 # spksrc.rules/depend.mk
 #
-# Resolves the optional dependencies declared with $(call depend,<pkgs>,<switches>[,<else>])
-# (spksrc.common/macros.mk): each goes to DEPENDS with its switches where its own tree
+# Resolves the optional dependencies declared with $(call opt_depend,<pkgs>[,<switches>[,<else>]])
+# (spksrc.common/macros/depend.mk): each goes to DEPENDS with its switches where its own tree
 # supports ARCH-TCVERSION, and its <else> goes to CONFIGURE_ARGS where it does not.
 #
 # The verdict is the one `make check` gives: `dependency-unsupported` run in the
@@ -15,7 +15,7 @@
 # for required. Each has its own stamp directory: inherited from a parent make, a shared one
 # would let a walk skip what another visited, and hide its gates.
 #
-# A dependency walk computes verdicts only for required alternatives (a|b with no switch,
+# A dependency walk computes verdicts only for required alternatives ($(call depend,a|b),
 # a virtual package): the tree it walks must hold the one that is picked. Optional ones it
 # leaves out of DEPENDS unless a build already wrote the file, so the required walk the
 # pre-check and `make check` run is the required tree. A verdict walk can resolve required
@@ -42,8 +42,7 @@ ifneq ($(and $(ARCH),$(TCVERSION)),)
 # -----------------------------------------------------------------------------
 # Candidates
 # -----------------------------------------------------------------------------
-# Every package a $(call depend,...) may take, before the verdicts tell which: optional
-# ones, and each alternative of a required choice.
+# Every package an opt_depend or a depend with | may take, before the verdicts tell which.
 _DEPEND_CANDIDATES = $(sort $(foreach n,$(_DEPEND_LIST),$(subst |, ,$(_DEPEND_$(n)_PKGS))))
 # Those of the required choices alone: one of each has to be taken.
 _DEPEND_CANDIDATES_REQUIRED = $(sort $(foreach n,$(_DEPEND_LIST),$(if $(_DEPEND_$(n)_REQ),$(subst |, ,$(_DEPEND_$(n)_PKGS)))))
