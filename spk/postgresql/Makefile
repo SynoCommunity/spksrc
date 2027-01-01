@@ -25,8 +25,8 @@ include ../../mk/spksrc.common.mk
 
 # Each where its own floors admit the arch: PostGIS's through libgeos and libproj (gcc 8),
 # pgvector's own (gcc 5).
-$(call o_depend,cross/postgis)
-$(call o_depend,cross/pgvector)
+$(call opt_depend,cross/postgis)
+$(call opt_depend,cross/pgvector)
 
 # Common PostgreSQL commands available via /usr/local/bin/
 SPK_COMMANDS  = bin/psql

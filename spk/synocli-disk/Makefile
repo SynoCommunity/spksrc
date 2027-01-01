@@ -19,20 +19,20 @@ include ../../mk/spksrc.common.mk
 
 # Each taken where its own floors admit the arch; descriptions and commands follow
 # spksrc.spk.mk. mergerfs comes first: it fails to build once cross/fuse is installed.
-$(call o_depend,cross/mergerfs)
-$(call o_depend,cross/duf)
-$(call o_depend,cross/gdu)
-$(call o_depend,cross/tdu)
-$(call o_depend,cross/dua)
-$(call o_depend,cross/dutree)
-$(call o_depend,cross/smartmontools)
-$(call o_depend,cross/gpart)
-$(call o_depend,cross/fuse3|cross/fuse)
-$(call o_depend,cross/s3backer)
-$(call o_depend,cross/dar)
-$(call o_depend,cross/compsize)
-$(call o_depend,cross/dysk)
-$(call o_depend,cross/duperemove)
+$(call opt_depend,cross/mergerfs)
+$(call opt_depend,cross/duf)
+$(call opt_depend,cross/gdu)
+$(call opt_depend,cross/tdu)
+$(call opt_depend,cross/dua)
+$(call opt_depend,cross/dutree)
+$(call opt_depend,cross/smartmontools)
+$(call opt_depend,cross/gpart)
+$(call opt_depend,cross/fuse3|cross/fuse)
+$(call opt_depend,cross/s3backer)
+$(call opt_depend,cross/dar)
+$(call opt_depend,cross/compsize)
+$(call opt_depend,cross/dysk)
+$(call opt_depend,cross/duperemove)
 
 HOMEPAGE = https://docs.synocommunity.com/packages/synocli-disk/
 LICENSE  = Each tool is licensed under its respective license.

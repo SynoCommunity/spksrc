@@ -1,7 +1,7 @@
 ###############################################################################
 # spksrc.rules/depend.mk
 #
-# Resolves the optional dependencies declared with $(call o_depend,<pkgs>[,<switches>[,<else>]])
+# Resolves the optional dependencies declared with $(call opt_depend,<pkgs>[,<switches>[,<else>]])
 # (spksrc.common/macros/depend.mk): each goes to DEPENDS with its switches where its own tree
 # supports ARCH-TCVERSION, and its <else> goes to CONFIGURE_ARGS where it does not.
 #
@@ -42,7 +42,7 @@ ifneq ($(and $(ARCH),$(TCVERSION)),)
 # -----------------------------------------------------------------------------
 # Candidates
 # -----------------------------------------------------------------------------
-# Every package an o_depend or a depend with | may take, before the verdicts tell which.
+# Every package an opt_depend or a depend with | may take, before the verdicts tell which.
 _DEPEND_CANDIDATES = $(sort $(foreach n,$(_DEPEND_LIST),$(subst |, ,$(_DEPEND_$(n)_PKGS))))
 # Those of the required choices alone: one of each has to be taken.
 _DEPEND_CANDIDATES_REQUIRED = $(sort $(foreach n,$(_DEPEND_LIST),$(if $(_DEPEND_$(n)_REQ),$(subst |, ,$(_DEPEND_$(n)_PKGS)))))

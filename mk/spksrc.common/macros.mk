@@ -35,7 +35,8 @@
 #   merge             : merges environment variable values from input
 #
 #  depend.mk
-#   depend            : declares a dependency, optional or with alternatives
+#   depend            : declares a required dependency, or alternatives for one
+#   opt_depend        : declares an optional dependency, with its configure switches
 #   dep_seen          : shell test, true when a dependency was already visited in a walk
 #
 #  tools.mk

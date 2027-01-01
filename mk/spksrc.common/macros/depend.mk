@@ -11,20 +11,20 @@
 #
 # Plain DEPENDS, or with | the first alternative that supports the arch -- the last one when
 # none does, so the refusal names it. That is what a virtual package is.
-depend = $(if $(strip $(2)$(3)),$(error $$(call depend,$(1),...) takes no switches: an optional dependency is $$(call o_depend,$(1),...)))$(if $(findstring |,$(1)),$(call _depend,$(1),,,1),$(eval DEPENDS += $(1)))
+depend = $(if $(strip $(2)$(3)),$(error $$(call depend,$(1),...) takes no switches: an optional dependency is $$(call opt_depend,$(1),...)))$(if $(findstring |,$(1)),$(call _depend,$(1),,,1),$(eval DEPENDS += $(1)))
 
 # Macro: an optional dependency, taken where it can be, with the switches that come with it
 #
-#   $(call o_depend,cross/intel-mediasdk)
-#   $(call o_depend,cross/vvenc,--enable-libvvenc)
-#   $(call o_depend,cross/x265,--enable-libx265,--disable-libx265)
-#   $(call o_depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf)
+#   $(call opt_depend,cross/intel-mediasdk)
+#   $(call opt_depend,cross/vvenc,--enable-libvvenc)
+#   $(call opt_depend,cross/x265,--enable-libx265,--disable-libx265)
+#   $(call opt_depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf)
 #
 # It is declared in OPTIONAL_DEPENDS, and spksrc.rules/depend.mk adds it to DEPENDS, with $(2)
 # in CONFIGURE_ARGS, only where its own tree supports the arch; elsewhere it passes $(3). The
 # condition lives in the dependency's floors, not in a copy here. Space-separated packages go
 # together (all or none); | lists alternatives, the first supported wins.
-o_depend = $(if $(filter nop,$(2) $(3)),$(error $$(call o_depend,$(1),...) takes no nop: leave the switches out))$(call _depend,$(1),$(2),$(3))
+opt_depend = $(if $(filter nop,$(2) $(3)),$(error $$(call opt_depend,$(1),...) takes no nop: leave the switches out))$(call _depend,$(1),$(2),$(3))
 
 # What both leave for depend.mk: a placeholder word (_depend_<n>_) in DEPENDS and
 # CONFIGURE_ARGS, which it replaces once the verdicts are in. The outcome keeps the place of

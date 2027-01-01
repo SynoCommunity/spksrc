@@ -34,7 +34,7 @@ CONFIGURE_ARGS += --disable-bintray_cache --disable-avahi
 
 # WARNING: pngquant fails when built after cross/zlib (i.e. cross/libpng), so it stays the
 # first dependency named -- ahead of the alphabetical order everything below follows.
-$(call o_depend,cross/pngquant,--enable-pngquant)
+$(call opt_depend,cross/pngquant,--enable-pngquant)
 
 # Dependencies with no option of their own: found by probe, or pulled in by another
 DEPENDS += cross/fontconfig
@@ -58,22 +58,22 @@ OPTIONAL_DEPENDS += cross/intel-mediasdk
 OPTIONAL_DEPENDS += cross/libva
 OPTIONAL_DEPENDS += cross/libvpx
 
-$(call o_depend,cross/dbus,--enable-dbus_1)
+$(call opt_depend,cross/dbus,--enable-dbus_1)
 # dbus splits its headers between include/ and lib/dbus-1.0/include/
 #    - include/dbus-1.0/ (public) must precede
 #    - lib/dbus-1.0/include/ (arch-specific dbus-arch-deps.h)
 ADDITIONAL_CFLAGS += -I$(or $(VIDEODRV_STAGING_INSTALL_PREFIX),$(STAGING_INSTALL_PREFIX))/include/dbus-1.0
 ADDITIONAL_CFLAGS += -I$(or $(VIDEODRV_STAGING_INSTALL_PREFIX),$(STAGING_INSTALL_PREFIX))/lib/dbus-1.0/include
 
-$(call o_depend,cross/fdk-aac,--disable-libfdkaac_static --enable-libfdkaac)
-$(call o_depend,cross/libdvbcsa cross/dvb-apps,--enable-dvbcsa)
-$(call o_depend,cross/libhdhomerun,--disable-hdhomerun_static --enable-hdhomerun_client)
-$(call o_depend,cross/libtheora,--disable-libtheora_static --enable-libtheora)
-$(call o_depend,cross/libvorbis,--disable-libvorbis_static --enable-libvorbis)
-$(call o_depend,cross/libvpx,--disable-libvpx_static --enable-libvpx)
-$(call o_depend,cross/opus,--disable-libopus_static --enable-libopus)
-$(call o_depend,cross/x264,--disable-libx264_static --enable-libx264)
-$(call o_depend,cross/x265,--disable-libx265_static --enable-libx265,--disable-libx265)
+$(call opt_depend,cross/fdk-aac,--disable-libfdkaac_static --enable-libfdkaac)
+$(call opt_depend,cross/libdvbcsa cross/dvb-apps,--enable-dvbcsa)
+$(call opt_depend,cross/libhdhomerun,--disable-hdhomerun_static --enable-hdhomerun_client)
+$(call opt_depend,cross/libtheora,--disable-libtheora_static --enable-libtheora)
+$(call opt_depend,cross/libvorbis,--disable-libvorbis_static --enable-libvorbis)
+$(call opt_depend,cross/libvpx,--disable-libvpx_static --enable-libvpx)
+$(call opt_depend,cross/opus,--disable-libopus_static --enable-libopus)
+$(call opt_depend,cross/x264,--disable-libx264_static --enable-libx264)
+$(call opt_depend,cross/x265,--disable-libx265_static --enable-libx265,--disable-libx265)
 
 # ffmpeg8 needs gcc >= 4.9, ffmpeg4 declares none
 # Keep in step with spk/tvheadend, which picks its FFMPEG_PACKAGE the same way.
@@ -94,7 +94,7 @@ DEPENDS += cross/libva
 CONFIGURE_ARGS += --enable-vaapi
 
 # qsv takes oneVPL (vpl >= 2.0) or MediaSDK (libmfx >= 1.28), patches/102
-$(call o_depend,cross/intel-mediasdk|cross/intel-libvpl,--enable-qsv)
+$(call opt_depend,cross/intel-mediasdk|cross/intel-libvpl,--enable-qsv)
 endif  # kernel >= 3.10
 endif  # x64
 endif  # VIDEODRV_ON

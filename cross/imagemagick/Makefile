@@ -90,7 +90,7 @@ endif
 ADDITIONAL_CFLAGS = -O2
 
 # Where their trees build: libjxl by highway's gcc and glibc floors, libultrahdr by its own.
-$(call o_depend,cross/libjxl)
-$(call o_depend,cross/libultrahdr,--with-uhdr)
+$(call opt_depend,cross/libjxl)
+$(call opt_depend,cross/libultrahdr,--with-uhdr)
 
 include ../../mk/spksrc.cross-cc.mk

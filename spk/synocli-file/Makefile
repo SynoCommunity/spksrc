@@ -31,16 +31,16 @@ OPTIONAL_DESC =
 include ../../mk/spksrc.common.mk
 
 # Each taken where its own floors admit the arch; descriptions follow spksrc.spk.mk.
-$(call o_depend,cross/nnn)
-$(call o_depend,cross/rmlint)
-$(call o_depend,cross/micro)
-$(call o_depend,cross/fzf)
-$(call o_depend,cross/bat)
-$(call o_depend,cross/fd)
-$(call o_depend,cross/ripgrep)
-$(call o_depend,cross/ms-edit)
-$(call o_depend,cross/xstow)
-$(call o_depend,cross/rnm)
+$(call opt_depend,cross/nnn)
+$(call opt_depend,cross/rmlint)
+$(call opt_depend,cross/micro)
+$(call opt_depend,cross/fzf)
+$(call opt_depend,cross/bat)
+$(call opt_depend,cross/fd)
+$(call opt_depend,cross/ripgrep)
+$(call opt_depend,cross/ms-edit)
+$(call opt_depend,cross/xstow)
+$(call opt_depend,cross/rnm)
 
 # activate additional features for pcre2grep and pcre2test
 PCRE2_CLI_FULL = 1

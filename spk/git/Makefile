@@ -27,7 +27,7 @@ include ../../mk/spksrc.common.mk
 
 # Taken where its own floors admit the arch (cross/git-lfs: Go's); its command follows
 # spksrc.spk.mk.
-$(call o_depend,cross/git-lfs)
+$(call opt_depend,cross/git-lfs)
 
 include ../../mk/spksrc.spk.mk
 
