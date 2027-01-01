@@ -126,7 +126,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
-??? note "January 1st 2027 — the libraries a package carries from the toolchain are stripped"
+??? note "January 1st 2027 — the libraries a package carries from the toolchain are stripped (#7979)"
 
     - **Smaller packages:** `libgfortran`, `libquadmath` and `libatomic` are now stripped when
       they are added to a package, as its own binaries are. On x64-7.1, `libgfortran` is 1.6 MB,
