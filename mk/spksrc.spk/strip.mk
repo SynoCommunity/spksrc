@@ -16,7 +16,7 @@
 #
 # Files
 #  $(INSTALL_PLIST)  Pair of type:filepath, type can be bin, lib, lnk, or rsc. Only bin and lib
-#                    files will be stripped.
+#                    files will be stripped, and the libraries carried from the toolchain.
 #  *.ko              Kernel modules lose their debug sections only (--strip-debug): the module
 #                    loader links them with their symbol table.
 #
@@ -90,6 +90,7 @@ _install_tclib_() { \
    echo "===>      Add library from toolchain ($$(basename $$_src_))" ; \
    install -d -m 755 $(STAGING_DIR)/lib ; \
    install -m 644 "$$_src_" $(STAGING_DIR)/lib/ ; \
+   $(if $(filter 1,$(strip $(GCC_DEBUG_INFO))),,$(STRIP) $(STAGING_DIR)/lib/$$(basename $$_src_) ;) \
    _carried_="$$_carried_ lib/$$(basename $$_src_)" ; \
    symlinks=$$(find $$(dirname "$$_src_")/. -maxdepth 1 -type l -name "$$_tclib_*" -printf '%f ' | xargs) ; \
    echo "===>      Add symlink from toolchain ($$symlinks)" ; \
