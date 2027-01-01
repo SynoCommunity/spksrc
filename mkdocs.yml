@@ -222,6 +222,7 @@ nav:
       - Radarr/Lidarr/Prowlarr: packages/servarr.md
       - Sonarr: packages/sonarr.md
     - Media Server:
+      - DS Video HEVC Passthrough: packages/dsvideo-passthrough.md
       - Immich: packages/immich.md
       - Jellyfin: packages/jellyfin.md
       - Kiwix: packages/kiwix.md
