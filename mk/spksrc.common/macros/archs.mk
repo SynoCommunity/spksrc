@@ -25,6 +25,14 @@
 # the first '_', up to its '-'. Reads the name only, so any build may expand it.
 overlay_component = $(firstword $(subst -, ,$(word 2,$(subst _, ,$(notdir $(patsubst %/,%,$(1)))))))
 
+# Macro: the overlay directories a name matches
+#
+#   $(call overlay_dirs,syno-qoriq-6.2.4_rust-*)
+#
+# Found by their Makefile: git leaves the work/ of an overlay it removes, which is none any more.
+# Reads names only, so any build may expand it.
+overlay_dirs = $(patsubst %/Makefile,%,$(wildcard $(BASEDIR)/overlay/$(1)/Makefile))
+
 # Macro: the arch an overlay archive is named after
 #
 #   OVERLAY_DIST_ARCH := $(call overlay_dist_arch,$(TC_ARCH),$(TC_VERS))
@@ -66,7 +74,7 @@ endef
 # has no overlay of its own. Empty where neither exists.
 define toolchain_published_rev
 $(strip $(foreach f,$(firstword $(or $(wildcard $(BASEDIR)/overlay/syno-$(1)-$(2)_$(3)/Makefile),\
-  $(foreach d,$(wildcard $(BASEDIR)/overlay/syno-*-$(2)_$(3)),$(if $(filter $(1),\
+  $(foreach d,$(call overlay_dirs,syno-*-$(2)_$(3)),$(if $(filter $(1),\
     $(call overlay_dist_arch,$(patsubst syno-%-$(2)_$(3),%,$(notdir $(d))),$(2))),$(d)/Makefile)))),\
   $(call read_makefile_var,$(f),PKG_REV)))
 endef
@@ -78,6 +86,6 @@ endef
 # The archs of that DSM version with an overlay of the component (TOOLCHAIN_CONSUMER, the
 # overlay directory suffix), each as the arch it is built as, once.
 define toolchain_archs
-$(sort $(foreach d,$(wildcard $(BASEDIR)/overlay/syno-*-$(1)_$(TOOLCHAIN_CONSUMER)),\
+$(sort $(foreach d,$(call overlay_dirs,syno-*-$(1)_$(TOOLCHAIN_CONSUMER)),\
   $(patsubst %-$(1),%,$(call toolchain_real,$(patsubst syno-%,%,$(firstword $(subst _, ,$(notdir $(d)))))))))
 endef

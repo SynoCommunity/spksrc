@@ -45,7 +45,7 @@ endif
 # -----------------------------------------------------------------------------
 # The directory: that version, built with the gcc in use
 # -----------------------------------------------------------------------------
-_OVERLAY_RUSTC_VERSION_DIRS := $(wildcard $(BASEDIR)/overlay/$(_OVERLAY_TC)_rust-$(OVERLAY_RUSTC_VERSION)_gcc-*)
+_OVERLAY_RUSTC_VERSION_DIRS := $(call overlay_dirs,$(_OVERLAY_TC)_rust-$(OVERLAY_RUSTC_VERSION)_gcc-*)
 _OVERLAY_RUSTC_GCC_OVERLAY  := $(filter %_gcc-$(OVERLAY_GCC_VERSION),$(_OVERLAY_RUSTC_VERSION_DIRS))
 _OVERLAY_RUSTC_GCC_VENDOR   := $(filter-out %_gcc-$(OVERLAY_GCC_VERSION),$(_OVERLAY_RUSTC_VERSION_DIRS))
 
