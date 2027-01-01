@@ -130,8 +130,11 @@ If you only read one thing, read this. The details are in the dated log below.
 
     - **`x86-5.2` takes rustup's `stable`**, it was 1.82: its three rust overlays are removed.
       The official std needs glibc 2.16, DSM 5.2 has 2.17 there.
-    - **`hi3535`, `aarch64-6.2.4` and `rtd1296-6.2.4` are no longer pinned to 1.97.1.** Rust 1.98
-      gave the linker an option Synology's does not know; 1.101 no longer does.
+    - **`aarch64-6.2.4` and `rtd1296-6.2.4` are no longer pinned to 1.97.1.** Rust 1.98 gave the
+      linker an option Synology's `ld` 2.25 does not know. Rust 1.101 no longer does, and the
+      Rust link goes through binutils 2.30, which knows it.
+    - **Nor is `hi3535`:** nothing that fails there depends on the rust version. What did was
+      `fd` 10.4.2, which crashes Synology's `ld` 2.24 with rust 1.97.1 too, not binutils 2.30.
     - `88f6281`, `qoriq` and `ppc853x` keep their rust overlays: the official std needs a newer
       glibc than DSM's on the first, and does not exist for the other two.
     - **Installed toolchains of `hi3535`, `aarch64-6.2.4` and `rtd1296-6.2.4` need a
