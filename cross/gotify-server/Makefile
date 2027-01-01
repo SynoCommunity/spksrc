@@ -7,7 +7,7 @@ PKG_DIST_SITE = https://github.com/gotify/server/archive/refs/tags
 PKG_DIST_FILE = gotify-server-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = server-$(PKG_VERS)
 
-BUILD_DEPENDS = native/nodejs
+BUILD_DEPENDS = native/nodejs-24
 
 HOMEPAGE = https://gotify.net/
 COMMENT  = A simple server for sending and receiving messages
@@ -24,7 +24,7 @@ PRE_COMPILE_TARGET = gotify-server_pre_compile
 
 include ../../mk/spksrc.cross-go.mk
 
-PATH := $(WORK_DIR)/../../../native/nodejs/work-native/node/bin:$(PATH)
+PATH := $(WORK_DIR)/../../../native/nodejs-24/work-native/node/bin:$(PATH)
 # The UI lockfile is Yarn 1; pin it so Corepack does not switch to Yarn 2+.
 YARN_VERSION = 1.22.22
 ENV += COREPACK_ENABLE_DOWNLOAD_PROMPT=0
