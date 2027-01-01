@@ -86,7 +86,7 @@ fi
 
 # Search for dependent spk packages
 # Parse the dependency list once, keeping exact package/dependency token
-# matches. Prefix matches are wrong here: native/nodejs must not select
+# matches. Prefix matches are wrong here: native/nodejs-24 must not select
 # consumers of native/nodejs-22, and cross/glib must not select cross/glib-2.58.
 declare -A package_deps
 declare -A dep_packages

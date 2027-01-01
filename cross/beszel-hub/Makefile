@@ -10,7 +10,7 @@ PKG_DIST_FILE = $(REAL_PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = $(PKG_NAME)/$(REAL_PKG_NAME)-$(PKG_VERS)
 EXTRACT_PATH = $(WORK_DIR)/$(PKG_NAME)
 
-BUILD_DEPENDS = native/nodejs
+BUILD_DEPENDS = native/nodejs-24
 # native/go is used to install go version defined in go.mod
 
 HOMEPAGE = https://beszel.dev/
@@ -23,7 +23,7 @@ INSTALL_TARGET = install_beszel
 
 include ../../mk/spksrc.cross-go.mk
 
-ENV += PATH=$(realpath $(WORK_DIR)/../../../native/nodejs/work-native/node/bin):$(GO_NATIVE_PATH):$(PATH)
+ENV += PATH=$(realpath $(WORK_DIR)/../../../native/nodejs-24/work-native/node/bin):$(GO_NATIVE_PATH):$(PATH)
 
 .PHONY: install_beszel
 install_beszel:

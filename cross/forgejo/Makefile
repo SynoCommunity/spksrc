@@ -6,7 +6,7 @@ PKG_DIST_SITE = https://codeberg.org/forgejo/forgejo/releases/download/v$(PKG_VE
 PKG_DIST_FILE = $(PKG_NAME)-src-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = $(PKG_NAME)-src-$(PKG_VERS)
 
-BUILD_DEPENDS = native/nodejs
+BUILD_DEPENDS = native/nodejs-24
 
 HOMEPAGE = https://forgejo.org/
 COMMENT  = Forgejo is a self-hosted lightweight software forge.
@@ -25,7 +25,7 @@ include ../../mk/spksrc.cross-go.mk
 
 # PATH must be defined after include of spksrc.cross-go.mk,
 # otherwise WORK_DIR is not defined when building in cross/gitea folder
-PATH := $(WORK_DIR)/../../../native/nodejs/work-native/node/bin:$(PATH)
+PATH := $(WORK_DIR)/../../../native/nodejs-24/work-native/node/bin:$(PATH)
 
 SYNOPKG_PKGVAR = /var/packages/$(PKG_NAME)/var
 CUSTOM_PATH = -X \"forgejo.org/modules/setting.CustomPath=$(SYNOPKG_PKGVAR)/custom\"
