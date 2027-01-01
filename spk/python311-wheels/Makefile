@@ -30,13 +30,7 @@ WHEELS += src/requirements-pure.txt
 SERVICE_SETUP = src/service-setup.sh
 POST_SERVICE_TARGET = $(SPK_NAME)_extra_install
 
-OPTIONAL_DEPENDS  = python/numpy-1.26
-OPTIONAL_DEPENDS += python/numpy-2.2
-OPTIONAL_DEPENDS += python/numpy-latest
-OPTIONAL_DEPENDS += python/pandas
-OPTIONAL_DEPENDS += python/pendulum
-OPTIONAL_DEPENDS += python/pygobject
-OPTIONAL_DEPENDS += python/scipy
+OPTIONAL_DEPENDS  = python/pendulum
 
 include ../../mk/spksrc.common.mk
 
@@ -134,17 +128,14 @@ WHEELS += numpy==1.24.4
 ifeq ($(findstring $(ARCH),$(ARMv8_ARCHS)),$(ARCH))
 WHEELS_CFLAGS += [numpy] -O0
 endif
-else
-DEPENDS += python/numpy-1.26
-DEPENDS += python/numpy-2.2
-DEPENDS += python/numpy-latest
 endif
 endif
+$(call opt_depend,python/numpy-1.26)
+$(call opt_depend,python/numpy-2.2)
+$(call opt_depend,python/numpy-latest)
 
 # [pandas] - depends on numpy >= 2.x
-ifeq ($(call version_ge, $(TC_GCC), 8.5),1)
-DEPENDS += python/pandas
-endif
+$(call opt_depend,python/pandas)
 
 # [Pendulum]
 # Needs atomic to build
@@ -194,9 +185,7 @@ ENV += PYCURL_OPENSSL_DIR=$(OPENSSL_STAGING_INSTALL_PREFIX)
 DEPENDS += python/pydantic-core
 
 # [pygobject]
-ifeq ($(call version_ge, $(TC_GCC), 5.0),1)
-DEPENDS += python/pygobject
-endif
+$(call opt_depend,python/pygobject)
 
 # [PyNaCl]
 DEPENDS += cross/libsodium
@@ -222,9 +211,7 @@ WHEELS += rpds_py==0.24.0
 endif
 
 # [scipy] - depends on numpy >= 2.x
-ifeq ($(call version_ge, $(TC_GCC), 8.5),1)
-DEPENDS += python/scipy
-endif
+$(call opt_depend,python/scipy)
 
 include ../../mk/spksrc.spk-meta.mk
 
