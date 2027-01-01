@@ -18,8 +18,6 @@
 #             _OVERLAY_<c>_ON         requested AND available
 #             OVERLAY_BINUTILS_ASKED  OVERLAY_BINUTILS as the first make was given it,
 #                                     carried to every sub-make: 0 is refused beside gcc
-#             OVERLAY_GCC_ASKED       OVERLAY_GCC before gcc.mk turns it off for packages, for
-#                                     make overlay to show. Goes with #7391
 #
 #   degraded  OVERLAY_BINUTILS_MISSING      wanted, arch ships none
 #             OVERLAY_GCC_NO_BINUTILS       wanted, but no binutils overlay to drive
@@ -34,6 +32,7 @@
 #             RUSTC_LINK_VIA_BINUTILS_OVERLAY
 #                                           the Rust link through the binutils overlay ld
 #             overlay_binutils_version      $(call ...,<vendor>): the as/ld version in use
+#             overlay_gcc_version           $(call ...,<vendor>): the gcc version in use
 #             overlay_warn                  $(call ...,<C>,<states>): the banner to print
 #
 #   created by OVERLAY_COMPONENT_TEMPLATE, for every <c> -- no assignment to search for:
@@ -45,6 +44,7 @@
 #             _OVERLAY_BINUTILS_WANTED   global overlay, the narrow rust link, or a
 #                                        gcc overlay (which has no as/ld of its own)
 #             _OVERLAY_BINUTILS_PKG_VERS the global overlay's PKG_VERS, when it is on
+#             _OVERLAY_GCC_PKG_VERS      the gcc overlay's PKG_VERS, when it is on
 #             _OVERLAY_RUSTC_*           the rust candidates, by version and gcc variant
 #
 # One file per component in spksrc.common/overlay/, read in this order: binutils.mk, gcc.mk,
@@ -69,14 +69,16 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 #                   ships one because rustup's std does not fit it.
 # OVERLAY_BINUTILS  as/ld for every compile, beside the vendor gcc too. The gcc overlay turns it
 #                   on anyway, and asking 0 beside it stops the build.
-# OVERLAY_GCC       a recent gcc beside the vendor's. Nothing where the arch ships none.
+# OVERLAY_GCC       a recent gcc beside the vendor's. Nothing where the arch ships none. Set for
+#                   the whole tree, not by a package: one that picks a meta on TC_GCC has to
+#                   agree with that meta, an spk that decides for itself.
 #
 # Set before the components: the rust pool and _OVERLAY_RUSTC_DIR (rustc.mk) are immediate
 # (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an unset switch
-# while everything later sees the default. gcc.mk turns OVERLAY_GCC off for packages.
+# while everything later sees the default.
 OVERLAY_RUSTC    ?= 1
 OVERLAY_BINUTILS ?= 1
-OVERLAY_GCC      ?= 0
+OVERLAY_GCC      ?= 1
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
 
@@ -145,6 +147,12 @@ _OVERLAY_BINUTILS_PKG_VERS := $(if $(or $(call is_true,$(OVERLAY_BINUTILS)),$(_O
 # with the ld a build takes, and spksrc.toolchain/tc_vars.mk.
 overlay_binutils_version = $(or $(strip $(_OVERLAY_BINUTILS_PKG_VERS)),$(strip $(1)))
 
+# The same for gcc, so that MIN_GCC_VERSION and a package's version_ge follow the compiler a
+# build uses. PKG_VERS (8.5.0), not OVERLAY_GCC_VERSION (8.5), which reads as older than a
+# vendor 8.5.0.
+_OVERLAY_GCC_PKG_VERS := $(if $(_OVERLAY_GCC_ON),$(call read_makefile_var,$(firstword $(_OVERLAY_GCC_DIR))/Makefile,PKG_VERS))
+overlay_gcc_version = $(or $(strip $(_OVERLAY_GCC_PKG_VERS)),$(strip $(1)))
+
 # -----------------------------------------------------------------------------
 # The same choice in every sub-make
 # -----------------------------------------------------------------------------
@@ -153,7 +161,7 @@ overlay_binutils_version = $(or $(strip $(_OVERLAY_BINUTILS_PKG_VERS)),$(strip $
 # Makefile, so one compiler builds the tree. Not in FWRD_ARGS_SPK: an spk built as another's
 # meta has its own work dir, and decides for itself. RUSTC_LINK_VIA_BINUTILS_OVERLAY is not
 # passed on: the sub-make finds it from the overlay dirs.
-FWRD_VARS += OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED OVERLAY_GCC_ASKED
+FWRD_VARS += OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED
 
 # The versions, in the environment only: objects from gcc 4.3.7 do not mix with gcc 8.5 C++, so
 # the first make's choice holds everywhere. Only once they have a value: a toolchain consumer
@@ -162,7 +170,7 @@ $(foreach c,BINUTILS GCC RUSTC,$(if $(strip $(OVERLAY_$(c)_VERSION)),$(eval expo
 
 # The switches in the environment too, for the sub-makes that start with MAKEFLAGS= and no
 # FWRD_ARGS: wheels, crossenv, publish.
-export OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED OVERLAY_GCC_ASKED
+export OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED
 
 # -----------------------------------------------------------------------------
 # What to say, and what to refuse

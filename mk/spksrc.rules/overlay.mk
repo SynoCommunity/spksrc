@@ -11,10 +11,9 @@
 # what spksrc.common/overlay.mk decided -- shipped (_ANY), on, the switch, the version and how
 # it was chosen -- with the work dir's tc_vars.overlay.mk against this run.
 REPORT_TARGET      = $(ARCH)-$(TCVERSION)
-_ovl_asked_GCC     = $(call is_true,$(OVERLAY_GCC_ASKED))
 _ovl_true_BINUTILS = $(call is_true,$(OVERLAY_BINUTILS))
 _ovl_vars = NAME REPORT_TARGET WORK_DIR TC_GCC TC_GCC_VENDOR TC_GLIBC TC_KERNEL TC_BINUTILS_VENDOR TC_RUSTC RUSTUP_HOME \
-	_OVERLAY_TC _OVERLAY_RUSTC_DIR OVERLAY_GCC_ASKED _ovl_asked_GCC _ovl_true_BINUTILS \
+	_OVERLAY_TC _OVERLAY_RUSTC_DIR _ovl_true_BINUTILS \
 	$(foreach c,BINUTILS GCC RUSTC,_OVERLAY_$(c)_ANY _OVERLAY_$(c)_ON OVERLAY_$(c) OVERLAY_$(c)_VERSION \
 	  _OVERLAY_$(c)_VERSION_DEFAULTED OVERLAY_$(c)_VERSION_MISSING TC_$(c)_OVERLAY_ON) \
 	OVERLAY_BINUTILS_MISSING OVERLAY_GCC_NO_BINUTILS OVERLAY_RUSTC_GCC_FALLBACK RUSTC_LINK_VIA_BINUTILS_OVERLAY \

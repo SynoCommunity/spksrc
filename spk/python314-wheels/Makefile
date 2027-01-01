@@ -33,12 +33,6 @@ WHEELS += src/requirements-pure.txt
 SERVICE_SETUP = src/service-setup.sh
 POST_SERVICE_TARGET = $(SPK_NAME)_extra_install
 
-OPTIONAL_DEPENDS += python/numpy-1.26
-OPTIONAL_DEPENDS += python/numpy-2.2
-OPTIONAL_DEPENDS += python/numpy-latest
-OPTIONAL_DEPENDS += python/pandas
-OPTIONAL_DEPENDS += python/scipy
-
 include ../../mk/spksrc.common.mk
 
 # [borgbackup]
@@ -108,16 +102,12 @@ ENV += MYSQLCLIENT_LDFLAGS="$(LDFLAGS)"
 # [numpy]
 # version == 1.26 -> NOT officially supported python>3.13
 # version >= 2.3  -> Requires gcc >= 9.4 -> DSM-7.2 (using patch for DSM-7.1 gcc-8.5)
-ifeq ($(call version_ge, $(TC_GCC), 8.5),1)
-DEPENDS += python/numpy-1.26
-DEPENDS += python/numpy-2.2
-DEPENDS += python/numpy-latest
-endif
+$(call opt_depend,python/numpy-1.26)
+$(call opt_depend,python/numpy-2.2)
+$(call opt_depend,python/numpy-latest)
 
 # [pandas] - depends on numpy >= 2.x
-ifeq ($(call version_ge, $(TC_GCC), 8.5),1)
-DEPENDS += python/pandas
-endif
+$(call opt_depend,python/pandas)
 
 # [Pendulum]
 # Serves as maturin build type example
@@ -154,9 +144,7 @@ ENV += PYCURL_OPENSSL_DIR=$(OPENSSL_STAGING_INSTALL_PREFIX)
 DEPENDS += python/pydantic-core
 
 # [pygobject]
-ifeq ($(call version_ge, $(TC_GCC), 5.0),1)
-DEPENDS += python/pygobject
-endif
+$(call opt_depend,python/pygobject)
 
 # [PyNaCl]
 DEPENDS += cross/libsodium
@@ -184,9 +172,7 @@ WHEELS_CFLAGS += [ruamel.yaml.clib] -std=c11
 endif
 
 # [scipy] - depends on numpy >= 2.x
-ifeq ($(call version_ge, $(TC_GCC), 8.5),1)
-DEPENDS += python/scipy
-endif
+$(call opt_depend,python/scipy)
 
 include ../../mk/spksrc.spk-meta.mk
 

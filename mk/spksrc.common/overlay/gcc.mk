@@ -5,17 +5,6 @@
 # binutils.mk: this one is active only beside an available binutils overlay.
 ###############################################################################
 
-# To remove with #7391, which sets the default to 1 (overlay.mk): off outside native/, where
-# native/rustc-1.98 builds with it, so packages compile with the vendor gcc. Ahead of rustc.mk,
-# which picks the rust made for the gcc in use. OVERLAY_GCC_ASKED keeps what the first make
-# was asked, for make overlay to show as N/A.
-ifeq ($(origin OVERLAY_GCC_ASKED),undefined)
-OVERLAY_GCC_ASKED := $(OVERLAY_GCC)
-endif
-ifneq ($(call tree),native)
-override OVERLAY_GCC := 0
-endif
-
 # _OVERLAY_GCC_ANY, OVERLAY_GCC_VERSION, _OVERLAY_GCC_DIR, OVERLAY_GCC_VERSION_MISSING and
 # its banner.
 $(eval $(call OVERLAY_COMPONENT_TEMPLATE,GCC,gcc))
