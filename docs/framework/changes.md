@@ -126,6 +126,13 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "January 1st 2027 — the libraries a package carries from the toolchain are stripped"
+
+    - **Smaller packages:** `libgfortran`, `libquadmath` and `libatomic` are now stripped when
+      they are added to a package, as its own binaries are. On x64-7.1, `libgfortran` is 1.6 MB,
+      it was 8.7 MB.
+    - `GCC_DEBUG_INFO = 1` keeps their symbols.
+
 ??? note "December 31st 2026 — make starts a build faster (#7887)"
 
     - **A build starts its work sooner:** tvheadend on x64-7.1 after 1.8 s, it took 4.5 s. The
