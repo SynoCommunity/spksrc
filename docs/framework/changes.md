@@ -140,6 +140,9 @@ If you only read one thing, read this. The details are in the dated log below.
     - **Installed toolchains of `hi3535`, `aarch64-6.2.4` and `rtd1296-6.2.4` need a
       `make clean`**, in `toolchain/syno-hi3535-6.2.4` for instance: they have the std of
       1.97.1 only. So do the work directories of `x86-5.2`, made with the overlay.
+    - **A removed overlay is no longer used:** git leaves its `work/` in `overlay/`, and a build
+      of `x86-5.2` took it for the overlay, or stopped with *no makefile found*. Overlays are
+      now found by their `Makefile` (#7981).
 
 ??? note "January 1st 2027 — the libraries a package carries from the toolchain are stripped (#7979)"
 

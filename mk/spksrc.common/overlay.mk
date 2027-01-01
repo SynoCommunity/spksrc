@@ -97,12 +97,12 @@ _OVERLAY_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))overlay
 # OVERLAY_<C>_VERSION is as in the directory's name (_rust-1.82_gcc-4.9.3), not its PKG_VERS
 # (1.82.0). select: the component picks its version and directory itself (rust, by gcc).
 define OVERLAY_COMPONENT_TEMPLATE
-_OVERLAY_$(1)_ANY := $$(wildcard $$(BASEDIR)/overlay/$$(_OVERLAY_TC)_$(2)-*)
+_OVERLAY_$(1)_ANY := $$(call overlay_dirs,$$(_OVERLAY_TC)_$(2)-*)
 ifeq ($(3)$$(origin OVERLAY_$(1)_VERSION),undefined)
 OVERLAY_$(1)_VERSION := $$(call _overlay_newest,$$(patsubst $$(_OVERLAY_TC)_$(2)-%,%,$$(notdir $$(_OVERLAY_$(1)_ANY))))
 _OVERLAY_$(1)_VERSION_DEFAULTED := 1
 endif
-$(if $(3),,_OVERLAY_$(1)_DIR := $$(wildcard $$(BASEDIR)/overlay/$$(_OVERLAY_TC)_$(2)-$$(OVERLAY_$(1)_VERSION)))
+$(if $(3),,_OVERLAY_$(1)_DIR := $$(call overlay_dirs,$$(_OVERLAY_TC)_$(2)-$$(OVERLAY_$(1)_VERSION)))
 OVERLAY_$(1)_VERSION_MISSING = $$(if $$(_OVERLAY_$(1)_ANY),$$(if $$(strip $$(_OVERLAY_$(1)_DIR)),,1))
 OVERLAY_WARN_$(1)_VERSION_MISSING = $$(call overlay_warn_version_missing,$(2),OVERLAY_$(1)_VERSION,$$(OVERLAY_$(1)_VERSION),$$(_OVERLAY_$(1)_ANY))
 endef

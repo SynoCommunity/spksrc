@@ -38,6 +38,7 @@ Every macro, by the file under `mk/spksrc.common/macros/` that defines it. The h
 | `tools.mk` | `$(call read_makefile_var,FILE,VAR)` | The value `FILE` assigns to `VAR`, unexpanded, without including the file |
 | `tools.mk` | `$(call tc,TOOL)` | Absolute path of a cross tool, honouring the active overlays |
 | `tools.mk` | `$(call native,TOOL)` | Absolute path of a build-host tool, or its bare name when absent |
+| `archs.mk` | `$(call overlay_dirs,NAME)` | The overlay directories a name matches, `*` allowed: those with a `Makefile` |
 | `archs.mk` | `$(call overlay_dist_arch,ARCH,DSM)` | The arch an overlay archive is named after: a generic arch's real arch |
 | `archs.mk` | `$(call toolchain_real,ARCH-DSM)` | The toolchain a producer builds an `<arch>-<dsm>` as |
 | `archs.mk` | `$(call toolchain_archs,DSM)` | The archs a producer builds for a DSM version |
