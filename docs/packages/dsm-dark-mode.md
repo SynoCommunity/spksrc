@@ -76,4 +76,6 @@ To rebuild the theme, stop and start the package in Package Center.
 
 ### Light Areas in an App
 
+Synology Drive, Office, Calendar, Contacts and the login page of Photos stay light: they open in a web page of their own, where DSM does not load the styles of other packages. Online help articles and the form of Support Center come from Synology's servers; their colors are only inverted, so pictures in them look like negatives.
+
 Apps of other packages can bring styles the theme does not cover. Please report them to the [upstream project](https://github.com/SoulInfernoDE/synology-dsm-dark-mode/issues) with the DSM version and the name of the app.
