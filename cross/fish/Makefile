@@ -9,6 +9,8 @@ DEPENDS =
 
 # Rust edition2024 required
 MIN_RUSTC_VERSION = 1.85
+# Needs inotify_init1 and pipe2, which glibc 2.8 lacks
+MIN_GLIBC_VERSION = 2.9
 
 HOMEPAGE = https://fishshell.com
 COMMENT = fish is a smart and user-friendly command line shell for Linux, macOS, and the rest of the family.

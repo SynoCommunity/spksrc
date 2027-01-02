@@ -10,6 +10,8 @@ DEPENDS =
 # 8.12's bundled hdr_histogram needs GCC 4.8; GCC 4.7 x86 builds fail
 # on its SSE intrinsics/builtins.
 MIN_GCC_VERSION = 4.8
+# Needs EFD_NONBLOCK and EFD_CLOEXEC of <sys/eventfd.h>, which glibc 2.8 lacks
+MIN_GLIBC_VERSION = 2.9
 
 HOMEPAGE = https://redis.io
 COMMENT  = Redis is an open source, advanced key-value store. It is often referred to as a data structure server since keys can contain strings, hashes, lists, sets and sorted sets.
