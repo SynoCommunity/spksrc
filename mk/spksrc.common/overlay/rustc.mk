@@ -62,7 +62,8 @@ _OVERLAY_RUSTC_DIR := $(if $(call is_true,$(OVERLAY_GCC)),\
 # Only that link: C keeps the vendor's. On with a rust overlay, or where the binutils overlay is
 # not the vendor's version: it is then newer, as no older one is made. Lazy:
 # TC_BINUTILS_VENDOR comes later.
-RUSTC_LINK_VIA_BINUTILS_OVERLAY ?= $(if $(strip $(_OVERLAY_RUSTC_DIR)),1,$(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(if $(filter-out $(or $(TC_BINUTILS_VENDOR),$(TC_BINUTILS)),$(OVERLAY_BINUTILS_VERSION)),1)))
+RUSTC_LINK_VIA_BINUTILS_OVERLAY ?= $(if $(strip $(_OVERLAY_RUSTC_DIR)),ON,$(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(if $(filter-out $(or $(TC_BINUTILS_VENDOR),$(TC_BINUTILS)),$(OVERLAY_BINUTILS_VERSION)),ON)))
+$(call assert_bool,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY),RUSTC_LINK_VIA_BINUTILS_OVERLAY)
 
 # -----------------------------------------------------------------------------
 # Active, or degraded

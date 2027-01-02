@@ -86,6 +86,7 @@ case. Empty is false: an unset switch is off.
 | `$(call is_true,VALUE)` | a non-empty word when VALUE is true, empty otherwise -- for `$(if ...)` |
 | `$(call is_false,VALUE)` | a non-empty word when VALUE is false or empty |
 | `$(call bool,VALUE[,NAME])` | `TRUE` or `FALSE` -- for `ifeq`; **stops the build** on any other value, naming `NAME` |
+| `$(call on_off,VALUE)` | `ON` or `OFF`, however VALUE was written -- for the reports |
 
 ```makefile
 # Validates as it reads: OVERLAY_GCC=maybe stops with "OVERLAY_GCC: invalid boolean value 'maybe'"

@@ -110,8 +110,8 @@
 # Configure the included makefiles
 # Kernel modules are built with the compiler of the Synology toolchain the kernel
 # was built with: no compiler overlay, whatever local.mk or the command line asks
-override OVERLAY_GCC := 0
-override OVERLAY_BINUTILS := 0
+override OVERLAY_GCC := OFF
+override OVERLAY_BINUTILS := OFF
 
 NAME          = $(KERNEL_NAME)
 URLS          = $(KERNEL_DIST_SITE)/$(KERNEL_DIST_NAME)

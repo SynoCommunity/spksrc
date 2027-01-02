@@ -32,3 +32,8 @@ $(if $(or $(call is_true,$(1)),$(call is_false,$(1))),,$(error \
   $(if $(2),$(2): )invalid boolean value '$(strip $(1))' -- expected one of, in any case: $(call uniq,$(call lower,$(TRUE) $(FALSE)))))
 endef
 bool = $(call assert_bool,$(1),$(2))$(if $(call is_true,$(1)),TRUE,FALSE)
+
+# Macro: a switch as the reports show it, however it was written
+#
+#   $(call on_off,$(OVERLAY_GCC))   ON or OFF
+on_off = $(if $(call is_true,$(1)),ON,OFF)

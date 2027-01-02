@@ -342,6 +342,11 @@ PSTAT = 1
 # Build without the synocli-videodriver meta and the hardware acceleration it feeds
 VIDEODRV ?= 0
 
+# The overlays, ON or OFF: all of them, or one by one, which decides over OVERLAY
+OVERLAY ?= ON
+#OVERLAY_RUSTC ?= OFF
+#OVERLAY_BINUTILS ?= OFF
+
 # Colours of make help, overlay and check. Default, with neither set: on in a terminal or
 # CI, off when piped or redirected. NO_COLOR: always off (no-color.org). FORCE_COLOR: always
 # on, in pipes and files too. With both, NO_COLOR wins.

@@ -25,6 +25,7 @@
 #   is_true           : non-empty when a switch is on (1, y, yes, true, on -- any case)
 #   is_false          : non-empty when a switch is off (0, n, no, false, off, or empty)
 #   assert_bool       : stops the build when a switch is neither
+#   on_off            : ON or OFF, for the reports
 #   bool              : TRUE or FALSE; stops the build on any other value
 #
 #  list.mk

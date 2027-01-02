@@ -46,7 +46,7 @@ endef
 # would reach for the vendor ones -- ld 2.18 on ppc853x -- so say so rather than proceed.
 define OVERLAY_WARN_GCC_NO_BINUTILS
 $(MSG) "*********************************************************************" ; \
-$(MSG) "*** OVERLAY_GCC=1 for [$(_OVERLAY_TC)], but no binutils overlay is active" ; \
+$(MSG) "*** OVERLAY_GCC=ON for [$(_OVERLAY_TC)], but no binutils overlay is active" ; \
 $(MSG) "*** gcc $(OVERLAY_GCC_VERSION) would fall back to the vendor as/ld ($(TC_GCC_VENDOR) era)" ; \
 $(MSG) "*** Overlay disabled -- provide binutils $(OVERLAY_BINUTILS_VERSION) for this arch" ; \
 $(MSG) "*********************************************************************"

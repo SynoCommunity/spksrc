@@ -198,12 +198,12 @@ def overlay(v):
     for comp, name in (("BINUTILS", "binutils"), ("GCC", "gcc")):
         na, on = o.na(comp), o.on(comp)
         ovl_row(name, *o.state(comp), o.version(comp) if on else "-",
-                "OVERLAY_%s=%s" % (comp, v["OVERLAY_%s_ASKED" % comp] if na else v["OVERLAY_" + comp]),
+                "OVERLAY_%s=%s" % (comp, "ON" if na else v["_ovl_switch_" + comp]),
                 o.newest(comp, o.versions(comp, name)) or "-")
         if on or na or o.missing(comp):
             ovl_sub(o.vswitch(comp))
         if comp == "BINUTILS":
-            if on and not v["_ovl_true_BINUTILS"]:
+            if on and v["_ovl_switch_BINUTILS"] == "OFF":
                 ovl_note("ON for the gcc overlay: gcc 8.5 drives its as/ld")
             if v["OVERLAY_BINUTILS_MISSING"]:
                 ovl_note("requested but this arch ships none")
@@ -218,20 +218,20 @@ def overlay(v):
     on, gccs, used = o.on("RUSTC"), o.rust_gccs(), o.rust_gcc()
     pools = ["gcc %s: %s%s" % (g, o.rust_pool(g), " ◄ used" if on and g == used else "") for g in gccs]
     ovl_row("rustc", *o.state("RUSTC"), o.version("RUSTC") if on else "-",
-            "OVERLAY_RUSTC=" + v["OVERLAY_RUSTC"], pools[0] if pools else "-")
+            "OVERLAY_RUSTC=" + v["_ovl_switch_RUSTC"], pools[0] if pools else "-")
     for p in pools[1:9]:
         ovl_sub("", p)
     if on or o.missing("RUSTC"):
         ovl_sub(o.vswitch("RUSTC"))
     # The ld of the rust link: the overlay's for every compile, or for this link alone.
-    link = v["RUSTC_LINK_VIA_BINUTILS_OVERLAY"]
+    link = v["_ovl_switch_link"]
     if o.on("BINUTILS"):
         ld = o.version("BINUTILS") + " overlay"
-    elif link == "1" and o.shipped("BINUTILS") and not o.missing("BINUTILS"):
+    elif link == "ON" and o.shipped("BINUTILS") and not o.missing("BINUTILS"):
         ld = o.version("BINUTILS") + " overlay (rust link only)"
     else:
         ld = v["TC_BINUTILS_VENDOR"] + " vendor"
-    ovl_sub("RUSTC_LINK_VIA_BINUTILS_OVERLAY=" + (link or "0"), "binutils " + ld)
+    ovl_sub("RUSTC_LINK_VIA_BINUTILS_OVERLAY=" + link, "binutils " + ld)
     if o.missing("RUSTC"):
         pool = o.version("GCC") if o.on("GCC") else v["TC_GCC"]
         ovl_note("rust %s is not available (built with gcc %s)" % (o.version("RUSTC"), pool), o.state("RUSTC")[1])
