@@ -126,6 +126,12 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "January 2nd 2027 — packages are stripped with the binutils overlay's strip (#7984)"
+
+    - **`strip` comes from binutils 2.30** where the overlay is on, as `as` and `ld` already do. It
+      was the toolchain's own, down to 2.18 on `ppc853x-5.2`.
+    - `OVERLAY_BINUTILS=0` strips with the toolchain's.
+
 ??? note "January 1st 2027 — optional dependencies have their own macro, opt_depend (#7977)"
 
     - **`$(call opt_depend,<pkgs>[,<switches>[,<else>]])` declares an optional dependency**, and
