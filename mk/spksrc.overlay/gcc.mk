@@ -14,7 +14,7 @@ LICENSE  = GPLv3
 # The base toolchain's sysroot, under whichever name its layout uses, and the binutils
 # overlay beside this one.
 GCC_SYSROOT_DIR  = $(firstword $(wildcard $(addprefix $(BASEDIR)/toolchain/$(OVERLAY_TC)/work/$(TC_TARGET)/$(TC_TARGET)/,sys-root sysroot libc)))
-GCC_BINUTILS_DIR = $(firstword $(wildcard $(BASEDIR)/overlay/$(OVERLAY_TC)_binutils-*))
+GCC_BINUTILS_DIR = $(firstword $(call overlay_dirs,$(OVERLAY_TC)_binutils-*))
 
 .PHONY: gcc-post_install
 gcc-post_install: gcc-link_sysroot gcc-link_as_ld gcc-drop_la

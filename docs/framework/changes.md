@@ -43,7 +43,7 @@ If you only read one thing, read this. The details are in the dated log below.
     [Architecture Support](../developer-guide/packaging/makefile-variables.md#architecture-support).
 
 - **Take a dependency where it can be built, without copying its conditions.**
-  `$(call depend,cross/vvenc,--enable-libvvenc)` adds vvenc and its switch wherever vvenc's
+  `$(call opt_depend,cross/vvenc,--enable-libvvenc)` adds vvenc and its switch wherever vvenc's
   own floors are met, and leaves both out elsewhere; `$(call depend,cross/x)` is a plain
   `DEPENDS`. A package like ffmpeg no longer repeats, in an `ifeq` per library, the floors
   each library already declares. See [Macros](../reference/macros.md#dependencies).
@@ -117,7 +117,7 @@ If you only read one thing, read this. The details are in the dated log below.
 
 - **Rust builds on the legacy archs, and overlays are a first-class notion.** The archs
   `rustup` has no usable `rust-std` for — PowerPC e500 (`qoriq`, `ppc853x`), ARMv5
-  `88f6281`, `x86-5.2` — now get a Rust toolchain built from source, published as an
+  `88f6281` — now get a Rust toolchain built from source, published as an
   archive and pulled in like any other dependency. That fixes long-standing failures on
   those archs (SPE float, the ppc853x TLS relocations, `AtomicU64`). It also
   generalises: a component shipped **beside** a base toolchain is an *overlay*, switched
@@ -125,6 +125,106 @@ If you only read one thing, read this. The details are in the dated log below.
   shows which are active for your arch.
 
 ---
+
+??? note "January 2nd 2027 — packages are stripped with the binutils overlay's strip (#7984)"
+
+    - **`strip` comes from binutils 2.30** where the overlay is on, as `as` and `ld` already do. It
+      was the toolchain's own, down to 2.18 on `ppc853x-5.2`.
+    - `OVERLAY_BINUTILS=0` strips with the toolchain's.
+
+??? note "January 1st 2027 — optional dependencies have their own macro, opt_depend (#7977)"
+
+    - **`$(call opt_depend,<pkgs>[,<switches>[,<else>]])` declares an optional dependency**, and
+      `$(call depend,<pkgs>)` only a required one, or required alternatives (`a|b`). Until now a
+      second argument was what made a dependency optional.
+    - **`nop` is gone:** `$(call depend,cross/x,nop)` is `$(call opt_depend,cross/x)`.
+    - **To do in a package not merged yet:** use `opt_depend` where the call has switches or `nop`.
+      The old forms stop with an error that gives the new one.
+    - Every package is converted; none changes its dependencies or its switches.
+    - **Details:** [Dependencies](../reference/macros.md#dependencies).
+
+??? note "January 1st 2027 — x86-5.2, hi3535 and ARMv8 on DSM 6.2.4 build with stable rust (#7980)"
+
+    - **`x86-5.2` takes rustup's `stable`**, it was 1.82: its three rust overlays are removed.
+      The official std needs glibc 2.16, DSM 5.2 has 2.17 there.
+    - **`aarch64-6.2.4` and `rtd1296-6.2.4` are no longer pinned to 1.97.1.** Rust 1.98 gave the
+      linker an option Synology's `ld` 2.25 does not know. Rust 1.101 no longer does, and the
+      Rust link goes through binutils 2.30, which knows it.
+    - **Nor is `hi3535`:** nothing that fails there depends on the rust version. What did was
+      `fd` 10.4.2, which crashes Synology's `ld` 2.24 with rust 1.97.1 too, not binutils 2.30.
+    - `88f6281`, `qoriq` and `ppc853x` keep their rust overlays: the official std needs a newer
+      glibc than DSM's on the first, and does not exist for the other two.
+    - **Installed toolchains of `hi3535`, `aarch64-6.2.4` and `rtd1296-6.2.4` need a
+      `make clean`**, in `toolchain/syno-hi3535-6.2.4` for instance: they have the std of
+      1.97.1 only. So do the work directories of `x86-5.2`, made with the overlay.
+    - **A removed overlay is no longer used:** git leaves its `work/` in `overlay/`, and a build
+      of `x86-5.2` took it for the overlay, or stopped with *no makefile found*. Overlays are
+      now found by their `Makefile` (#7981).
+
+??? note "January 1st 2027 — the libraries a package carries from the toolchain are stripped (#7979)"
+
+    - **Smaller packages:** `libgfortran`, `libquadmath` and `libatomic` are now stripped when
+      they are added to a package, as its own binaries are. On x64-7.1, `libgfortran` is 1.6 MB,
+      it was 8.7 MB.
+    - `GCC_DEBUG_INFO = 1` keeps their symbols.
+
+??? note "December 31st 2026 — make starts a build faster (#7887)"
+
+    - **A build starts its work sooner:** tvheadend on x64-7.1 after 1.8 s, it took 4.5 s. The
+      first read of a package takes about half the time: 1.5 s for tvheadend, it took 2.8 s;
+      1.3 s for synocli-file, it took 2.2 s. Verdicts and dependencies are the same.
+    - **Repeated shell lookups are kept:** `version_ge` and the like, `read_makefile_var`, the
+      versions a toolchain declares. `spksrc.common.mk` is read several times per make, and ran
+      them again each time. New macro: `$(call memo,<function>,<a>,<b>)`.
+    - **Optional dependencies share their walks:** the trees of all the `$(call depend,...)`
+      candidates are read together, a dependency they have in common once.
+    - **A build walks its tree once.** When the *Dependency checks* line says OK, the pre-check
+      that follows does not walk the same tree again. On a refusal it does, and stops the build.
+    - **The rustup installer runs only when rustup is missing.** Otherwise a toolchain does
+      `rustup self update`.
+
+??? note "December 31st 2026 — the rules that refuse an arch are written once, in gates.mk (#7973)"
+
+    - **`make check` and a build now always agree.** `make check` answered OK where the build
+      was refused: `INSTALLER_SCRIPT` on DSM 7, kernel modules with no kernel for any sub-arch,
+      `REQUIRE_KERNEL` without modules on a generic arch.
+    - **A build is no longer refused for a similar name:** `UNSUPPORTED_ARCHS = alpine4k`
+      refused `alpine` too.
+    - **The error names the package's own reason:** `not supported by homeassistant: DSM 7.1 <
+      7.2`. It gave only the number of failed checks, but for a toolchain floor.
+    - **How:** `spksrc.rules/gates.mk` has each rule, as the reason to print. `pre-check.mk`
+      stops the build on it, `dependency-tree.mk` reports it during a walk.
+
+??? note "December 30th 2026 — clearer names for the toolchain and overlay versions; make clean needed (#7966)"
+
+    - **Run `make clean` in work directories made before this.** A build there stops and asks
+      for it: `tc_vars.overlay.mk` has the old names.
+    - **One form for each version:** `TC_<X>` is what the build takes, `TC_<X>_VENDOR` what
+      Synology ships (`TC_SYNOLOGY_<X>` before), `TC_<X>_OVERLAY` what the overlay provides
+      (`TC_OVERLAY_<X>` before, with `_ON`, `_DIR`, `_PATH`, ...).
+    - **Inside `mk/`:** `TC_OVERLAY_ALL` is `_OVERLAYS_ALL`, and the lists of rust overlays say
+      which gcc built them (`_OVERLAY_RUSTC_GCC_OVERLAY`, `_OVERLAY_RUSTC_GCC_VENDOR`).
+    - **The switches do not change:** `OVERLAY_BINUTILS`, `OVERLAY_RUSTC_VERSION`, ...
+    - **Details:** [tc_vars.overlay.mk](toolchain.md#tc_varsoverlaymk).
+
+??? note "December 29th 2026 — a build starts with its toolchain and gates; make overlay and check explain (#7888)"
+
+    - **A build starts with** what Synology ships, what the overlays put in its place, and the
+      `check` verdict, one line each, instead of both full reports. rustc is always named,
+      with the release rustup's `stable` stands for.
+    - **`make overlay-<arch>`** names its columns, and says how each version was chosen:
+      `[default]` takes the newest shipped, `OVERLAY_<C>_VERSION` names one.
+    - **`make check-<arch>`** gives the verdict, the toolchain the floors were compared
+      against, then one dependency per line: ✓ obtained, ✗ blocking (red), ✗ optional and not
+      obtained (grey), each with its gate. Then come the versions picked and the meta spks.
+    - **`make check` exits 2 on a refused arch,** and refuses what a build stops on: a `BROKEN`
+      or `DISABLED` package anywhere in the tree, such as `FFMPEG_PACKAGE=ffmpeg5` for
+      tvheadend, a missing kernel source, an arch with no toolchain, an overlay version not
+      shipped, a work directory made with other overlays, a Makefile that does not parse. It
+      used to answer OK.
+    - **How:** make decides, `overlay.py` and `check.py` print, beside `help.py`.
+    - **Details:** [Overlay switches](toolchain.md#overlay-switches), and capability gates in
+      [Makefile variables](../developer-guide/packaging/makefile-variables.md).
 
 ??? note "December 29th 2026 — optional dependency verdicts are always up to date (#7963)"
 

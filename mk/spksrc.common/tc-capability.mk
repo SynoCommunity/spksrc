@@ -15,8 +15,8 @@
 # An UNSUPPORTED_ARCHS list says where a package fails, not why, and has to be checked again
 # each time a toolchain moves. A floor stays right on its own.
 #
-# A floor REFUSES the arch: a failed one adds its reason to TC_CAPABILITY_UNSUPPORTED, which
-# pre-check.mk turns into the error, next to UNSUPPORTED_ARCHS. A package that must instead
+# A floor REFUSES the arch: a failed one adds its reason to TC_CAPABILITY_UNSUPPORTED, one
+# of the rules of rules/gates.mk, next to UNSUPPORTED_ARCHS. A package that must instead
 # CHOOSE between versions of itself (the cross/<pkg> virtuals) compares TC_GCC, TC_GLIBC,
 # TC_KERNEL or TC_RUSTC with version_ge directly.
 ###############################################################################
@@ -37,8 +37,9 @@ ifneq ($(strip $(ARCH))$(strip $(TCVERSION)),)
 # the state of the toolchain.
 _TC_CAP_MK := $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile
 
-# All in one pass, as "KEY=value" words, rather than one sed each at every parse.
-_TC_CAP_DECL := $(shell sed -n 's/^\(TC_GCC\|TC_GLIBC\|TC_KERNEL\|TC_BINUTILS\) *= *\(.*\)/\1=\2/p' $(_TC_CAP_MK) 2>/dev/null)
+# All in one pass, as "KEY=value" words, once per process.
+_tc_cap_read = $(shell sed -n 's/^\(TC_GCC\|TC_GLIBC\|TC_KERNEL\|TC_BINUTILS\) *= *\(.*\)/\1=\2/p' $(1) 2>/dev/null)
+_TC_CAP_DECL := $(call memo,_tc_cap_read,$(_TC_CAP_MK))
 _tc_cap_of    = $(patsubst $(1)=%,%,$(filter $(1)=%,$(_TC_CAP_DECL)))
 TC_GLIBC    := $(call _tc_cap_of,TC_GLIBC)
 TC_KERNEL   := $(call _tc_cap_of,TC_KERNEL)

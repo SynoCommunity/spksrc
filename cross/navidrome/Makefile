@@ -6,7 +6,7 @@ PKG_DIST_SITE = https://github.com/navidrome/navidrome/archive
 PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
-BUILD_DEPENDS = native/nodejs
+BUILD_DEPENDS = native/nodejs-24
 DEPENDS = cross/taglib2
 
 HOMEPAGE = https://www.navidrome.org/
@@ -26,7 +26,7 @@ GO_BIN_DIR = $(WORK_DIR)/$(PKG_DIR)/$(PKG_NAME)
 
 include ../../mk/spksrc.cross-go.mk
 
-PATH := $(WORK_DIR)/../../../native/nodejs/work-native/node/bin:$(PATH)
+PATH := $(WORK_DIR)/../../../native/nodejs-24/work-native/node/bin:$(PATH)
 
 .PHONY: navidrome_compile
 # without "make buildjs" make buildall has warning:

@@ -17,10 +17,10 @@ DEPENDS += cross/lm-sensors
 include ../../mk/spksrc.common.mk
 
 # Each taken where its own floors admit the arch; descriptions follow spksrc.spk.mk.
-$(call depend,cross/bandwhich,nop)
-$(call depend,cross/bottom,nop)
-$(call depend,cross/procs,nop)
-$(call depend,cross/btop,nop)
+$(call opt_depend,cross/bandwhich)
+$(call opt_depend,cross/bottom)
+$(call opt_depend,cross/procs)
+$(call opt_depend,cross/btop)
 
 ifeq ($(call version_lt,${TCVERSION},6.0)$(call version_gt,${TCVERSION},2.0),11)
 # include process utilities including pstree for DSM<6 and DSM>2

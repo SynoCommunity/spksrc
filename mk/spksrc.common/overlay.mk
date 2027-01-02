@@ -18,6 +18,8 @@
 #             _OVERLAY_<c>_ON         requested AND available
 #             OVERLAY_BINUTILS_ASKED  OVERLAY_BINUTILS as the first make was given it,
 #                                     carried to every sub-make: 0 is refused beside gcc
+#             OVERLAY_GCC_ASKED       OVERLAY_GCC before gcc.mk turns it off for packages, for
+#                                     make overlay to show. Goes with #7391
 #
 #   degraded  OVERLAY_BINUTILS_MISSING      wanted, arch ships none
 #             OVERLAY_GCC_NO_BINUTILS       wanted, but no binutils overlay to drive
@@ -71,17 +73,12 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 #
 # Set before the components: the rust pool and _OVERLAY_RUSTC_DIR (rustc.mk) are immediate
 # (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an unset switch
-# while everything later sees the default.
+# while everything later sees the default. gcc.mk turns OVERLAY_GCC off for packages.
 OVERLAY_RUSTC    ?= 1
 OVERLAY_BINUTILS ?= 1
 OVERLAY_GCC      ?= 0
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
-# Off outside native/, where native/rustc-1.98 builds with it: packages compile with the vendor
-# gcc. To remove with #7391, which sets the default above to 1.
-ifneq ($(call tree),native)
-override OVERLAY_GCC := 0
-endif
 
 _OVERLAY_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))overlay
 
@@ -100,12 +97,12 @@ _OVERLAY_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))overlay
 # OVERLAY_<C>_VERSION is as in the directory's name (_rust-1.82_gcc-4.9.3), not its PKG_VERS
 # (1.82.0). select: the component picks its version and directory itself (rust, by gcc).
 define OVERLAY_COMPONENT_TEMPLATE
-_OVERLAY_$(1)_ANY := $$(wildcard $$(BASEDIR)/overlay/$$(_OVERLAY_TC)_$(2)-*)
+_OVERLAY_$(1)_ANY := $$(call overlay_dirs,$$(_OVERLAY_TC)_$(2)-*)
 ifeq ($(3)$$(origin OVERLAY_$(1)_VERSION),undefined)
 OVERLAY_$(1)_VERSION := $$(call _overlay_newest,$$(patsubst $$(_OVERLAY_TC)_$(2)-%,%,$$(notdir $$(_OVERLAY_$(1)_ANY))))
 _OVERLAY_$(1)_VERSION_DEFAULTED := 1
 endif
-$(if $(3),,_OVERLAY_$(1)_DIR := $$(wildcard $$(BASEDIR)/overlay/$$(_OVERLAY_TC)_$(2)-$$(OVERLAY_$(1)_VERSION)))
+$(if $(3),,_OVERLAY_$(1)_DIR := $$(call overlay_dirs,$$(_OVERLAY_TC)_$(2)-$$(OVERLAY_$(1)_VERSION)))
 OVERLAY_$(1)_VERSION_MISSING = $$(if $$(_OVERLAY_$(1)_ANY),$$(if $$(strip $$(_OVERLAY_$(1)_DIR)),,1))
 OVERLAY_WARN_$(1)_VERSION_MISSING = $$(call overlay_warn_version_missing,$(2),OVERLAY_$(1)_VERSION,$$(OVERLAY_$(1)_VERSION),$$(_OVERLAY_$(1)_ANY))
 endef
@@ -156,7 +153,7 @@ overlay_binutils_version = $(or $(strip $(_OVERLAY_BINUTILS_PKG_VERS)),$(strip $
 # Makefile, so one compiler builds the tree. Not in FWRD_ARGS_SPK: an spk built as another's
 # meta has its own work dir, and decides for itself. RUSTC_LINK_VIA_BINUTILS_OVERLAY is not
 # passed on: the sub-make finds it from the overlay dirs.
-FWRD_VARS += OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED
+FWRD_VARS += OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED OVERLAY_GCC_ASKED
 
 # The versions, in the environment only: objects from gcc 4.3.7 do not mix with gcc 8.5 C++, so
 # the first make's choice holds everywhere. Only once they have a value: a toolchain consumer
@@ -165,7 +162,7 @@ $(foreach c,BINUTILS GCC RUSTC,$(if $(strip $(OVERLAY_$(c)_VERSION)),$(eval expo
 
 # The switches in the environment too, for the sub-makes that start with MAKEFLAGS= and no
 # FWRD_ARGS: wheels, crossenv, publish.
-export OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED
+export OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC OVERLAY_BINUTILS_ASKED OVERLAY_GCC_ASKED
 
 # -----------------------------------------------------------------------------
 # What to say, and what to refuse

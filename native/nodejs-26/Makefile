@@ -1,6 +1,6 @@
 PKG_NAME = nodejs
 # https://github.com/nodejs/release#release-schedule
-# v26 is LTS Version "Lithium".
+# v26 is Active LTS Version "Lithium" since 2026-10-28 with EOL at 2029-04-30
 PKG_VERS = 26.15.1
 PKG_EXT = tar.xz
 PKG_DIST_NAME = node-v$(PKG_VERS)-linux-x64.$(PKG_EXT)

@@ -7,6 +7,9 @@
 # state a package never sets or calls.
 #
 # Macros:
+#  memo.mk
+#   memo              : a function's result, computed once per make process
+#
 #  string.mk
 #   upper             : upper-cases ASCII letters, no fork
 #   lower             : lower-cases ASCII letters, no fork
@@ -32,7 +35,8 @@
 #   merge             : merges environment variable values from input
 #
 #  depend.mk
-#   depend            : declares a dependency, optional or with alternatives
+#   depend            : declares a required dependency, or alternatives for one
+#   opt_depend        : declares an optional dependency, with its configure switches
 #   dep_seen          : shell test, true when a dependency was already visited in a walk
 #
 #  tools.mk
@@ -44,6 +48,7 @@
 #
 #  archs.mk
 #   overlay_component : the component an overlay directory carries (binutils, gcc, rust)
+#   overlay_dirs      : the overlay directories a name matches
 #   overlay_dist_arch : the arch an overlay archive is named after
 #   toolchain_real    : the toolchain a producer builds an <arch>-<dsm> as
 #   toolchain_archs   : the archs a producer builds for a DSM version
@@ -65,6 +70,7 @@
 
 _MACROS_DIR := $(dir $(lastword $(MAKEFILE_LIST)))macros
 
+include $(_MACROS_DIR)/memo.mk
 include $(_MACROS_DIR)/string.mk
 include $(_MACROS_DIR)/version.mk
 include $(_MACROS_DIR)/bool.mk

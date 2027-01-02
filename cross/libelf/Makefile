@@ -3,6 +3,7 @@ PKG_VERS = 0.8.13
 PKG_EXT = tar.gz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://fossies.org/linux/misc/old
+PKG_DIST_MIRRORS = https://distfiles.macports.org/libelf https://ftp.openbsd.org/pub/OpenBSD/distfiles
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS =

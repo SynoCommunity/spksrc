@@ -108,19 +108,22 @@ build-arch-%:
 	   MAKEFLAGS= flock $(BASEDIR)/toolchain/syno-$*/digests $(MAKE) $(FWRD_ARGS) --no-print-directory \
 	      WORK_DIR=$(BASEDIR)/toolchain/syno-$*/work -C $(BASEDIR)/toolchain/syno-$* toolchain ; \
 	fi
-	@# What the build starts with, at the head of its log: its overlays, with its switches,
-	@# then the gates it fails. Informational: a report that fails does not fail the build.
-	@$(MSG) "$(_ovl_rule)"
+	@# What the build starts with, at the head of its log: what Synology ships, the overlays,
+	@# the verdict -- make overlay-<arch> and check-<arch> give the details.
+	@# Informational: a report that fails does not fail the build.
 	@MAKEFLAGS= $(MAKE) --no-print-directory $(FWRD_ARGS) \
-	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) overlay || :
-	@$(MSG) "$(_ovl_rule)"
-	@MAKEFLAGS= $(MAKE) --no-print-directory $(FWRD_ARGS) \
-	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) check || :
-	@$(MSG) "$(_ovl_rule)"
+	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) overlay-brief || :
+	@#
+	@# When the whole tree accepts the arch, check-brief gives the work dir on descriptor 7, and
+	@# the build's pre-check does not walk that tree again. Else nothing, and it does.
+	@#
 	@# pipefail: _runlog ends in a pipeline, so without it $$? would be tee's, and a
 	@# failed build would be reported as a success.
-	@set -o pipefail ; \
-	$(call _runlog,MAKEFLAGS= $(MAKE) $(FWRD_ARGS) $(DBG_ARGS) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)),build-$*.log) ; \
+	@set -o pipefail ; exec 8>&1 ; \
+	accepted=$$(MAKEFLAGS= $(MAKE) --no-print-directory $(FWRD_ARGS) \
+	    ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)) check-brief 7>&1 >&8) || accepted= ; \
+	exec 8>&- ; \
+	$(call _runlog,MAKEFLAGS= PRECHECK_TREE_DONE="$$accepted" $(MAKE) $(FWRD_ARGS) $(DBG_ARGS) ARCH=$(firstword $(subst -, ,$*)) TCVERSION=$(lastword $(subst -, ,$*)),build-$*.log) ; \
 	status=$$? ; \
 	$(call STATUS,$*,$(NAME),[END]) ; \
 	[ $$status -eq 0 ] || false

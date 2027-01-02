@@ -1,0 +1,68 @@
+# HarfBuzz 15.2 enables -Werror=strict-aliasing globally, but only suppresses
+# the warning inside the generic Null<T> cast; the byte-pool specializations
+# below still trigger it on older cross compilers (GCC 4.8/4.9), where the
+# warning was not masked by default. Route all pool casts through one helper
+# with the existing warning suppression.
+#
+--- ./src/hb-null.hh.orig
++++ ./src/hb-null.hh
+@@ -106,18 +106,24 @@
+ extern HB_INTERNAL
+ uint64_t const _hb_NullPool[(HB_NULL_POOL_SIZE + sizeof (uint64_t) - 1) / sizeof (uint64_t)];
+ 
++/* The pools are all zeros/static and never written, so reading them as an
++ * object of any type is safe whatever aliasing the compiler assumes. */
++template <typename Type>
++static inline Type const & _hb_null_cast (const void *p)
++{
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wstrict-aliasing"
++  return *reinterpret_cast<Type const *> (p);
++#pragma GCC diagnostic pop
++}
++
+ /* Generic nul-content Null objects. */
+ template <typename Type>
+ struct Null {
+   static Type const & get_null ()
+   {
+     static_assert (hb_null_size (Type) <= HB_NULL_POOL_SIZE, "Increase HB_NULL_POOL_SIZE.");
+-    /* The pool is all zeros and is never written, so reading it as an
+-     * object of any type is safe whatever aliasing the compiler assumes. */
+-#pragma GCC diagnostic push
+-#pragma GCC diagnostic ignored "-Wstrict-aliasing"
+-    return *reinterpret_cast<Type const *> (_hb_NullPool);
+-#pragma GCC diagnostic pop
++    return _hb_null_cast<Type> (_hb_NullPool);
+   }
+ };
+ template <typename QType>
+@@ -135,7 +141,7 @@
+ 	template <> \
+ 	struct Null<Namespace::Type> { \
+ 	  static Namespace::Type const & get_null () { \
+-	    return *reinterpret_cast<const Namespace::Type *> (_hb_Null_##Namespace##_##Type); \
++	    return _hb_null_cast<Namespace::Type> (_hb_Null_##Namespace##_##Type); \
+ 	  } \
+ 	}; \
+ 	namespace Namespace { \
+@@ -146,7 +152,7 @@
+ 	template <typename Spec> \
+ 	struct Null<Namespace::Type<Spec>> { \
+ 	  static Namespace::Type<Spec> const & get_null () { \
+-	    return *reinterpret_cast<const Namespace::Type<Spec> *> (_hb_Null_##Namespace##_##Type); \
++	    return _hb_null_cast<Namespace::Type<Spec>> (_hb_Null_##Namespace##_##Type); \
+ 	  } \
+ 	}; \
+ 	namespace Namespace { \
+--- ./src/OT/Layout/Common/RangeRecord.hh.orig
++++ ./src/OT/Layout/Common/RangeRecord.hh
+@@ -89,7 +89,7 @@
+ template <typename Spec, typename Value>
+ struct Null<OT::Layout::Common::RangeRecord<Spec, Value>> {
+   static OT::Layout::Common::RangeRecord<Spec, Value> const & get_null () {
+-    return *reinterpret_cast<const OT::Layout::Common::RangeRecord<Spec, Value> *> (_hb_Null_OT_RangeRecord);
++    return _hb_null_cast<OT::Layout::Common::RangeRecord<Spec, Value>> (_hb_Null_OT_RangeRecord);
+   }
+ };
+ 

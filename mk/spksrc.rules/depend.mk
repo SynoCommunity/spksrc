@@ -1,8 +1,8 @@
 ###############################################################################
 # spksrc.rules/depend.mk
 #
-# Resolves the optional dependencies declared with $(call depend,<pkgs>,<switches>[,<else>])
-# (spksrc.common/macros.mk): each goes to DEPENDS with its switches where its own tree
+# Resolves the optional dependencies declared with $(call opt_depend,<pkgs>[,<switches>[,<else>]])
+# (spksrc.common/macros/depend.mk): each goes to DEPENDS with its switches where its own tree
 # supports ARCH-TCVERSION, and its <else> goes to CONFIGURE_ARGS where it does not.
 #
 # The verdict is the one `make check` gives: `dependency-unsupported` run in the
@@ -15,7 +15,7 @@
 # for required. Each has its own stamp directory: inherited from a parent make, a shared one
 # would let a walk skip what another visited, and hide its gates.
 #
-# A dependency walk computes verdicts only for required alternatives (a|b with no switch,
+# A dependency walk computes verdicts only for required alternatives ($(call depend,a|b),
 # a virtual package): the tree it walks must hold the one that is picked. Optional ones it
 # leaves out of DEPENDS unless a build already wrote the file, so the required walk the
 # pre-check and `make check` run is the required tree. A verdict walk can resolve required
@@ -27,14 +27,22 @@
 # order of the Makefile.
 ###############################################################################
 
+# -----------------------------------------------------------------------------
+# Where the walks run, make check's too
+# -----------------------------------------------------------------------------
+# A walk that has alternatives to resolve in turn is already there, and stays. The toolchain's
+# identity is copied ahead of the walks, or each would write it, in parallel.
+_DEPEND_WALK_DIR = $(if $(filter depends,$(notdir $(WORK_DIR))),$(WORK_DIR),$(WORK_DIR)/depends)
+_DEPEND_WALK_PREP = mkdir -p $(_DEPEND_WALK_DIR) && \
+    { [ $(_DEPEND_WALK_DIR) = $(WORK_DIR) ] || cp -p $(addprefix $(WORK_DIR)/tc_vars,.mk .overlay.mk .synology.mk) $(_DEPEND_WALK_DIR) 2>/dev/null || : ; }
+
 ifneq ($(strip $(_DEPEND_LIST)),)
 ifneq ($(and $(ARCH),$(TCVERSION)),)
 
 # -----------------------------------------------------------------------------
 # Candidates
 # -----------------------------------------------------------------------------
-# Every package a $(call depend,...) may take, before the verdicts tell which: optional
-# ones, and each alternative of a required choice.
+# Every package an opt_depend or a depend with | may take, before the verdicts tell which.
 _DEPEND_CANDIDATES = $(sort $(foreach n,$(_DEPEND_LIST),$(subst |, ,$(_DEPEND_$(n)_PKGS))))
 # Those of the required choices alone: one of each has to be taken.
 _DEPEND_CANDIDATES_REQUIRED = $(sort $(foreach n,$(_DEPEND_LIST),$(if $(_DEPEND_$(n)_REQ),$(subst |, ,$(_DEPEND_$(n)_PKGS)))))
@@ -73,26 +81,27 @@ endif
 # -----------------------------------------------------------------------------
 # Compute the missing verdicts, and add them to the cache
 # -----------------------------------------------------------------------------
-# One walk per candidate, in parallel. A walk that has alternatives to resolve in turn is
-# already in the walk directory, and stays there.
-_DEPEND_WALK_DIR = $(if $(filter depends,$(notdir $(WORK_DIR))),$(WORK_DIR),$(WORK_DIR)/depends)
-_DEPEND_WANTED = $(if $(filter 1,$(DEPENDENCY_WALK)),$(_DEPEND_CANDIDATES_REQUIRED),$(_DEPEND_CANDIDATES))
+# One walk per candidate, in parallel. A walk computes the required ones only, unless
+# REPORT_OPTIONAL (make check) asks what each package's optional dependencies came to.
+_DEPEND_WANTED = $(if $(and $(filter 1,$(DEPENDENCY_WALK)),$(if $(filter 1,$(REPORT_OPTIONAL)),,1)),$(_DEPEND_CANDIDATES_REQUIRED),$(_DEPEND_CANDIDATES))
 _DEPEND_MISSING = $(strip $(foreach p,$(_DEPEND_WANTED),$(if $(filter undefined,$(origin $(call _depend_var,$(p)))),$(p))))
 ifneq ($(_DEPEND_MISSING),)
 # "<var> := 1" when the dependency's tree is clear, 0 when anything in it refuses the arch,
 # then the files of that tree, both from one walk. Only its UNSUPPORTED and SOURCES lines
-# count: a toolchain bootstrap shares the walk's stdout. The toolchain's identity is copied
-# ahead of the walks, or each would write it, in parallel.
-_DEPEND_NEW := $(shell mkdir -p $(_DEPEND_WALK_DIR) && \
-    { [ $(_DEPEND_WALK_DIR) = $(WORK_DIR) ] || cp -p $(addprefix $(WORK_DIR)/tc_vars,.mk .overlay.mk .synology.mk) $(_DEPEND_WALK_DIR) 2>/dev/null || : ; } ; \
+# count: a toolchain bootstrap shares the walk's stdout.
+#
+# DEP_WALK_SHARED: these walks, and those that resolve an alternative below them, go through a
+# common dependency once (dependency-tree.mk). Removed by the make that created it.
+_DEPEND_NEW := $(shell $(_DEPEND_WALK_PREP) ; \
+    export DEP_WALK_SHARED=$(or $(DEP_WALK_SHARED),$(_DEPEND_WALK_DIR)/.shared-$$$$) ; mkdir -p $$DEP_WALK_SHARED ; \
     printf '%s\n' $(_DEPEND_MISSING) | xargs -P $$(nproc) -I{} sh -c ' \
       v=$$(echo {} | sed "s|/|__|g") ; \
       out=$$(env -u RUN_ID -u DEP_FLAT_STAMP_DIR -u SPK_LIST_STAMP_DIR DEPENDENCY_WALK=1 \
-                 $(MAKE) -s --no-print-directory -C $(BASEDIR)/{} dependency-flat-raw REPORT_UNSUPPORTED=1 \
+                 $(MAKE) -s --no-print-directory -C $(BASEDIR)/{} dependency-flat-raw REPORT_UNSUPPORTED=1 REPORT_OPTIONAL= \
                  ARCH=$(ARCH) TCVERSION=$(TCVERSION) WORK_DIR=$(_DEPEND_WALK_DIR) 2>/dev/null \
              | grep -E "^(UNSUPPORTED|SOURCES) ") ; \
       if echo "$$out" | grep -q "^UNSUPPORTED " ; then echo "_DEPEND_OK_$$v~:=~0" ; else echo "_DEPEND_OK_$$v~:=~1" ; fi ; \
-      echo "_DEPEND_SRC_$$v~:=~$$(echo "$$out" | sed -n "s/^SOURCES //p" | tr " " "\n" | sort -u | paste -sd"~")"' | sort)
+      echo "_DEPEND_SRC_$$v~:=~$$(echo "$$out" | sed -n "s/^SOURCES //p" | tr " " "\n" | sort -u | paste -sd"~")"' | sort $(if $(DEP_WALK_SHARED),,; rm -rf $$DEP_WALK_SHARED))
 $(foreach l,$(_DEPEND_NEW),$(eval $(subst ~, ,$(l))))
 $(shell printf '%s\n' $(subst ~, ,$(foreach l,$(_DEPEND_NEW),'$(l)')) >> $(_DEPEND_CACHE))
 endif

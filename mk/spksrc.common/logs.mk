@@ -12,7 +12,7 @@
 #  RED            : terminal escape sequence for red text
 #  GREEN          : terminal escape sequence for green text
 #  NC             : terminal escape sequence to reset formatting
-#  _COLOR         : 1 when make help is coloured, else 0
+#  _COLOR         : 1 when make help, overlay and check are coloured, else 0
 #  report         : $(call report,<script>,<view>), what prints it, fed $(call report_vars,<names>)
 #
 #  DEFAULT_LOG    : default build log file
@@ -34,10 +34,10 @@ RED=$$(tput setaf 1)
 GREEN=$$(tput setaf 2)
 NC=$$(tput sgr0)
 
-# Whether make help is coloured, decided once, by the first make of a run, and exported to
-# the others: off with NO_COLOR (no-color.org), on with FORCE_COLOR, else on when make's
-# stdout is a terminal (it sets MAKE_TERMOUT then) or CI=true (GitHub renders them), off
-# when piped or redirected.
+# Whether make help, overlay and check are coloured, decided once, by the first make of a
+# run, and exported to the others: off with NO_COLOR (no-color.org), on with FORCE_COLOR,
+# else on when make's stdout is a terminal (it sets MAKE_TERMOUT then) or CI=true (GitHub
+# renders them), off when piped or redirected.
 ifeq ($(origin _COLOR),undefined)
 _COLOR := $(if $(NO_COLOR),0,$(if $(or $(FORCE_COLOR),$(filter true,$(CI)),$(MAKE_TERMOUT)),1,0))
 endif
@@ -93,6 +93,8 @@ _STATUS_ENV = STATUS_LOG="$(STATUS_LOG)" _STATUS_ACTIVE="$(notdir $(_OVERLAYS_AC
 ifneq ($(call is_true,$(PSTAT)),)
 # GNU time(1) by path, not by name: under bash "time" is a keyword that rejects -o, and
 # the recipes that pipe need bash for pipefail. Empty if absent, which disables PSTAT.
-TIME_CMD := $(shell command -v time 2>/dev/null)
+# Looked up here (:=), by sh: in a recipe run by bash, it would find the keyword.
+_time_cmd = $(shell command -v time 2>/dev/null)
+TIME_CMD := $(call memo,_time_cmd)
 PSTAT_TIME = $(TIME_CMD) -o $(_STATUS_LOG_OWN) --append --quiet
 endif

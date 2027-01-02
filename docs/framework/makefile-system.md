@@ -20,8 +20,9 @@ The `mk/` directory contains all makefile includes, organized by function:
 | `spksrc.rules.mk` | Rules entry point (`clean`, `smart-clean`, `changelog`, `rustup`); aggregates `dependency-tree.mk` + `generate-digests.mk` |
 | `spksrc.rules/dependency.mk` | Dependency resolution and build |
 | `spksrc.rules/dependency-tree.mk` | Dependency graph |
+| `spksrc.rules/gates.mk` | What makes a package refuse an arch |
 | `spksrc.rules/generate-digests.mk` | Digests generation |
-| `spksrc.rules/pre-check.mk` | Pre-build validation |
+| `spksrc.rules/pre-check.mk` | Pre-build validation: stops a build the gates refuse |
 | `spksrc.rules/status.mk` | Build status tracking |
 | `spksrc.rules/supported.mk` | Arch/version support (`build-arch-*` targets) |
 | `spksrc.rules/tests.mk` | Test harness rules |
@@ -148,6 +149,8 @@ spksrc.common/
 ├── logs.mk                   # logging helpers
 ├── help.py                   # prints make help
 ├── report.py                 # what the printing scripts share: colours, make's variables
+├── overlay.py                # prints make overlay, and its lines at a build's start
+├── check.py                  # prints make check, and its verdict at a build's start
 ├── macros.mk                 # GNU Make helper macros, one file per theme:
 ├── macros/
 │   ├── archs.mk              #   which toolchain an overlay or its producer stands for, at which revision
@@ -155,6 +158,7 @@ spksrc.common/
 │   ├── depend.mk             #   depend, dep_seen
 │   ├── list.mk               #   uniq, dedup, dedup_files, merge, comma_append
 │   ├── lock.mk               #   LOCK, UNLOCK
+│   ├── memo.mk               #   memo
 │   ├── runlog.mk             #   _runlog, RUNLOG, RUNLOG_BEGIN, RUNLOG_END
 │   ├── string.mk             #   upper, lower
 │   ├── tools.mk              #   tc, native, read_makefile_var
@@ -191,6 +195,7 @@ spksrc.rules/
 ├── depend.mk                 # dependency resolution/build
 ├── dependency.mk             # builds the DEPENDS, in order
 ├── dependency-tree.mk        # dependency graph
+├── gates.mk                  # what makes a package refuse an arch, for pre-check.mk and dependency-tree.mk
 ├── generate-digests.mk       # digests generation
 ├── overlay.mk                # make overlay / overlay-<arch>-<tcvers>: the overlay report
 ├── pre-check.mk              # pre-build validation
@@ -231,6 +236,7 @@ spksrc.native-toolchain/      # one file per producer component, picked by PKG_N
 ├── binutils.mk               # PKG_NAME = binutils
 ├── gcc.mk                    # PKG_NAME = gcc
 ├── pgo-sources.sh            # generates the PGO training sources
+├── rust-target-spec.py       # rewrites rustc's JSON target spec
 └── rustc.mk                  # PKG_NAME = rustc
 
 # SPK assembly entry point

@@ -398,8 +398,7 @@ tc_flags:
 # -----------------------------------------------------------------------------
 # TC_BINUTILS, like TC_GCC, is the version this build uses: the overlay's when every compile
 # goes through its as/ld (overlay_binutils_version, shared with tc-capability.mk).
-# TC_RUSTC is the rust overlay's, else the rustup toolchain env-rust.mk names: 'stable', or the
-# release it pins for an old gcc.
+# TC_RUSTC is the rust overlay's, else the rustup toolchain env-rust.mk names: 'stable'.
 # TC_KERNEL has a "+" from 4.4 on, as those kernels name themselves (EXTRAVERSION).
 .PHONY: tc_vars
 tc_vars:
