@@ -1,0 +1,134 @@
+The package name differs between the developer's own package source (Driftwall) and
+SynoCommunity (driftwall, run by the user sc-driftwall). Take the web folder from DSM's
+app configuration, the data folder from the location of api.cgi and the account for the
+shared folder from the running process. Hide the hint about the developer's package source.
+
+From the upstream author; to be dropped with the next upstream release.
+
+--- package/payload/ui/api.cgi
++++ package/payload/ui/api.cgi
+@@ -44,7 +44,9 @@
+ import urllib.request
+ from urllib.parse import parse_qs, urlencode
+ 
+-VAR = "/var/packages/Driftwall/var"
++# The package's folder: <volume>/@appstore/<package>/ui. Other package sources may give it another name.
++PACKAGE = os.path.basename(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
++VAR = "/var/packages/%s/var" % PACKAGE
+ SETTINGS = VAR + "/settings.json"
+ LIBRARY = VAR + "/library.json"
+ WALLPAPERS = VAR + "/wallpapers"  # served as ui/wallpapers, a link made by postinst
+@@ -625,7 +627,8 @@
+             "plan": {"mode": plan["mode"], "every": plan["every"], "ids": [choice_id(c) for c in plan["list"]],
+                      "slots": {k: choice_id(plan["slots"][k]) if k in plan["slots"] else "" for k in SLOTS},
+                      "titles": {choice_id(c): c["title"] for c in planned if c["source"]}},
+-            "folder": {"path": s["folder"], "state": state, "skipped": skipped}}
++            "folder": {"path": s["folder"], "state": state, "skipped": skipped},
++            "account": pwd.getpwuid(os.geteuid()).pw_name}  # who needs access to the shared folder
+ 
+ 
+ def do_get():
+--- package/payload/ui/app.js
++++ package/payload/ui/app.js
+@@ -1,7 +1,9 @@
+ /* Driftwall window. Administrators choose the wallpaper; everyone else gets the page with their own choices.
+    Texts: English here, marked with [[…]] in the template or t('…'); the other languages are in lang/. */
+ (function () {
+-  var BASE = 'webman/3rdparty/Driftwall/';
++  // DSM knows the package's folder, webman/3rdparty/<package>. Other package sources may give it another name
++  var BASE = SYNO.SDS.Config.FnMap['SYNO.SDS.Driftwall.Instance'].config.jsBaseURL.replace(/\/?$/, '/');
++  var OWN = /\/Driftwall\/$/.test(BASE); // from the package source on WEBSITE
+   var ERRORS = {
+     not_signed_in: 'Your DSM session has ended. Sign in again.',
+     not_admin: 'Only administrators can change the wallpaper.',
+@@ -123,7 +125,7 @@
+       '<a class="driftwall-link" href="' + CODE + '" target="_blank" rel="noopener">[[Source code]]</a> \u00b7 ' +
+       '<a class="driftwall-link" href="' + CODE + '/blob/main/LICENSE" target="_blank" rel="noopener">[[Licence]]</a> \u00b7 ' +
+       '<a class="driftwall-link" href="' + CODE + '/blob/main/CREDITS.md" target="_blank" rel="noopener">[[Credits]]</a></p>' +
+-    '<p class="driftwall-text">[[For updates in Package Center, add this address under Settings > Package Sources:]] <bdi>' + WEBSITE + '/packages/</bdi></p>';
++    '<p v-if="ownSource" class="driftwall-text">[[For updates in Package Center, add this address under Settings > Package Sources:]] <bdi>' + WEBSITE + '/packages/</bdi></p>';
+ 
+   var LIST =
+     '<div v-if="page === \'list\'" class="driftwall-page">' +
+@@ -470,6 +472,7 @@
+         this.wallpapers = d.wallpapers;
+         this.mine = d.mine;
+         this.folder = d.folder;
++        this.account = d.account;
+         this.current = d.current;
+         this.online = d.online;
+         this.look = d.look;
+@@ -543,15 +546,15 @@
+       },
+       // Uses the administrator's own DSM session, only after they press the button
+       grant: function (write) {
+-        var share = this.share;
++        var me = this, share = this.share;
+         return new Promise(function (done, fail) {
+           synowebapi.request({
+             api: 'SYNO.Core.Share.Permission', method: 'set', version: 1,
+             params: { name: share, user_group_type: 'system', permissions: [
+-              { name: 'Driftwall', is_readonly: !write, is_writable: write, is_deny: false, is_custom: false }] },
++              { name: me.account, is_readonly: !write, is_writable: write, is_deny: false, is_custom: false }] },
+             callback: function (ok) {
+-              if (ok) done(); else fail(new Error(write ? 'DSM did not allow this change. Give Driftwall read/write access in Control Panel > Shared Folder > Edit > Permissions > System internal user.'
+-                : 'DSM did not allow this change. Give Driftwall read access in Control Panel > Shared Folder > Edit > Permissions > System internal user.'));
++              if (ok) done(); else fail(new Error(me.t(write ? 'DSM did not allow this change. Give {user} read/write access in Control Panel > Shared Folder > Edit > Permissions > System internal user.'
++                : 'DSM did not allow this change. Give {user} read access in Control Panel > Shared Folder > Edit > Permissions > System internal user.', { user: me.account })));
+             }
+           });
+         });
+@@ -632,12 +635,13 @@
+     data: function () {
+       return { page: '', texts: {}, language: 'en', wantedLanguage: '', languages: LANGUAGES, own: '', owns: MINE, slots: SLOTS,
+         plan: { mode: 'one' }, draft: { mode: 'one', every: 'day', slots: {}, ids: [] }, planSaved: false, titles: {}, colors: [], speed: 100, wallpapers: [], mine: [], folder: { path: '', state: 'none', skipped: 0 },
+-        current: null, settings: false, tab: 'look', tabs: TABS, busy: false, error: '', noThumb: {}, stamp: 0, news: NEWS,
++        current: null, settings: false, tab: 'look', tabs: TABS, busy: false, error: '', noThumb: {}, stamp: 0, ownSource: OWN,
++        news: NEWS.filter(function (n) { return OWN || n.indexOf('Package Center') < 0; }),
+         online: [], progress: {}, wanted: null, timer: 0,
+         place: '', placeName: '', exact: false, searching: false, lat: '', lon: '', regions: [], zones: {},
+         town: '', cities: null, placing: null, previews: PREVIEWS,
+         look: {}, saved: {}, lookTimer: 0,
+-        version: SYNO.SDS.Config.FnMap['SYNO.SDS.Driftwall.Instance'].config.version };
++        account: '', version: SYNO.SDS.Config.FnMap['SYNO.SDS.Driftwall.Instance'].config.version };
+     },
+     created: function () {
+       this.own = window.__driftwall ? window.__driftwall.prefer() : '';
+--- package/payload/ui/lang/ar.json
++++ package/payload/ui/lang/ar.json
+@@ -141,8 +141,8 @@
+  "Something went wrong. Try again.": "حدث خطأ ما. أعد المحاولة.",
+  "DSM did not answer. Check the connection and try again.": "لم يستجب DSM. تحقّق من الاتصال ثم أعد المحاولة.",
+  "The list of cities could not be loaded. You can still enter coordinates.": "تعذّر تحميل قائمة المدن. ما زال بإمكانك إدخال الإحداثيات.",
+- "DSM did not allow this change. Give Driftwall read/write access in Control Panel > Shared Folder > Edit > Permissions > System internal user.": "لم يسمح DSM بهذا التغيير. امنح Driftwall إذن القراءة والكتابة في لوحة التحكم > المجلد المشترك > تحرير > الأذونات > مستخدم النظام الداخلي.",
+- "DSM did not allow this change. Give Driftwall read access in Control Panel > Shared Folder > Edit > Permissions > System internal user.": "لم يسمح DSM بهذا التغيير. امنح Driftwall إذن القراءة في لوحة التحكم > المجلد المشترك > تحرير > الأذونات > مستخدم النظام الداخلي.",
++ "DSM did not allow this change. Give {user} read/write access in Control Panel > Shared Folder > Edit > Permissions > System internal user.": "لم يسمح DSM بهذا التغيير. امنح {user} إذن القراءة والكتابة في لوحة التحكم > المجلد المشترك > تحرير > الأذونات > مستخدم النظام الداخلي.",
++ "DSM did not allow this change. Give {user} read access in Control Panel > Shared Folder > Edit > Permissions > System internal user.": "لم يسمح DSM بهذا التغيير. امنح {user} إذن القراءة في لوحة التحكم > المجلد المشترك > تحرير > الأذونات > مستخدم النظام الداخلي.",
+  "The folder still can’t be read. Check its own permissions in File Station.": "ما زالت قراءة المجلد غير ممكنة. تحقّق من أذوناته في File Station.",
+  "Time of day: a different wallpaper for morning, day, evening and night.": "وقت اليوم: خلفية مختلفة للصباح والنهار والمساء والليل.",
+  "Shuffle: a new wallpaper every day or every hour.": "تبديل عشوائي: خلفية جديدة كل يوم أو كل ساعة.",
+--- package/payload/ui/lang/de.json
++++ package/payload/ui/lang/de.json
+@@ -141,8 +141,8 @@
+  "Something went wrong. Try again.": "Etwas ist schiefgegangen. Versuchen Sie es erneut.",
+  "DSM did not answer. Check the connection and try again.": "DSM hat nicht geantwortet. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+  "The list of cities could not be loaded. You can still enter coordinates.": "Die Städteliste konnte nicht geladen werden. Sie können trotzdem Koordinaten eingeben.",
+- "DSM did not allow this change. Give Driftwall read/write access in Control Panel > Shared Folder > Edit > Permissions > System internal user.": "DSM hat diese Änderung nicht erlaubt. Geben Sie Driftwall Lese-/Schreibzugriff unter Systemsteuerung > Gemeinsamer Ordner > Bearbeiten > Berechtigungen > Interner Systembenutzer.",
+- "DSM did not allow this change. Give Driftwall read access in Control Panel > Shared Folder > Edit > Permissions > System internal user.": "DSM hat diese Änderung nicht erlaubt. Geben Sie Driftwall Lesezugriff unter Systemsteuerung > Gemeinsamer Ordner > Bearbeiten > Berechtigungen > Interner Systembenutzer.",
++ "DSM did not allow this change. Give {user} read/write access in Control Panel > Shared Folder > Edit > Permissions > System internal user.": "DSM hat diese Änderung nicht erlaubt. Geben Sie {user} Lese-/Schreibzugriff unter Systemsteuerung > Gemeinsamer Ordner > Bearbeiten > Berechtigungen > Interner Systembenutzer.",
++ "DSM did not allow this change. Give {user} read access in Control Panel > Shared Folder > Edit > Permissions > System internal user.": "DSM hat diese Änderung nicht erlaubt. Geben Sie {user} Lesezugriff unter Systemsteuerung > Gemeinsamer Ordner > Bearbeiten > Berechtigungen > Interner Systembenutzer.",
+  "The folder still can’t be read. Check its own permissions in File Station.": "Der Ordner kann immer noch nicht gelesen werden. Prüfen Sie seine Berechtigungen in File Station.",
+  "Time of day: a different wallpaper for morning, day, evening and night.": "Tageszeit: ein anderer Hintergrund für Morgen, Tag, Abend und Nacht.",
+  "Shuffle: a new wallpaper every day or every hour.": "Zufällig wechseln: jeden Tag oder jede Stunde ein neuer Hintergrund.",
+--- package/payload/ui/player.js
++++ package/payload/ui/player.js
+@@ -2,7 +2,8 @@
+ (function () {
+   var ID = 'driftwall', FADE = 600;
+   var OVERLAP = 1.5; // seconds in which the end of a video fades into its start
+-  var BASE = 'webman/3rdparty/Driftwall/';
++  // DSM knows the package's folder, webman/3rdparty/<package>. Other package sources may give it another name
++  var BASE = SYNO.SDS.Config.FnMap['SYNO.SDS.Driftwall.Player'].config.jsBaseURL.replace(/\/?$/, '/');
+   // Four colours each, dark to light, as 0-1 RGB
+   var GRADIENTS = {
+     aurora: [[0.02, 0.06, 0.20], [0.04, 0.24, 0.55], [0.05, 0.62, 0.62], [0.45, 0.30, 0.85]],
