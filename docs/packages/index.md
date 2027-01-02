@@ -51,6 +51,7 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr data-category="Web Apps"><td><a href="actual-budget/">Actual Budget</a></td><td>Web Apps</td><td>Local-first budgeting and expense tracking</td></tr>
     <tr data-category="Network"><td><a href="adguardhome/">AdGuard Home</a></td><td>Network</td><td>Network-wide ad blocking</td></tr>
     <tr data-category="Web Apps"><td><a href="adminer/">Adminer</a></td><td>Web Apps</td><td>Database management</td></tr>
+    <tr data-category="Security"><td><a href="advanced-acme/">Advanced ACME</a></td><td>Security</td><td>Automatic SSL certificates for DSM</td></tr>
     <tr data-category="Downloads"><td><a href="aria2/">Aria2</a></td><td>Downloads</td><td>Multi-protocol download utility</td></tr>
     <tr data-category="Media"><td><a href="beets/">beets</a></td><td>Media</td><td>Music library management</td></tr>
     <tr data-category="Web Apps"><td><a href="bicbucstriim/">BicBucStriim</a></td><td>Web Apps</td><td>eBook server</td></tr>

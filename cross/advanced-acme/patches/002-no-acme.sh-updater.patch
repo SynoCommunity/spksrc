@@ -1,0 +1,377 @@
+Leave out the acme.sh updater.
+
+Upstream can download and install newer acme.sh releases. This package updates acme.sh
+only together with itself: the files of the updater are not installed (see the
+Makefile), and this patch removes what called them.
+
+To be dropped once upstream can be built without the updater.
+
+diff --git src/bin/advanced-acme src/bin/advanced-acme
+index 7e05ca9..0579857 100755
+--- src/bin/advanced-acme
++++ src/bin/advanced-acme
+@@ -38,9 +38,6 @@ Usage: advanced-acme <command> [arguments]
+                      advanced-acme acme --list
+                      advanced-acme acme --renew -d nas.example.com --force
+   cron             Renew all certificates that are due and deploy them to DSM
+-  acme-check       Look up the latest acme.sh release
+-  acme-update [v]  Install a newer acme.sh release (experimental with Advanced ACME)
+-  acme-revert      Go back to the acme.sh bundled with the package
+   status           Package status (JSON)
+   certs            Certificates (JSON)
+   accounts         Registered ACME accounts (JSON)
+@@ -55,7 +52,7 @@ EOF
+ 
+ # The renewal service started by DSM through start-stop-status.
+ service_loop() {
+-  local child="" id tag
++  local child="" id
+   echo "$$" >"${AACME_VAR}/service.pid"
+   trap '[ -n "$child" ] && kill "$child" 2>/dev/null; rm -f "${AACME_VAR}/service.pid"; exit 0' TERM INT
+   log_line "service started"
+@@ -65,12 +62,6 @@ service_loop() {
+   wait "$child"
+   while true; do
+     rotate_log "${AACME_LOGS}/service.log"
+-    if tag="$(acme_auto_tag)"; then
+-      id="$(job_prepare acme_update "auto")"
+-      log_line "automatic update to acme.sh ${tag} (job ${id})"
+-      (job_run acme_update "$id" "$tag")
+-      acme_select_home
+-    fi
+     id="$(job_prepare cron "")"
+     log_line "renewal check (job ${id})"
+     (job_run cron "$id")
+@@ -92,7 +83,7 @@ main() {
+       case " $* " in
+         *" --upgrade "* | *" --install"* | *" --uninstall"* | *" --home "* | *" --config-home "*)
+           echo "This option is managed by the Advanced ACME package." >&2
+-          echo "To update acme.sh use: advanced-acme acme-update" >&2
++          echo "acme.sh is updated together with the package." >&2
+           exit 1
+           ;;
+       esac
+@@ -104,14 +95,6 @@ main() {
+       cat "${AACME_JOBS}/${id}.log"
+       [ "$(cat "${AACME_JOBS}/${id}.state")" = "done 0" ]
+       ;;
+-    acme-check) cmd_acme_check; echo ;;
+-    acme-update)
+-      id="$(job_prepare acme_update "cli")"
+-      (job_run acme_update "$id" "$@")
+-      strip_ansi <"${AACME_JOBS}/${id}.log" | grep -v '^@@'
+-      [ "$(cat "${AACME_JOBS}/${id}.state")" = "done 0" ]
+-      ;;
+-    acme-revert) cmd_acme_revert; echo ;;
+     status) cmd_status; echo ;;
+     certs) cmd_certs; echo ;;
+     accounts) cmd_accounts; echo ;;
+diff --git src/lib/all.sh src/lib/all.sh
+index 3099b93..6f16e20 100644
+--- src/lib/all.sh
++++ src/lib/all.sh
+@@ -14,9 +14,5 @@
+ . "${AACME_TARGET}/lib/expert.sh"
+ # shellcheck source=jobs.sh
+ . "${AACME_TARGET}/lib/jobs.sh"
+-# shellcheck source=acmepatch.sh
+-. "${AACME_TARGET}/lib/acmepatch.sh"
+-# shellcheck source=acmeupdate.sh
+-. "${AACME_TARGET}/lib/acmeupdate.sh"
+ # shellcheck source=status.sh
+ . "${AACME_TARGET}/lib/status.sh"
+diff --git src/lib/common.sh src/lib/common.sh
+index c7c1cba..c554dba 100644
+--- src/lib/common.sh
++++ src/lib/common.sh
+@@ -27,8 +27,6 @@ aacme_default_var() {
+ AACME_VAR="${AACME_VAR:-$(aacme_default_var)}"
+ # DSM desktop application id (INFO dsmappname), the same in every build.
+ AACME_APP="SYNO.SDS.AdvancedACME.Application"
+-# Build options (share/build.conf, written by build.sh), e.g. acme_updates=0.
+-AACME_BUILD_CONF="${AACME_TARGET}/share/build.conf"
+ 
+ export AACME_PKG AACME_TARGET AACME_VAR
+ 
+@@ -40,18 +38,8 @@ aacme_user() {
+   printf '%s' "${AACME_USER:-${u:-$AACME_PKG}}"
+ }
+ 
+-# acme_updates_allowed: the build lets users install newer acme.sh releases,
+-# and their signature can be checked: that needs python3, which DSM 6 lacks.
+-acme_updates_allowed() {
+-  [ "$(kv_get "$AACME_BUILD_CONF" acme_updates 1)" != 0 ] && command -v "${AACME_PYTHON3:-python3}" >/dev/null 2>&1
+-}
+-
+-# acme.sh shipped with the package, and an optional newer copy installed by
+-# the acme.sh update function (see acmeupdate.sh). ACME_HOME is chosen at the
+-# end of this file.
+-ACME_BUNDLED="${AACME_TARGET}/acme.sh"
+-ACME_UPDATED="${AACME_VAR}/acme-sh"
+-ACME_HOME="$ACME_BUNDLED"
++# acme.sh is updated only together with the package.
++ACME_HOME="${AACME_TARGET}/acme.sh"
+ ACME_CFG="${AACME_VAR}/acme"
+ AACME_SECRETS="${AACME_VAR}/secrets"
+ AACME_META="${AACME_VAR}/meta"
+@@ -202,7 +190,6 @@ setting() {
+     renew_before_days) def=30 ;;
+     notify) def=1 ;;
+     dsm_device_name) def="AdvancedACME" ;;
+-    acme_auto_update) def=0 ;;
+     *) def="" ;;
+   esac
+   kv_get "$AACME_SETTINGS" "$key" "$def"
+@@ -279,29 +266,6 @@ acme_sh_version() {
+   sed -n 's/^VER=\(.*\)$/\1/p' "${1:-$ACME_HOME}/acme.sh" 2>/dev/null | head -n1
+ }
+ 
+-# version_gt A B: true when dotted version A is newer than B (numeric parts).
+-version_gt() {
+-  local IFS=. i a b
+-  local -a va=($1) vb=($2)
+-  for ((i = 0; i < ${#va[@]} || i < ${#vb[@]}; i++)); do
+-    a="${va[i]:-0}"
+-    b="${vb[i]:-0}"
+-    a="${a//[!0-9]/}"
+-    b="${b//[!0-9]/}"
+-    [ "${a:-0}" -gt "${b:-0}" ] && return 0
+-    [ "${a:-0}" -lt "${b:-0}" ] && return 1
+-  done
+-  return 1
+-}
+-
+-# The updated acme.sh is used only while it is newer than the bundled one, so a
+-# package update that ships a newer acme.sh takes precedence automatically.
+-# Builds without acme.sh updates always use the bundled acme.sh.
+-acme_updated_active() {
+-  acme_updates_allowed && [ -f "${ACME_UPDATED}/acme.sh" ] &&
+-    version_gt "$(acme_sh_version "$ACME_UPDATED")" "$(acme_sh_version "$ACME_BUNDLED")"
+-}
+-
+ # Read a value from an acme.sh domain/account conf (format KEY='value').
+ # acme_conf_set FILE KEY VALUE: write KEY='VALUE' the way acme.sh saves its
+ # settings. acme.sh evaluates these lines, so quotes and line breaks are not
+@@ -406,13 +370,3 @@ rotate_log() {
+     mv -f "$f" "${f}.1"
+   fi
+ }
+-
+-# acme_select_home: (re)choose the acme.sh to run, e.g. after an update.
+-acme_select_home() {
+-  if acme_updated_active; then
+-    ACME_HOME="$ACME_UPDATED"
+-  else
+-    ACME_HOME="$ACME_BUNDLED"
+-  fi
+-}
+-acme_select_home
+diff --git src/lib/jobs.sh src/lib/jobs.sh
+index f98ae56..84a6765 100644
+--- src/lib/jobs.sh
++++ src/lib/jobs.sh
+@@ -62,8 +62,6 @@ job_run() {
+     return 1
+   fi
+   echo "running" >"${AACME_JOBS}/${id}.state"
+-  # Another job may have installed or removed an acme.sh update meanwhile.
+-  acme_select_home
+   case "$type" in
+     register) job_register "$@" ;;
+     issue) job_issue "$@" ;;
+@@ -71,7 +69,6 @@ job_run() {
+     deploy) job_deploy "$@" ;;
+     expert) job_expert "$@" ;;
+     cron) job_cron "$@" ;;
+-    acme_update) job_acme_update "$@" ;;
+     *) echo "unknown job type"; false ;;
+   esac
+   rc=$?
+diff --git src/lib/status.sh src/lib/status.sh
+index 73d5f7d..906696f 100644
+--- src/lib/status.sh
++++ src/lib/status.sh
+@@ -19,14 +19,9 @@ cmd_status() {
+     "$(json_str "$(kv_get "$DSM_CONF" user)")" \
+     "$(json_bool "$([ "$(kv_get "$DSM_CONF" managed)" = 1 ] && echo 1)")" \
+     "$(json_bool "$([ -n "$(kv_get "$DSM_CONF" device_id)" ] && echo 1)")"
+-  printf '"settings":{"renew_before_days":%s,"notify":%s,"dsm_host":%s,"dsm_scheme":%s,"dsm_port":%s,"acme_auto_update":%s},' \
++  printf '"settings":{"renew_before_days":%s,"notify":%s,"dsm_host":%s,"dsm_scheme":%s,"dsm_port":%s},' \
+     "$(json_num "$(setting renew_before_days)")" "$(json_bool "$(setting notify)")" \
+-    "$(json_str "$(setting dsm_host)")" "$(json_str "$(setting dsm_scheme)")" "$(json_str "$(setting dsm_port)")" \
+-    "$(json_bool "$(setting acme_auto_update)")"
+-  printf '"acme":{"active":%s,"bundled":%s,"updated":%s,"updates":%s,"latest":%s,"checked":%s},' \
+-    "$(json_str "$(acme_sh_version)")" "$(json_str "$(acme_sh_version "$ACME_BUNDLED")")" \
+-    "$(json_bool "$([ "$ACME_HOME" = "$ACME_UPDATED" ] && echo 1)")" "$(json_bool "$(acme_updates_allowed && echo 1)")" \
+-    "$(json_str "$(kv_get "$ACME_UPDATE_STATE" latest | sed 's/^v//')")" "$(json_num "$(kv_get "$ACME_UPDATE_STATE" checked)")"
++    "$(json_str "$(setting dsm_host)")" "$(json_str "$(setting dsm_scheme)")" "$(json_str "$(setting dsm_port)")"
+   printf '"platform":{"dsm_major":%s,"ecc":%s},' "$(json_num "$(dsm_major)")" "$(json_bool "$(ecc_supported && echo 1)")"
+   printf '"paths":{"var":%s,"acme_home":%s,"acme_config":%s,"cli":"/usr/local/bin/advanced-acme"}}' \
+     "$(json_str "$AACME_VAR")" "$(json_str "$ACME_HOME")" "$(json_str "$ACME_CFG")"
+@@ -37,13 +32,13 @@ cmd_set() {
+   local key="$1" val="$2"
+   case "$key" in
+     renew_before_days) [[ "$val" =~ ^[0-9]{1,3}$ ]] && [ "$val" -ge 1 ] && [ "$val" -le 120 ] || val="" ;;
+-    notify | acme_auto_update) [[ "$val" =~ ^[01]$ ]] || val="" ;;
++    notify) [[ "$val" =~ ^[01]$ ]] || val="" ;;
+     dsm_scheme) [[ "$val" =~ ^(http|https)?$ ]] || val="x" ;;
+     dsm_port) [[ "$val" =~ ^[0-9]{0,5}$ ]] || val="x" ;;
+     dsm_host) [[ "$val" =~ ^[A-Za-z0-9.:-]{0,253}$ ]] || val="x" ;;
+     *) val="x" ;;
+   esac
+-  if [ "$val" = "x" ] || { [ -z "$val" ] && [[ "$key" =~ ^(renew_before_days|notify|acme_auto_update)$ ]]; }; then
++  if [ "$val" = "x" ] || { [ -z "$val" ] && [[ "$key" =~ ^(renew_before_days|notify)$ ]]; }; then
+     printf '{"ok":false,"error":"invalid_setting"}'
+     return 0
+   fi
+diff --git src/ui/api.cgi src/ui/api.cgi
+index 9ba1142..a7f2c48 100755
+--- src/ui/api.cgi
++++ src/ui/api.cgi
+@@ -265,14 +265,6 @@ case "$(p action)" in
+     respond "$(cmd_set_target "$(p id)" "$desc")"
+     ;;
+   expert) act_expert ;;
+-  acme_check) respond "$(cmd_acme_check)" ;;
+-  acme_update)
+-    acme_updates_allowed || fail acme_update_disabled
+-    tag="$(p tag)"
+-    [ -z "$tag" ] || valid_release_tag "$tag" || fail invalid_tag
+-    respond "{\"ok\":true,\"job\":$(json_str "$(job_spawn acme_update "${tag:-latest}" -- $tag)")}"
+-    ;;
+-  acme_revert) respond "$(cmd_acme_revert)" ;;
+   service_log) act_service_log ;;
+   *) fail unknown_action ;;
+ esac
+diff --git src/ui/app.js src/ui/app.js
+index cdbc0d4..562582f 100644
+--- src/ui/app.js
++++ src/ui/app.js
+@@ -1625,7 +1625,7 @@
+           }
+         })))));
+ 
+-    // acme.sh version and updates
++    // acme.sh version
+     add(view, acmeVersionPanel());
+ 
+     // Language
+@@ -1667,88 +1667,15 @@
+       }, el("summary", null, t("settings.service_log")), logPre)));
+   }
+ 
+-  function experimentalNotice() {
+-    const a = state.status.acme;
+-    return notice("warn", t("acme.experimental", { version: a.active, bundled: a.bundled }));
+-  }
+-
+-  // Settings panel: active acme.sh version, update check, update, revert, auto update.
++  // Settings panel: acme.sh version. acme.sh is updated only with the package.
+   function acmeVersionPanel() {
+-    const panel = el("section", { class: "panel" });
+-    const jobBox = el("div");
+-    const result = el("div");
+-
+-    function render() {
+-      const a = state.status.acme;
+-      const auto = el("input", { type: "checkbox", checked: state.status.settings.acme_auto_update });
+-      auto.addEventListener("change", async () => {
+-        if (auto.checked && !confirm(t("acme.auto_confirm", { bundled: a.bundled }))) {
+-          auto.checked = false;
+-          return;
+-        }
+-        const r = await api("settings_set", { key: "acme_auto_update", value: auto.checked ? "1" : "0" });
+-        toast(r.ok ? t("common.saved") : errText(r.error), r.ok ? "" : "error");
+-        if (r.ok) state.status.settings.acme_auto_update = auto.checked;
+-      });
+-      // Builds without acme.sh updates (e.g. SynoCommunity) update acme.sh with the package.
+-      if (a.updates === false) {
+-        return fill(panel,
+-          el("h2", null, t("acme.title")),
+-          el("p", { class: "muted" }, t("acme.intro_fixed", { bundled: a.bundled })),
+-          el("dl", { class: "facts" },
+-            el("dt", null, t("acme.active")),
+-            el("dd", null, t("acme.active_bundled", { version: a.active }))));
+-      }
+-      fill(panel,
+-        el("h2", null, t("acme.title")),
+-        el("p", { class: "muted" }, t("acme.intro", { bundled: a.bundled })),
+-        el("dl", { class: "facts" },
+-          el("dt", null, t("acme.active")),
+-          el("dd", null, a.updated ? t("acme.active_updated", { version: a.active }) : t("acme.active_bundled", { version: a.active })),
+-          a.checked ? el("dt", null, t("acme.last_check")) : null,
+-          a.checked ? el("dd", null, fmtDate(a.checked) + (a.latest ? " · " + t("acme.latest", { version: a.latest }) : "")) : null),
+-        a.updated ? experimentalNotice() : null,
+-        el("div", { class: "actions" },
+-          button(t("acme.check"), { onclick: check }),
+-          a.updated ? button(t("acme.revert", { bundled: a.bundled }), { kind: "danger", onclick: revert }) : null),
+-        result,
+-        el("label", { class: "check spaced" }, auto, t("acme.auto")),
+-        el("div", { class: "help" }, t("acme.auto_help")),
+-        jobBox);
+-    }
+-
+-    async function check() {
+-      fill(result, el("div", { class: "loading" }, el("span", { class: "spinner" }), t("acme.checking")));
+-      const r = await api("acme_check");
+-      if (!r.ok) return fill(result, notice("error", errText(r.error)));
+-      if (!r.update_available) return fill(result, notice("ok", t("acme.up_to_date", { version: r.latest })));
+-      fill(result, notice("info", t("acme.update_available", { version: r.latest }), " ",
+-        button(t("acme.update_now", { version: r.latest }), { small: true, kind: "primary", onclick: () => update(r.latest) })));
+-    }
+-
+-    async function update(version) {
+-      if (!confirm(t("acme.update_confirm", { version: version, bundled: state.status.acme.bundled }))) return;
+-      const r = await api("acme_update", { tag: version });
+-      if (!r.ok) return toast(errText(r.error), "error");
+-      fill(result);
+-      const res = await trackJob(r.job, jobBox, { steps: ["acme_update"] });
+-      if (res.ok) {
+-        await refresh();
+-        render();
+-      }
+-    }
+-
+-    async function revert() {
+-      if (!confirm(t("acme.revert_confirm", { bundled: state.status.acme.bundled }))) return;
+-      const r = await api("acme_revert");
+-      if (!r.ok) return toast(errText(r.error), "error");
+-      toast(t("acme.reverted", { version: r.version }));
+-      await refresh();
+-      render();
+-    }
+-
+-    render();
+-    return panel;
++    const version = state.status.acme_version;
++    return el("section", { class: "panel" },
++      el("h2", null, t("acme.title")),
++      el("p", { class: "muted" }, t("acme.intro_fixed", { bundled: version })),
++      el("dl", { class: "facts" },
++        el("dt", null, t("acme.active")),
++        el("dd", null, t("acme.active_bundled", { version: version }))));
+   }
+ 
+   // ---------------------------------------------------------------------------
+@@ -1791,7 +1718,6 @@
+     const s = state.status;
+     add(view, el("div", { class: "page-head" }, el("h1", null, t("expert.title"))));
+ add(view, notice("info", t("expert.intro")));
+-    if (s.acme.updated) add(view, experimentalNotice());
+ 
+     const cmd = input({ class: "mono", placeholder: "--list" });
+     const out = el("div");
+diff --git src/ui/config src/ui/config
+index 49e7b38..d3a5555 100644
+--- src/ui/config
++++ src/ui/config
+@@ -15,8 +15,7 @@
+         "notify:issued",
+         "notify:issue_failed",
+         "notify:deploy_failed",
+-        "notify:renew_failed",
+-        "notify:acme_updated"
++        "notify:renew_failed"
+       ],
+       "depend": ["SYNO.SDS.AdvancedACME.MainWindow"]
+     },

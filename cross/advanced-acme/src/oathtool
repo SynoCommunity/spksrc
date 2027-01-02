@@ -1,0 +1,24 @@
+#!/usr/bin/python3
+"""TOTP codes for the acme.sh DNS plugins that support 2-factor authentication.
+
+Stands in for oathtool, which DSM does not have: "oathtool --base32 --totp -" reads the
+secret from standard input. On the command line every local user could read it."""
+import base64
+import hashlib
+import hmac
+import struct
+import sys
+import time
+
+if sys.argv[1:] != ["--base32", "--totp", "-"]:
+    sys.exit("usage: oathtool --base32 --totp - (secret on standard input)")
+secret = "".join(sys.stdin.read().split()).replace("-", "").upper().rstrip("=")
+try:
+    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
+except (TypeError, ValueError):
+    key = b""
+if not key:
+    sys.exit("oathtool: the secret is not valid base32")
+mac = bytearray(hmac.new(key, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest())
+at = mac[-1] & 15
+print("%06d" % ((struct.unpack(">I", bytes(mac[at:at + 4]))[0] & 0x7FFFFFFF) % 1000000))
