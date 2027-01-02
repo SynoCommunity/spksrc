@@ -195,6 +195,7 @@ nav:
       - SynoCli WiFi Tools: packages/synocli-wifi.md
       - WeTTY: packages/wetty.md
     - Desktop:
+      - Cattport: packages/cattport.md
       - Dark Mode for DSM: packages/dsm-dark-mode.md
     - Development:
       - Git: packages/git.md
