@@ -1,6 +1,6 @@
 SPK_NAME = sabnzbd
-SPK_VERS = 5.2.0
-SPK_REV = 86
+SPK_VERS = 5.2.1
+SPK_REV = 87
 SPK_ICON = src/sabnzbd.png
 
 PYTHON_PACKAGE = python314
@@ -22,7 +22,7 @@ DESCRIPTION_FRE = SABnzbd rend Usenet aussi simple et automatisé que possible. 
 DESCRIPTION_SPN = SABnzbd hace que Usenet sea lo más simple posible, automatizando todo lo que se puede. Todo lo que tienes que hacer es agregar un archivo .nzb. SABnzbd empieza desde ahí. Tus archivos serán automáticamente descargados, verificados, reparados, descomprimidos y archivados.
 DISPLAY_NAME = SABnzbd
 STARTABLE = yes
-CHANGELOG = "1. Update SABnzbd to 5.2.0. <br/>2. The web server is now Starlette with Uvicorn instead of CherryPy, and orjson and ujson are no longer needed. <br/>3. Remove the SabToSyno.py post-processing script, which no longer worked with SABnzbd 5.2.0; use category folders to move completed jobs instead."
+CHANGELOG = "1. Update SABnzbd to 5.2.1."
 
 HOMEPAGE  = https://sabnzbd.org
 LICENSE   = GPL

@@ -3,8 +3,8 @@ PKG_NAME = sjpeg-source
 PKG_REAL_NAME = sjpeg
 PKG_VERS = 1
 PKG_EXT = tar.gz
-# git hash from 2025.06.05
-PKG_GIT_HASH = 46da5aec5fce05faabf1facf0066e36e6b1c4dff
+# libjxl 0.13.0 submodule revision from 2026.11.08
+PKG_GIT_HASH = dd4d9857c58a25713711a46d37385ad23ca2177e
 PKG_DIST_NAME = $(PKG_GIT_HASH).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/webmproject/sjpeg/archive
 PKG_DIST_FILE = $(PKG_REAL_NAME)-git$(PKG_GIT_HASH).$(PKG_EXT)

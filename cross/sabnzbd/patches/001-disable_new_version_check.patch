@@ -1,6 +1,6 @@
 --- interfaces/Config/templates/config_general.tmpl
 +++ interfaces/Config/templates/config_general.tmpl
-@@ -165,14 +165,6 @@
+@@ -161,14 +161,6 @@
                          <input type="checkbox" name="auto_browser" id="auto_browser" value="1" <!--#if int($auto_browser) > 0 then 'checked="checked"' else ""#--> />
                          <span class="desc">$T('explain-auto_browser')</span>
                      </div>
@@ -17,7 +17,7 @@
                          <input type="checkbox" name="enable_https_verification" id="enable_https_verification" value="1" <!--#if int($enable_https_verification) > 0 then 'checked="checked"' else ""#--> />
 --- sabnzbd/misc.py
 +++ sabnzbd/misc.py
-@@ -484,6 +484,8 @@
+@@ -515,6 +515,8 @@
      they are already using an alpha/beta/rc.
      RC's are valued higher than Beta's, which are valued higher than Alpha's.
      """

@@ -275,7 +275,7 @@ Benchmarks on the same system using FFmpeg 7.0.3 with identical input, duration,
 Many media packages depend on FFmpeg:
 
 - [Jellyfin](jellyfin.md) - Hardware transcoding
-- [Radarr/Sonarr](radarr-sonarr.md) - Media analysis
+- [Radarr/Lidarr/Prowlarr](servarr.md) and [Sonarr](sonarr.md) - Media analysis
 - [Home Assistant](homeassistant.md) - Camera streams
 - [Navidrome](navidrome.md) - Audio transcoding
 

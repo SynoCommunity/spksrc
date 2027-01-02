@@ -23,7 +23,11 @@ tree = $(notdir $(patsubst %/,%,$(dir $(patsubst %/,%,$(or $(1),$(CURDIR))))))
 # raw text: a reference inside it is not expanded. Empty when the file or the line is absent.
 # A comment after the value is left out, and so are the blanks before it, as make itself
 # leaves the comment out of the value: SPK_REV = 9 # unreleased reads 9.
-read_makefile_var = $(shell sed -n '/^$(2)[[:space:]]*[:?]*=/{s/^[^=]*=[[:space:]]*//;s/#.*//;s/[[:space:]]*$$//;p;}' $(1) 2>/dev/null)
+#
+# _read_makefile_var does the reading, a shell each time. read_makefile_var, the one to call,
+# has memo.mk keep its answer: the same question again runs no shell.
+read_makefile_var = $(call memo,_read_makefile_var,$(1),$(2))
+_read_makefile_var = $(shell sed -n '/^$(2)[[:space:]]*[:?]*=/{s/^[^=]*=[[:space:]]*//;s/#.*//;s/[[:space:]]*$$//;p;}' $(1) 2>/dev/null)
 
 # Macro: locate a toolchain tool
 #
@@ -36,7 +40,7 @@ read_makefile_var = $(shell sed -n '/^$(2)[[:space:]]*[:?]*=/{s/^[^=]*=[[:space:
 # resolves to the vendor compiler whenever an overlay is active.
 #
 # Falls back to TC_PATH, so the call is correct with no overlay and stays correct when one
-# is grafted on -- nothing to revisit in the packages. TC_OVERLAY_<c>_PATH is set wherever the
+# is grafted on -- nothing to revisit in the packages. TC_<c>_OVERLAY_PATH is set wherever the
 # arch ships that overlay (spksrc.toolchain/tc_vars.mk), and taken only when it is ON.
 #
 # Needed by any build system that ignores CC/AR from the environment: ffmpeg takes its
@@ -47,9 +51,9 @@ _tc_binutils_tools = ld as ar nm ranlib strip objdump objcopy readelf
 define tc
 $(strip \
   $(if $(filter $(1),$(_tc_gcc_tools)),\
-    $(or $(if $(_OVERLAY_GCC_ON),$(TC_OVERLAY_GCC_PATH)),$(if $(_OVERLAY_BINUTILS_ON),$(TC_OVERLAY_BINUTILS_GCC_VENDOR_PATH)),$(TC_PATH))$(TC_PREFIX)$(1)$(TC_GCC_SUFFIX),\
+    $(or $(if $(_OVERLAY_GCC_ON),$(TC_GCC_OVERLAY_PATH)),$(if $(_OVERLAY_BINUTILS_ON),$(TC_BINUTILS_OVERLAY_GCC_VENDOR_PATH)),$(TC_PATH))$(TC_PREFIX)$(1)$(TC_GCC_SUFFIX),\
   $(if $(filter $(1),$(_tc_binutils_tools)),\
-    $(or $(if $(_OVERLAY_BINUTILS_ON),$(TC_OVERLAY_BINUTILS_PATH)),$(TC_PATH))$(TC_PREFIX)$(1),\
+    $(or $(if $(_OVERLAY_BINUTILS_ON),$(TC_BINUTILS_OVERLAY_PATH)),$(TC_PATH))$(TC_PREFIX)$(1),\
     $(TC_PATH)$(TC_PREFIX)$(1))))
 endef
 

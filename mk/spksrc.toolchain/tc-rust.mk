@@ -1,48 +1,27 @@
 ###############################################################################
 # spksrc.toolchain/tc-rust.mk
 #
-# Manages Rust toolchain installation and target support for cross-compilation.
+# Installs rustup, the rustc the toolchain takes (TC_RUSTC), and the std of its target where
+# rustup has one. A target it has none for comes with the rust overlay: built by
+# native/rustc-<vers>, installed by overlay/, chosen in spksrc.toolchain/overlay/rustc.mk.
 #
-# This file:
-#  - installs and configures rustup and rustc
-#  - installs prebuilt Rust targets when available (Tier 1/2)
-#  - optionally builds Rust targets from source (Tier 3)
-#  - generates a toolchain-specific config.toml for rustc
-#
-# Targets:
+# rustup-rustc runs, in order:
 #  rustc_msg
 #  pre_rustc_target     (override with PRE_RUSTC_TARGET)
 #  rustc_target         (override with RUSTC_TARGET)
 #  post_rustc_target    (override with POST_RUSTC_TARGET)
 #
-# Variables:
-#  TC_LOCAL_VARS_RUST   : rustc config.toml path for the target
-#  RUSTC_COOKIE         : Status cookie for rust toolchain installation
-#  FLOCK_TIMEOUT        : Lock timeout to serialize rustup operations
-#
-# Notes:
-#  - Uses file locking to prevent concurrent rustup/rustc installs.
-#  - Supports both prebuilt and source-built Rust targets.
-#  - Tier-3 targets are built using Rust’s ./x build system,
-#    driven by a target-specific config.toml.
-#
+# RUSTUP_HOME is shared by every toolchain: it is locked while rustup writes there (LOCK).
 ###############################################################################
 
-# Define rustc configuration toml file location
-# when rebuilding for unsupported archs (i.e. Tier 3)
-ifeq ($(strip $(TC_NAME)),)
-TC_LOCAL_VARS_RUST = $(WORK_DIR)/$(TC_ARCH).toml
-else
-TC_LOCAL_VARS_RUST = $(WORK_DIR)/$(lastword $(subst -, ,$(TC_NAME))).toml
-endif
-
-# Configure file descriptor lock timeout
-ifeq ($(strip $(FLOCK_TIMEOUT)),)
-FLOCK_TIMEOUT = 300
-endif
-
+# -----------------------------------------------------------------------------
+# Installed once: the cookie
+# -----------------------------------------------------------------------------
 RUSTC_COOKIE = $(WORK_DIR)/.$(COOKIE_PREFIX)rustc_done
 
+# -----------------------------------------------------------------------------
+# The pre, main and post targets
+# -----------------------------------------------------------------------------
 ifeq ($(strip $(PRE_RUSTC_TARGET)),)
 PRE_RUSTC_TARGET = pre_rustc_target
 else
@@ -62,31 +41,33 @@ endif
 .PHONY: rustup-rustc rustc_msg
 .PHONY: $(PRE_RUSTC_TARGET) $(RUSTC_TARGET) $(POST_RUSTC_TARGET)
 
-# The Tier-3 from-source build (config.toml, LLVM/stage builds, archive) lives in
-# the host-native package native/rustc-<vers>; spksrc.toolchain/overlay/rustc.mk keeps
-# only the consumer / package-build side (toolchain id + binutils linker wrapper).
-
+# -----------------------------------------------------------------------------
+# Install rustup, rustc and the target's std
+# -----------------------------------------------------------------------------
 rustc_msg:
 	@$(MSG) "Installing rustc toolchain for $(NAME)"
 	@$(MSG) "- rustup installation PATH: $(RUSTUP_HOME)"
 	@$(MSG) "- cargo installation PATH: $(CARGO_HOME)"
 	@$(MSG) "- default PATH: $(PATH)"
 
+# The installer only when rustup is missing; otherwise rustup updates itself, which downloads
+# only when a newer one exists. rustc_target updates the toolchains.
 pre_rustc_target: rustc_msg
-	@$(MSG) "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --default-toolchain $(TC_RUSTC)" ; \
-	exec 5> /tmp/tc-rustc.lock ; \
-	flock --timeout $(FLOCK_TIMEOUT) --exclusive 5 || exit 1 ; \
-	pid=$$$$ ; \
-	echo "$${pid}" 1>&5 ; \
+	@if [ -x "$(CARGO_HOME)/bin/rustup" ] ; then \
+	   $(MSG) "rustup self update" ; \
+	   $(call LOCK,$(RUSTUP_HOME)) ; \
+	   rustup -q self update || $(MSG) "rustup self update failed -- keeping the installed rustup" ; \
+	   $(call UNLOCK,$(RUSTUP_HOME)) ; \
+	   exit 0 ; \
+	fi ; \
+	$(MSG) "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --default-toolchain $(TC_RUSTC)" ; \
+	$(call LOCK,$(RUSTUP_HOME)) ; \
 	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y -q --no-modify-path --default-toolchain $(TC_RUSTC) ; \
-	flock -u 5
+	$(call UNLOCK,$(RUSTUP_HOME))
 
 rustc_target: $(PRE_RUSTC_TARGET)
 	@$(MSG) "rustup -q toolchain install $(TC_RUSTC)" ; \
-	exec 5> /tmp/tc-rustc.lock ; \
-	flock --timeout $(FLOCK_TIMEOUT) --exclusive 5 || exit 1 ; \
-	pid=$$$$ ; \
-	echo "$${pid}" 1>&5 ; \
+	$(call LOCK,$(RUSTUP_HOME)) ; \
 	rustup -q toolchain install $(TC_RUSTC) ; \
 	$(MSG) "rustup default $(TC_RUSTC)" ; \
 	rustup default $(TC_RUSTC) ; \
@@ -110,12 +91,14 @@ rustc_target: $(PRE_RUSTC_TARGET)
 	else \
 	   $(MSG) "Target $(RUST_TARGET) unavailable via rustup — will be handled by toolchain deps" ; \
 	fi ; \
-	flock -u 5
+	$(call UNLOCK,$(RUSTUP_HOME))
 
-# The base rustup install only; the binutils linker wrapper is the rust overlay's own
-# artifact (spksrc.toolchain/overlay/rustc.mk), not this base pipeline's.
+# Empty: here for POST_RUSTC_TARGET.
 post_rustc_target: $(RUSTC_TARGET)
 
+# -----------------------------------------------------------------------------
+# rustup-rustc: once per toolchain
+# -----------------------------------------------------------------------------
 ifeq ($(wildcard $(RUSTC_COOKIE)),)
 rustup-rustc: $(RUSTC_COOKIE)
 

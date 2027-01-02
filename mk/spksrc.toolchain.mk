@@ -201,23 +201,23 @@ endif
 
 # Every overlay the arch ships, as a consumer-dir DEPENDS, whether a build uses it or not:
 # installed with the toolchain, cleaned with it (spksrc.toolchain/overlay/binutils.mk).
-ifneq ($(strip $(TC_OVERLAY_ALL)),)
-DEPENDS += $(addprefix overlay/,$(notdir $(TC_OVERLAY_ALL)))
+ifneq ($(strip $(_OVERLAYS_ALL)),)
+DEPENDS += $(addprefix overlay/,$(notdir $(_OVERLAYS_ALL)))
 endif
 
 # The same installs at every request for the toolchain, its cookie or not (every build asks
 # for it before tcvars): an overlay cleaned on its own, or new since, goes in as depend puts
-# it, in a clean environment. TC_OVERLAY_ALL lists binutils first, whose as/ld the gcc
-# overlay links. Locked apart from the toolchain's own lock, which stage0 holds around it.
+# it, in a clean environment. _OVERLAYS_ALL lists binutils first, whose as/ld the gcc
+# overlay links. Locked on the Makefile, apart from the lock stage0 holds around it.
 .PHONY: toolchain-overlays
 toolchain-overlays:
-	@exec 9>$(TC_WORK_DIR).overlays.lock ; flock 9 ; \
+	@exec 9<>Makefile ; flock 9 ; \
 	for d in $(_TC_OVERLAYS_MISSING) ; do \
-	  env -i PATH=$(PATH) LOG_DIR=$(LOG_DIR) $(MAKE) --no-print-directory -C $$d || exit 1 ; \
+	  env -i PATH=$(PATH) $(_STATUS_ENV) $(MAKE) --no-print-directory -C $$d || exit 1 ; \
 	done
 # Those without their install cookie (.<component>-install_done). Read before the lock: one
 # installed meanwhile only finds its own cookie and does nothing.
-_TC_OVERLAYS_MISSING = $(foreach d,$(TC_OVERLAY_ALL),$(if $(wildcard $(d)/work/.$(call overlay_component,$(d))-install_done),,$(d)))
+_TC_OVERLAYS_MISSING = $(foreach d,$(_OVERLAYS_ALL),$(if $(wildcard $(d)/work/.$(call overlay_component,$(d))-install_done),,$(d)))
 
 # OVERLAY_<component> family together, base layer first: overlay/binutils.mk sets the
 # shim path / -B flag that overlay/rustc.mk and tc_vars read, and overlay/rustc.mk

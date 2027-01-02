@@ -9,6 +9,12 @@ on:
       - "**.md"
   workflow_dispatch:
 
+# A new push to a pull request cancels its previous run. Every other run has a group of its
+# own: a shared one holds a single pending run, and evicts the others.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint:
     # Same rule as build.yml: a pull request lints wherever it lives, and a

@@ -1,0 +1,6 @@
+[{
+    "step_title": "Démarrer et mettre à jour Prowlarr",
+    "items": [{
+        "desc": "Au premier démarrage de Prowlarr cela peut prendre un moment avant que l'interface ne soit disponible !<br/><br/>Garder Prowlarr à jour en utilisant le programme de mise à jour intégré de Prowlarr.<br>Naviguez vers <b>System &gt; Updates</b> dans l'interface Prowlarr."
+    }]
+}]

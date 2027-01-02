@@ -1,5 +1,5 @@
 PKG_NAME = libexif
-PKG_VERS = 0.6.25
+PKG_VERS = 0.6.26
 PKG_EXT = tar.xz
 PKG_DIST_NAME = libexif-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/libexif/libexif/releases/download/v$(PKG_VERS)

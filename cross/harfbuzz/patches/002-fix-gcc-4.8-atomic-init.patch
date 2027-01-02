@@ -1,0 +1,58 @@
+# GCC 4.8's libstdc++ rejects defaulted/class member initialization when a
+# std::atomic member has a brace default initializer (std::atomic<T> v {0}),
+# and also fails to initialize pointer hb_atomic_t members with a brace
+# initializer because its deleted copy constructor is considered. Explicitly
+# initialize the atomic in the constructor and rely on the default constructor
+# for the pointer members.
+#
+# Affects: GCC 4.8 toolchains (e.g. hi3535-6.2.4).
+#
+--- ./src/hb-atomic.hh.orig
++++ ./src/hb-atomic.hh
+@@ -63,7 +63,7 @@
+ template <typename T>
+ struct hb_atomic_t
+ {
+-  hb_atomic_t () = default;
++  hb_atomic_t () : v (0) {}
+   constexpr hb_atomic_t (T v) : v (v) {}
+   constexpr hb_atomic_t (const hb_atomic_t& o) : v (o.get_relaxed ()) {}
+   hb_atomic_t (hb_atomic_t&& o) : v (o.get_relaxed ()) { o.set_relaxed ({}); }
+@@ -94,13 +94,13 @@
+     b.set_relaxed (v);
+   }
+ 
+-  std::atomic<T> v {0};
++  std::atomic<T> v;
+ };
+ 
+ template <typename T>
+ struct hb_atomic_t<T *>
+ {
+-  hb_atomic_t () = default;
++  hb_atomic_t () : v (nullptr) {}
+   constexpr hb_atomic_t (T *v) : v (v) {}
+   hb_atomic_t (const hb_atomic_t &other) = delete;
+ 
+@@ -129,7 +129,7 @@
+     b.set_relaxed (p);
+   }
+ 
+-  std::atomic<T *> v {nullptr};
++  std::atomic<T *> v;
+ };
+ 
+ #else /* defined(HB_NO_MT) */
+--- ./src/hb-ot-cff1-table.hh.orig
++++ ./src/hb-ot-cff1-table.hh
+@@ -1465,8 +1465,8 @@
+     unsigned int	     num_charset_entries = 0;
+ 
+     private:
+-    mutable hb_atomic_t<uint16_t *> std_code_to_glyph_table {nullptr};
+-    mutable hb_atomic_t<hb_codepoint_t *> glyph_to_sid_table {nullptr};
++    mutable hb_atomic_t<uint16_t *> std_code_to_glyph_table;
++    mutable hb_atomic_t<hb_codepoint_t *> glyph_to_sid_table;
+   };
+ 
+   struct accelerator_t : accelerator_templ_t<cff1_private_dict_opset_t, cff1_private_dict_values_t>

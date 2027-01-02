@@ -78,9 +78,10 @@ prepare_crossenv:
 .PHONY: build_meson_python_wheel
 
 build_meson_python_wheel: SHELL:=/bin/bash
+build_meson_python_wheel: private ENV += $(_WHEEL_COLOR)
 build_meson_python_wheel:
 	$(foreach e,$(shell cat $(CROSSENV_WHEEL_PATH)/build/python-cc.mk),$(eval $(e)))
-	@set -o pipefail; { \
+	@$(RUNLOG_BEGIN) \
 	. $(CROSSENV) ; \
 	if [ -e "$(CROSSENV)" ] ; then \
 	   export PATH=$(call dedup,$(CROSSENV_PATH)/cross/bin:$(CROSSENV_PATH)/build/bin:$(CROSSENV_PATH)/bin:$${PATH}, :) ; \
@@ -95,29 +96,28 @@ build_meson_python_wheel:
 	$(MSG) \
 	   _PYTHON_HOST_PLATFORM=\"$(TC_TARGET)\" \
 	   PATH=$${PATH} \
-	   $$(which cross-python) -m build -w -n -x . \
+	   $$(which cross-python) -m build -w -n -x $(MESON_BASE_DIR) \
 	   $(foreach arg,$(CONFIGURE_ARGS),-Csetup-args=\"$(arg)\" ) \
 	   $(foreach arg,$(INSTALL_ARGS),-Cinstall-args=\"$(arg)\" ) \
 	   -Cbuilddir=\"$(BUILD_DIR)\" \
 	   --outdir $(WHEELHOUSE) \
 	   --verbose ; \
-	cd $(MESON_BASE_DIR) && env $(ENV_MESON) \
+	$(RUN) \
 	   _PYTHON_HOST_PLATFORM="$(TC_TARGET)" \
 	   PATH=$${PATH} \
-	   $$(which cross-python) -m build -w -n -x . \
+	   $$(which cross-python) -m build -w -n -x $(MESON_BASE_DIR) \
 	   $(foreach arg,$(CONFIGURE_ARGS),-Csetup-args="$(arg)" ) \
 	   $(foreach arg,$(INSTALL_ARGS),-Cinstall-args="$(arg)" ) \
 	   -Cbuilddir="$(BUILD_DIR)" \
 	   --outdir $(WHEELHOUSE) \
 	   --verbose ; \
-	} > >(tee --append $(WHEEL_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
+	$(call RUNLOG_END,$(WHEEL_LOG))
 
 .PHONY: install_meson_python_wheel
 
 install_meson_python_wheel: SHELL:=/bin/bash
 install_meson_python_wheel:
-	@set -o pipefail; { \
-	$(MSG) $(MAKE) REQUIREMENT=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))==$(PKG_VERS)\" \
+	@$(MSG) $(MAKE) REQUIREMENT=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))==$(PKG_VERS)\" \
 	               WHEEL_NAME=\"$(or $(PKG_REAL_NAME),$(PKG_NAME))\" \
 	               WHEEL_VERSION=\"$(PKG_VERS)\" \
 	               WHEEL_TYPE=\"cross\" \
@@ -127,8 +127,7 @@ install_meson_python_wheel:
 	                   WHEEL_VERSION="$(PKG_VERS)" \
 	                   WHEEL_TYPE="cross" \
 	                   --no-print-directory \
-	                   wheel_install ; \
-	} > >(tee --append $(WHEEL_LOG)) 2>&1 ; [ $${PIPESTATUS[0]} -eq 0 ] || false
+	                   wheel_install
 
 ###
 

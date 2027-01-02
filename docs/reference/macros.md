@@ -5,7 +5,7 @@ description: GNU Make helper macros provided by spksrc and how to use them
 
 # Macros
 
-spksrc ships a small set of GNU Make helper macros in `mk/spksrc.common/macros.mk`, which includes one file per theme from `mk/spksrc.common/macros/` (`string.mk`, `version.mk`, `bool.mk`, `list.mk`, `depend.mk`, `tools.mk`, `archs.mk`, `runlog.mk`). They are **loaded automatically**: `spksrc.common.mk` includes `spksrc.common/macros.mk` first, so the macros are available in any package Makefile that includes a spksrc entry point (`spksrc.cross-cc.mk`, `spksrc.spk.mk`, ...).
+spksrc ships a small set of GNU Make helper macros in `mk/spksrc.common/macros.mk`, which includes one file per theme from `mk/spksrc.common/macros/` (`string.mk`, `version.mk`, `bool.mk`, `list.mk`, `depend.mk`, `tools.mk`, `archs.mk`, `runlog.mk`, `lock.mk`, `memo.mk`). They are **loaded automatically**: `spksrc.common.mk` includes `spksrc.common/macros.mk` first, so the macros are available in any package Makefile that includes a spksrc entry point (`spksrc.cross-cc.mk`, `spksrc.spk.mk`, ...).
 
 !!! note "Architecture awareness is loaded early too"
     The same `spksrc.common.mk` also pulls in the parse-time toolchain pre-bootstrap (`spksrc.common/stage0.mk`) and the architecture classification (`spksrc.common/archs.mk`). That is what makes `TC_GCC` and the [architecture groups](architectures.md#architecture-groups) available **while a package's `DEPENDS` are parsed**, so version- and arch-gated dependencies resolve correctly on a cold tree.
@@ -13,7 +13,7 @@ spksrc ships a small set of GNU Make helper macros in `mk/spksrc.common/macros.m
 
 ## Summary
 
-Every macro, by the file under `mk/spksrc.common/macros/` that defines it. The helpers internal to a file (`_odepend`, `_tc_gcc_tools`, ...) are not listed; `_runlog` is, as the build rules call it directly.
+Every macro, by the file under `mk/spksrc.common/macros/` that defines it. The helpers internal to a file (`_depend`, `_tc_gcc_tools`, ...) are not listed; `_runlog` is, as the build rules call it directly.
 
 | File | Macro | What it does |
 |------|-------|--------------|
@@ -33,17 +33,23 @@ Every macro, by the file under `mk/spksrc.common/macros/` that defines it. The h
 | `list.mk` | `$(call dedup,STRING,DELIMITER)` | De-duplicates a delimiter-separated string, dropping empty entries |
 | `list.mk` | `$(call dedup_files,FILES)` | Removes files whose content (`md5sum`) was already seen, in order |
 | `list.mk` | `$(call merge,ENV,VAR,DELIMITER)` | Every `VAR=` value in `ENV`, last one first, joined with `DELIMITER` |
-| `depend.mk` | `$(call depend,PKGS[,ON[,OFF]])` | Declares a dependency: required, alternatives with `\|`, or optional with its switches |
+| `depend.mk` | `$(call depend,PKGS)` | Declares a required dependency, or alternatives with `\|` |
+| `depend.mk` | `$(call opt_depend,PKGS[,ON[,OFF]])` | Declares an optional dependency, with its switches |
 | `depend.mk` | `$(call dep_seen,STAMPS,DEP)` | Shell test: true when `DEP` was already visited in a dependency walk |
 | `tools.mk` | `$(call read_makefile_var,FILE,VAR)` | The value `FILE` assigns to `VAR`, unexpanded, without including the file |
 | `tools.mk` | `$(call tc,TOOL)` | Absolute path of a cross tool, honouring the active overlays |
 | `tools.mk` | `$(call native,TOOL)` | Absolute path of a build-host tool, or its bare name when absent |
+| `archs.mk` | `$(call overlay_dirs,NAME)` | The overlay directories a name matches, `*` allowed: those with a `Makefile` |
 | `archs.mk` | `$(call overlay_dist_arch,ARCH,DSM)` | The arch an overlay archive is named after: a generic arch's real arch |
 | `archs.mk` | `$(call toolchain_real,ARCH-DSM)` | The toolchain a producer builds an `<arch>-<dsm>` as |
 | `archs.mk` | `$(call toolchain_archs,DSM)` | The archs a producer builds for a DSM version |
 | `archs.mk` | `$(call toolchain_published_rev,ARCH,DSM,SUFFIX)` | The `PKG_REV` of the overlay that installs an archive, or empty |
 | `runlog.mk` | `$(call _runlog,COMMAND,LOG)` | Shell fragment: runs `COMMAND` teed into `LOG`, leaving the status to the caller |
+| `runlog.mk` | `$(call STATUS,ARCH,NAME,[BEGIN])` | Shell fragment: a line of `status-build.log`, on the screen too; the third argument is optional |
 | `runlog.mk` | `$(call RUNLOG,GOAL)` | Recipe line: runs a goal of this Makefile, logged, and reports a failure |
+| `runlog.mk` | `$(RUNLOG_BEGIN)` ... `$(call RUNLOG_END,LOG)` | Around a recipe's commands: copies their output to `LOG`, beside the build's log (crossenv, wheels) |
+| `lock.mk` | `$(call LOCK,PATH)`, `$(call UNLOCK,PATH)` | Shell fragments: hold `PATH.lock` around the commands between them, and delete it |
+| `memo.mk` | `$(call memo,FUNCTION,A,B)` | The result of `$(call FUNCTION,A,B)`, computed once per make process |
 
 The sections below show them in use.
 
@@ -99,10 +105,10 @@ ACTIVE = $(if $(call is_true,$(PSTAT)),1)
 
 ## Dependencies
 
-`$(call depend,...)` declares a dependency the build takes **where it can**, with the
-configure switches that come with it. It does not replace `DEPENDS` and
-`OPTIONAL_DEPENDS`: it removes the conditions a package like ffmpeg had to copy, word for
-word, from each of its dependencies.
+`$(call depend,...)` declares a dependency the build **requires**. `$(call opt_depend,...)`
+declares one it takes **where it can**, with the configure switches that come with it: no
+condition to copy, word for word, from each dependency. They do not replace `DEPENDS` and
+`OPTIONAL_DEPENDS`, they fill them.
 
 The first argument is a list of packages, read two ways:
 
@@ -118,13 +124,16 @@ The two combine: `cross/a|cross/b cross/c` is "a or b, and c".
 | `$(call depend,cross/x)` | `DEPENDS += cross/x` -- required, as before |
 | `$(call depend,cross/a cross/b ... cross/z)` | required, all of them -- a plain `DEPENDS` too |
 | `$(call depend,cross/a\|cross/b\|...\|cross/z)` | required alternatives: the first whose tree supports the build, else the last, which then refuses it -- a virtual package |
-| `$(call depend,<list>,<if-switches>)` | optional: where the list holds, its packages go to `DEPENDS` and `<if-switches>` to `CONFIGURE_ARGS`; elsewhere nothing |
-| `$(call depend,<list>,<if-switches>,<else-switches>)` | the same, and `<else-switches>` where the list does not hold |
-| `$(call depend,<list>,nop)` | optional, with no switch |
+| `$(call opt_depend,<list>)` | optional, with no switch: its packages go to `DEPENDS` where the list holds |
+| `$(call opt_depend,<list>,<if-switches>)` | optional: where the list holds, its packages go to `DEPENDS` and `<if-switches>` to `CONFIGURE_ARGS`; elsewhere nothing |
+| `$(call opt_depend,<list>,<if-switches>,<else-switches>)` | the same, and `<else-switches>` where the list does not hold |
 
 `<list>` is any of the AND/OR forms above: one package, `cross/a cross/b ... cross/z`
 (all must pass, else `<else-switches>`), `cross/a|cross/b|...|cross/z` (the first that
 passes, else `<else-switches>`).
+
+`depend` with switches, and `nop` in an `opt_depend`, stop with an error: they are the forms used
+before `opt_depend` existed.
 
 ```makefile
 include ../../mk/spksrc.common.mk
@@ -133,36 +142,36 @@ include ../../mk/spksrc.common.mk
 $(call depend,cross/cairo)
 
 # one package, if-switches: taken where vvenc's own floors (gcc 7.5, its archs) are met
-$(call depend,cross/vvenc,--enable-libvvenc)
+$(call opt_depend,cross/vvenc,--enable-libvvenc)
 
 # one package, if- and else-switches: enabled by default upstream, so turned off by name
 # where x265 cannot be built
-$(call depend,cross/x265,--enable-libx265,--disable-libx265)
+$(call opt_depend,cross/x265,--enable-libx265,--disable-libx265)
 
 # no switch: the build finds it on its own
-$(call depend,cross/intel-mediasdk,nop)
+$(call opt_depend,cross/intel-mediasdk)
 
 # AND: flac and libtheora together, or neither
-$(call depend,cross/flac cross/libtheora,--enable-libtheora)
+$(call opt_depend,cross/flac cross/libtheora,--enable-libtheora)
 
 # AND with an else: dvbcsa needs both libraries
-$(call depend,cross/libdvbcsa cross/dvb-apps,--enable-dvbcsa,--disable-dvbcsa)
+$(call opt_depend,cross/libdvbcsa cross/dvb-apps,--enable-dvbcsa,--disable-dvbcsa)
 
 # OR: the first supported version
-$(call depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf)
+$(call opt_depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf)
 
 # OR with an else
-$(call depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf,--disable-libvmaf)
+$(call opt_depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf,--disable-libvmaf)
 
 include ../../mk/spksrc.cross-cc.mk
 ```
 
 !!! warning "Include `spksrc.common.mk` before the first call"
-    The macro is defined there; called earlier it expands to nothing, silently.
+    Both macros are defined there; called earlier they expand to nothing, silently.
 
 ### A virtual package
 
-The required OR form, with no switch, is a whole virtual package: one of the versions is
+`depend` with the OR form is a whole virtual package: one of the versions is
 required, the first one the architecture supports.
 
 ```makefile
@@ -179,31 +188,31 @@ include ../../mk/spksrc.cross-virtual.mk
 picked:
 
 ```
-===>  libaom-virtual: x64-6.2.4 check: 0 failed, 1 more behind an optional dependency
-       optional
-         cross/libaom-latest        gcc 4.9.3 < 7.5
-       optional in use : cross/libaom-3.8
-       optional unused : cross/libaom-latest
+===>  libaom-virtual · x64-6.2.4 · check: ✓ OK
+      Synology (vendor)   ✓ OK   binutils 2.25 · gcc 4.9.3 · glibc 2.20 · kernel 3.10.105
+      Overlays (spksrc)   ✓ OK   binutils 2.30 · gcc OFF   · rustc 1.101.0 (rustup stable)
+      required            ✓ all met
+      versions            libaom  ✓ libaom-3.8   over libaom-latest (gcc 4.9.3 < 7.5)
 ```
 
 `make check-x64-7.1` -- the first version is supported:
 
 ```
-===>  libaom-virtual: x64-7.1 check: OK
-       optional in use : cross/libaom-latest
-       optional unused : cross/libaom-3.8
+===>  libaom-virtual · x64-7.1 · check: ✓ OK
+      Synology (vendor)   ✓ OK   binutils 2.30 · gcc 8.5.0 · glibc 2.26 · kernel 4.4.180
+      Overlays (spksrc)   ✓ OK   binutils 2.30 · gcc OFF   · rustc 1.101.0 (rustup stable)
+      required            ✓ all met
+      versions            libaom  ✓ libaom-latest   over libaom-3.8
 ```
 
 `make check-x86-5.2` -- neither is: the last one is kept, and refuses the build by name:
 
 ```
-===>  libaom-virtual: x86-5.2 check: 1 failed, 1 more behind an optional dependency
-       required
-         cross/libaom-3.8           gcc 4.7.3 < 4.8
-       optional
-         cross/libaom-latest        gcc 4.7.3 < 7.5
-       optional in use : cross/libaom-3.8
-       optional unused : cross/libaom-latest
+===>  libaom-virtual · x86-5.2 · check: ✗ REFUSED (1 gate, 1 blocked)
+      Synology (vendor)   ✓ OK   binutils 2.22 · gcc 4.7.3 · glibc 2.17 · kernel 3.2.40
+      Overlays (spksrc)   ✓ OK   binutils 2.30 · gcc OFF   · rustc 1.82
+      required            ✗ cross/libaom-3.8           gcc 4.7.3 < 4.8
+      versions            libaom  ✗ libaom-3.8   over libaom-latest (gcc 4.7.3 < 7.5)
 ```
 
 How the framework processes both lists, in a build, a walk and without an `ARCH`:
@@ -237,8 +246,10 @@ the build's `ARCH`-`TCVERSION`. So the condition **belongs to the dependency**: 
 missing there is a floor to add there, not a condition to put back in the caller.
 
 - Computed once per `WORK_DIR`, the candidates in parallel, and kept in
-  `work-<arch>-<vers>/depend-<package>.mk`. After changing a dependency's floors,
-  `make clean` (or `spkclean`) to recompute.
+  `work-<arch>-<vers>/depend-<package>.mk` with the Makefiles each was read from. They are
+  computed again when one of those is newer than the file, or `mk/`, `local.mk`, the arch's
+  toolchain or overlays: a floor changed needs no `make clean`, but what was already
+  compiled with an option since refused stays until one.
 - The optional dependency is always declared in `OPTIONAL_DEPENDS`, so
   `make dependency-list-spk` (no `ARCH`) still fetches its sources.
 - A dependency walk (the pre-check, `make check`) computes verdicts only for required
@@ -247,7 +258,7 @@ missing there is a floor to add there, not a condition to put back in the caller
 - `make check` reports the outcome: `optional in use` / `optional unused`.
 
 !!! warning "A call inside an `ifeq` is not seen without an ARCH"
-    A `$(call depend,...)` inside a block that a parse without `ARCH` does not enter (the
+    An `$(call opt_depend,...)` inside a block that a parse without `ARCH` does not enter (the
     videodriver block of ffmpeg, say) cannot declare its package: name it in
     `OPTIONAL_DEPENDS` yourself.
 
@@ -264,11 +275,11 @@ hand-built path silently resolves to the **vendor** tool the moment an overlay i
 
 | Tool family | Resolved through | Tools |
 |-------------|------------------|-------|
-| gcc | `TC_OVERLAY_GCC_PATH` when `TC_OVERLAY_GCC_ON`, else `TC_PATH` (plus `TC_GCC_SUFFIX`) | `gcc` `g++` `c++` `cpp` `gfortran` |
-| binutils | `TC_OVERLAY_BINUTILS_PATH` when `TC_OVERLAY_BINUTILS_ON`, else `TC_PATH` | `ld` `as` `ar` `nm` `ranlib` `strip` `objdump` `objcopy` `readelf` |
+| gcc | `TC_GCC_OVERLAY_PATH` when `TC_GCC_OVERLAY_ON`, else `TC_PATH` (plus `TC_GCC_SUFFIX`) | `gcc` `g++` `c++` `cpp` `gfortran` |
+| binutils | `TC_BINUTILS_OVERLAY_PATH` when `TC_BINUTILS_OVERLAY_ON`, else `TC_PATH` | `ld` `as` `ar` `nm` `ranlib` `strip` `objdump` `objcopy` `readelf` |
 | anything else | `TC_PATH` | — |
 
-`TC_OVERLAY_<c>_PATH` is empty unless that overlay is *active* for the build (see
+`TC_<c>_OVERLAY_PATH` is empty unless that overlay is *active* for the build (see
 [Overlay switches](../framework/toolchain.md#overlay-switches)), so the call is already
 correct with no overlay and stays correct when one is grafted on — nothing to revisit in
 the package.
