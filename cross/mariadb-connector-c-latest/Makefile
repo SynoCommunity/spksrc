@@ -11,6 +11,8 @@ COMMENT  = MariaDB C Connector
 LICENSE  = LGPL
 
 MIN_GCC_VERSION = 5
+# Needs strnlen() without _GNU_SOURCE: an older glibc takes 3.3.11.
+MIN_GLIBC_VERSION = 2.10
 
 POST_INSTALL_TARGET = mariadb_post_install
 CMAKE_DISABLE_EXE_LINKER_FLAGS = 1
