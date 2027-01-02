@@ -22,8 +22,8 @@
 #
 ###############################################################################
 
-# Prefer target strip if present, otherwise fallback to host strip
-STRIP := $(or $(wildcard $(TC_PATH)/$(TC_PREFIX)strip),strip)
+# The binutils overlay's strip when it is on, otherwise the toolchain's; the host's without either
+STRIP := $(or $(wildcard $(call tc,strip)),strip)
 
 STRIP_COOKIE = $(WORK_DIR)/.$(COOKIE_PREFIX)strip_done
 
