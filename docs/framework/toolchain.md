@@ -535,7 +535,7 @@ Every switch takes `ON` or `OFF`. `1`/`0`, `yes`/`no`, `true`/`false` and `y`/`n
 
 | Switch | Default | Effect |
 |--------|---------|--------|
-| `OVERLAY` | not set | The three `OVERLAY_<c>` switches below at once, over `local.mk` and the defaults. One given on the command line or in the environment still decides: `OVERLAY=OFF OVERLAY_RUSTC=ON` keeps only the Rust overlay. With `OFF`, the archs whose Rust comes from an overlay (`88f6281`, `qoriq`, `ppc853x`) cannot build Rust packages. |
+| `OVERLAY` | `ON` | The master switch: what `OVERLAY_RUSTC` and `OVERLAY_BINUTILS` are when not set. `OVERLAY=OFF` builds with Synology's toolchain alone; the archs whose Rust comes from an overlay (`88f6281`, `qoriq`, `ppc853x`) then cannot build Rust packages. `OVERLAY=ON` leaves `OVERLAY_GCC` off until #7391. |
 | `OVERLAY_GCC` | `OFF` | gcc 8.5 beside the vendor gcc, with the binutils overlay it drives. Off for package builds whatever it is set to, as long as they compile with the vendor gcc (`make overlay` shows it `N/A`); `native/rustc-1.98`, a rust built with gcc 8.5, turns it on for itself. |
 | `OVERLAY_RUSTC` | `ON` | Custom from-source rustc + Synology triple. `OFF` falls back to stock `rustup` — diagnostic only: the archs that ship an overlay do so precisely because the stock std does not fit them. |
 | `OVERLAY_BINUTILS` | `ON` | **Global**: overlay `as`/`ld` for *every* compile, beside the vendor gcc too, through vendor gcc drivers that carry `-B` to the shim (`overlay/<tc>_binutils-<v>/work/vendor-gcc/`), so a link that drops `LDFLAGS` still takes the overlay `ld`. On `88f6281`, whose gcc defaults to `-mcpu=marvell-f` (unknown to a modern `as`), those drivers ask for `-march=armv5te -mtune=marvell-f`, which emits the same code. `OVERLAY_BINUTILS=OFF` falls back to the vendor `as`/`ld`. The one exception is an active gcc overlay (`OVERLAY_GCC=ON`): gcc 8.5 needs binutils 2.30 and turns it on, so an explicit `OVERLAY_BINUTILS=OFF` there stops the build rather than being ignored; add `OVERLAY_GCC=OFF` for the vendor toolchain. |
@@ -544,9 +544,11 @@ Every switch takes `ON` or `OFF`. `1`/`0`, `yes`/`no`, `true`/`false` and `y`/`n
 | `OVERLAY_RUSTC_VERSION` | newest the arch ships | Which rust build to select, among those made with the selected gcc -- the vendor-gcc ones while `OVERLAY_GCC` is off. |
 | `OVERLAY_BINUTILS_VERSION` | newest the arch ships | Idem. |
 
-`make setup` writes `OVERLAY_RUSTC` and `OVERLAY_BINUTILS`, and `OVERLAY` commented out, into `local.mk`, the tree-wide source of truth. It is read *before* `mk/spksrc.common/overlay.mk` and uses `?=`, which gives:
+`make setup` writes `OVERLAY ?= ON` into `local.mk`, the tree-wide source of truth, with `OVERLAY_RUSTC` and `OVERLAY_BINUTILS` commented out below it. It is read *before* `mk/spksrc.common/overlay.mk` and uses `?=`, which gives:
 
     command line  >  environment  >  local.mk  >  the defaults above
+
+In the same place, an `OVERLAY_<c>` decides over `OVERLAY`: `OVERLAY=OFF OVERLAY_RUSTC=ON` keeps only the Rust overlay. An `OVERLAY` given on the command line or in the environment goes over every switch of `local.mk`.
 
 Note the `?=`: a plain `=` in `local.mk` would win over an environment prefix, silently ignoring the one-off override below.
 

@@ -66,32 +66,35 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 # -----------------------------------------------------------------------------
 # Defaults: which overlays are on
 # -----------------------------------------------------------------------------
+# OVERLAY           the master switch: what the others are when not set. Given on the command
+#                   line or in the environment, it goes over those of local.mk too.
+#
 # OVERLAY_RUSTC     our own rustc and its synology triple. OFF is for diagnosis only: an arch
 #                   ships one because rustup's std does not fit it.
 # OVERLAY_BINUTILS  as/ld for every compile, beside the vendor gcc too. The gcc overlay turns it
 #                   on anyway, and asking OFF beside it stops the build.
-# OVERLAY_GCC       a recent gcc beside the vendor's. Nothing where the arch ships none.
-#
-# OVERLAY           all of them at once: over local.mk and the defaults below, not over
-#                   a switch given on the command line or in the environment.
+# OVERLAY_GCC       a recent gcc beside the vendor's. Nothing where the arch ships none. Until
+#                   #7391, OVERLAY=ON leaves it off.
 #
 # Each takes ON or OFF, 1 or 0 as well (macros/bool.mk).
 #
 # Set before the components: the rust pool and _OVERLAY_RUSTC_DIR (rustc.mk) are immediate
 # (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an unset switch
 # while everything later sees the default. gcc.mk turns OVERLAY_GCC off for packages.
-ifneq ($(strip $(OVERLAY)),)
+OVERLAY          ?= ON
 $(call assert_bool,$(OVERLAY),OVERLAY)
-$(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(if $(filter environment command,$(firstword $(origin $(v)))),,\
-  $(eval $(v) := $(call on_off,$(OVERLAY)))))
+# Given for this run: the switches of local.mk go, not those given with it
+ifneq ($(filter environment command,$(firstword $(origin OVERLAY))),)
+$(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS $(if $(call is_true,$(OVERLAY)),,OVERLAY_GCC),\
+  $(if $(filter environment command,$(firstword $(origin $(v)))),,$(eval undefine $(v))))
+endif
+OVERLAY_RUSTC    ?= $(call on_off,$(OVERLAY))
+OVERLAY_BINUTILS ?= $(call on_off,$(OVERLAY))
+OVERLAY_GCC      ?= OFF
 # Without the rust overlay, its link leaves the binutils one too
 ifeq ($(or $(call is_true,$(OVERLAY)),$(call is_true,$(OVERLAY_RUSTC))),)
 RUSTC_LINK_VIA_BINUTILS_OVERLAY ?= OFF
 endif
-endif
-OVERLAY_RUSTC    ?= ON
-OVERLAY_BINUTILS ?= ON
-OVERLAY_GCC      ?= OFF
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
 

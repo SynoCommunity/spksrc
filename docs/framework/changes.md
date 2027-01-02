@@ -128,13 +128,14 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ??? note "January 2nd 2027 — one switch for every overlay, OVERLAY=ON|OFF (#7985)"
 
-    - **`OVERLAY=OFF make arch-<arch>-<dsm>` builds with Synology's toolchain alone**, and
-      `OVERLAY=ON` with every overlay the arch ships. In `local.mk`, `OVERLAY ?= OFF` does it for
-      the whole tree.
-    - It goes over `local.mk` and the defaults. A switch given with it still decides:
-      `OVERLAY=OFF OVERLAY_RUSTC=ON` keeps only the Rust overlay.
-    - **Every overlay switch is written `ON` or `OFF`**: the defaults, `make setup`, the help and
-      the reports too. `1` and `0` still work.
+    - **`OVERLAY` is the master switch, `ON` by default.** `OVERLAY=OFF make arch-<arch>-<dsm>`
+      builds with Synology's toolchain alone. The gcc overlay stays off until #7391.
+    - **In `local.mk`, `make setup` writes `OVERLAY ?= ON`** and the other switches commented out.
+      Run it again to bring an existing `local.mk` to this form.
+    - A switch given beside it decides: `OVERLAY=OFF OVERLAY_RUSTC=ON` keeps only the Rust
+      overlay. Given on the command line or in the environment, `OVERLAY` goes over `local.mk`.
+    - **Every overlay switch is written `ON` or `OFF`**: the defaults, the help and the reports
+      too. `1` and `0` still work.
     - `RUSTC_LINK_VIA_BINUTILS_OVERLAY` read only `1`: `ON` was taken as off.
     - **With `OFF`, Rust packages do not build on `88f6281`, `qoriq` and `ppc853x`:** their Rust
       comes from an overlay.

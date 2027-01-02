@@ -220,18 +220,21 @@ local.mk:
 	@echo "#FORCE_COLOR ?= 1" >> $@
 	@$(MAKE) --no-print-directory overlay-defaults
 
-# The OVERLAY_<component> switches, written out at their current defaults so local.mk is the
-# one place to change them tree-wide. '?=' on purpose: local.mk is read BEFORE
-# mk/spksrc.common/overlay.mk, so it wins over the defaults there, while an environment prefix
-# or a command-line OVERLAY_<c>=... still wins over local.mk for a one-off build.
-# Idempotent, like dsm-%: an existing local.mk gains the lines without losing anything.
+# The overlay switches: OVERLAY, which turns them all, and each one commented out. '?=' on
+# purpose: local.mk is read BEFORE mk/spksrc.common/overlay.mk, so it wins over the defaults
+# there, while an environment prefix or a command-line OVERLAY=... still wins over local.mk for
+# a one-off build. Idempotent, like dsm-%: nothing changes once the OVERLAY line is there.
 .PHONY: overlay-defaults
 overlay-defaults: local.mk
-	@grep -q "^OVERLAY_RUSTC" local.mk    || echo "OVERLAY_RUSTC ?= ON" >> local.mk
-	@grep -q "^OVERLAY_BINUTILS" local.mk || echo "OVERLAY_BINUTILS ?= ON" >> local.mk
-	@grep -q "OVERLAY ?=" local.mk        || echo "#OVERLAY ?= OFF" >> local.mk
-	@# migrate an earlier '=' form: it would override an environment prefix
-	@sed -i -e "s/^OVERLAY_RUSTC = /OVERLAY_RUSTC ?= /" -e "s/^OVERLAY_BINUTILS = /OVERLAY_BINUTILS ?= /" local.mk
+	@# An earlier local.mk: its lines go where they say the default, and stay as OFF where not
+	@grep -qE '^#?OVERLAY *\??=' local.mk || { \
+	  sed -i -E -e '/^OVERLAY_(RUSTC|BINUTILS) *\??= *(1|ON) *$$/d' \
+	            -e 's/^(OVERLAY_(RUSTC|BINUTILS)) *= */\1 ?= /' -e 's/^(OVERLAY_(RUSTC|BINUTILS) \?=) 0 *$$/\1 OFF/' local.mk ; \
+	  printf '%s\n' "# The overlays, ON or OFF: all of them, or one by one, which decides over OVERLAY" \
+	                "OVERLAY ?= ON" >> local.mk ; \
+	  for c in RUSTC BINUTILS ; do \
+	    grep -q "^OVERLAY_$$c " local.mk || echo "#OVERLAY_$$c ?= OFF" >> local.mk ; \
+	  done ; }
 
 dsm-%: local.mk
 	@echo "Setting default toolchain version to DSM-$*"
