@@ -3,6 +3,7 @@ PKG_VERS = 4.8.33
 PKG_EXT = tar.xz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = http://ftp.midnight-commander.org/
+PKG_DIST_MIRRORS = https://distfiles.macports.org/mc https://ftp.osuosl.org/pub/blfs/conglomeration/mc
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS = cross/glib cross/slang cross/libext2fs cross/libssh2
