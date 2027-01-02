@@ -126,6 +126,17 @@ If you only read one thing, read this. The details are in the dated log below.
 
 ---
 
+??? note "January 2nd 2027 — one switch for every overlay, OVERLAY=ON|OFF (#7985)"
+
+    - **`OVERLAY=OFF make arch-<arch>-<dsm>` builds with Synology's toolchain alone**, and
+      `OVERLAY=ON` with every overlay the arch ships. In `local.mk`, `OVERLAY ?= OFF` does it for
+      the whole tree.
+    - It goes over `local.mk` and the defaults. A switch given with it still decides:
+      `OVERLAY=OFF OVERLAY_RUSTC=1` keeps only the Rust overlay.
+    - **With `OFF`, Rust packages do not build on `88f6281`, `qoriq` and `ppc853x`:** their Rust
+      comes from an overlay.
+    - A work directory made with other overlays asks for a `make clean`, as before.
+
 ??? note "January 2nd 2027 — packages are stripped with the binutils overlay's strip (#7984)"
 
     - **`strip` comes from binutils 2.30** where the overlay is on, as `as` and `ld` already do. It

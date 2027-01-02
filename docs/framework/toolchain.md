@@ -533,6 +533,7 @@ Every overlay decision is resolved in `mk/spksrc.common/overlay.mk` (the *decide
 
 | Switch | Default | Effect |
 |--------|---------|--------|
+| `OVERLAY` | not set | `ON` or `OFF`: every switch below at once, over `local.mk` and the defaults. One given on the command line or in the environment still decides: `OVERLAY=OFF OVERLAY_RUSTC=1` keeps only the Rust overlay. With `OFF`, the archs whose Rust comes from an overlay (`88f6281`, `qoriq`, `ppc853x`) cannot build Rust packages. |
 | `OVERLAY_GCC` | `0` | gcc 8.5 beside the vendor gcc, with the binutils overlay it drives. Off for package builds whatever it is set to, as long as they compile with the vendor gcc (`make overlay` shows it `N/A`); `native/rustc-1.98`, a rust built with gcc 8.5, turns it on for itself. |
 | `OVERLAY_RUSTC` | `1` | Custom from-source rustc + Synology triple. `0` falls back to stock `rustup` — diagnostic only: the archs that ship an overlay do so precisely because the stock std does not fit them. |
 | `OVERLAY_BINUTILS` | `1` | **Global**: overlay `as`/`ld` for *every* compile, beside the vendor gcc too, through vendor gcc drivers that carry `-B` to the shim (`overlay/<tc>_binutils-<v>/work/vendor-gcc/`), so a link that drops `LDFLAGS` still takes the overlay `ld`. On `88f6281`, whose gcc defaults to `-mcpu=marvell-f` (unknown to a modern `as`), those drivers ask for `-march=armv5te -mtune=marvell-f`, which emits the same code. `OVERLAY_BINUTILS=0` falls back to the vendor `as`/`ld`. The one exception is an active gcc overlay (`OVERLAY_GCC=1`): gcc 8.5 needs binutils 2.30 and turns it on, so an explicit `OVERLAY_BINUTILS=0` there stops the build rather than being ignored; add `OVERLAY_GCC=0` for the vendor toolchain. |
@@ -549,6 +550,7 @@ Note the `?=`: a plain `=` in `local.mk` would win over an environment prefix, s
 
 ```bash
 OVERLAY_BINUTILS=1 make -C cross/bat-0.25 arch-qoriq-6.2.4   # just this build
+OVERLAY=OFF make -C cross/zlib arch-x64-6.2.4                # Synology's toolchain alone
 ```
 
 A request that cannot be honored never fails the build: it degrades to the stock tools and says so, in a banner on the `tcvars` path (the switches are a per-package choice, and the toolchain's own `_all` is skipped once its cookie exists). You get one for a component the arch does not ship, one for a version it does not have, and one for the global overlay driving a vendor gcc it is not matched to.

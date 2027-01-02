@@ -29,7 +29,7 @@ HELP_PYTHON = $(strip $(PYTHON_PACKAGE))$(filter python3%,$(SPK_NAME) $(PKG_NAME
 
 .PHONY: help
 help:
-	@{ $(call report_vars,HELP_NAME HELP_TREE HELP_PYTHON ARCH TCVERSION OVERLAY_RUSTC OVERLAY_BINUTILS) } | $(call report,help,package)
+	@{ $(call report_vars,HELP_NAME HELP_TREE HELP_PYTHON ARCH TCVERSION OVERLAY OVERLAY_RUSTC OVERLAY_BINUTILS) } | $(call report,help,package)
 ifneq ($(filter $(call tree),cross spk diyspk),)
 	@# With an arch: its overlays and check, the same whether asked as help-<arch>-<tcvers>.
 	@# The versions this make defaulted are exported: unset for overlay, which reports them so.
