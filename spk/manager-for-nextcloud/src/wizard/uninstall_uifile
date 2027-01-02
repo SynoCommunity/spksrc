@@ -1,0 +1,20 @@
+[
+  {
+    "step_title": "Uninstall Manager for Nextcloud",
+    "items": [
+      {
+        "desc": "Nextcloud, its data, the database and all changes the manager made stay as they are. Without the data of the manager, earlier changes can no longer be undone."
+      },
+      {
+        "type": "multiselect",
+        "subitems": [
+          {
+            "key": "wizard_delete_data",
+            "desc": "Delete the data of Manager for Nextcloud (wanted settings, history of changes, paired devices, reports)",
+            "defaultValue": false
+          }
+        ]
+      }
+    ]
+  }
+]

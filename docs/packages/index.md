@@ -77,6 +77,7 @@ Packages with detailed documentation are linked below. For packages without dedi
     <tr data-category="Media Server"><td><a href="jellyfin/">Jellyfin</a></td><td>Media Server</td><td>Media streaming server</td></tr>
     <tr data-category="Media Server"><td><a href="kiwix/">Kiwix</a></td><td>Media Server</td><td>Offline Wikipedia and content server</td></tr>
     <tr data-category="Media Server"><td><a href="loom/">Loom</a></td><td>Media Server</td><td>Federated and encrypted live streaming</td></tr>
+    <tr data-category="Web Apps"><td><a href="manager-for-nextcloud/">Manager for Nextcloud</a></td><td>Web Apps</td><td>Sets up, checks and maintains Nextcloud</td></tr>
     <tr data-category="Storage"><td><a href="minio/">MinIO</a></td><td>Storage</td><td>S3-compatible object storage</td></tr>
     <tr data-category="Runtime"><td><a href="mono/">Mono</a></td><td>Runtime</td><td>.NET runtime</td></tr>
     <tr data-category="CLI"><td><a href="mosh/">mosh</a></td><td>CLI</td><td>Mobile shell for intermittent connectivity</td></tr>
