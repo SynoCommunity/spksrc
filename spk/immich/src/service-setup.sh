@@ -3,7 +3,7 @@ IMMICH_CONF="/var/packages/immich/etc/immich.conf"
 IMMICH_BUILD_DATA="${SYNOPKG_PKGDEST}/share/immich"
 
 # External dependencies
-NODE="/var/packages/Node.js_v22/target/usr/local/bin/node"
+NODE="/var/packages/Node.js_v26/target/usr/local/bin/node"
 PYTHON="/var/packages/python314/target/bin/python3"
 FFMPEG_DIR="/var/packages/ffmpeg8/target/bin"
 
@@ -144,7 +144,7 @@ service_prestart()
 
     setup_proxy
 
-    if [ "${IMMICH_MACHINE_LEARNING_ENABLED}" = "true" ]; then
+    if [ "${IMMICH_CONFIG_MACHINE_LEARNING_ENABLED}" = "true" ]; then
         if [ -x "${ML_VENV}/bin/python3" ] && \
            PYTHONPATH="${SYNOPKG_PKGDEST}/share/immich/immich-ml:${PYTHONPATH}" \
            "${ML_VENV}/bin/python3" -c "from immich_ml.main import app" 2>/dev/null; then
@@ -152,7 +152,7 @@ service_prestart()
 ${MLLAUNCHER}"
         else
             install_log "WARNING: ML dependencies incomplete; disabling machine learning for this session."
-            export IMMICH_MACHINE_LEARNING_ENABLED=false
+            export IMMICH_CONFIG_MACHINE_LEARNING_ENABLED=false
         fi
     fi
 }
@@ -300,6 +300,12 @@ service_postupgrade ()
         done
         install_immich_config
         rm -f "${SYNOPKG_PKGVAR}/db_password"
+    else
+        # v4 moved the machine learning settings to system config overrides
+        sed -i \
+            -e 's/^IMMICH_MACHINE_LEARNING_ENABLED=/IMMICH_CONFIG_MACHINE_LEARNING_ENABLED=/' \
+            -e 's/^IMMICH_MACHINE_LEARNING_URL=/IMMICH_CONFIG_MACHINE_LEARNING_URLS=/' \
+            "${IMMICH_CONF}"
     fi
 
     # Upgrade ML wheels if ML is installed

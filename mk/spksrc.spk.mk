@@ -626,6 +626,7 @@ spkclean:
 	rm -fr work-*/.copy_done \
 	       work-*/.dependency_done \
 	       work-*/depend-*.mk \
+	       work-*/depends \
 	       work-*/.icon_done \
 	       work-*/.md5sum_done* \
 	       work-*/.PLIST \
@@ -653,6 +654,7 @@ wheelclean: spkclean
 	rm -fr work*/.wheel_done \
 	       work*/.wheel_*_done \
 	       work-*/wheelhouse \
+	       work-*/logs/wheel-*.log \
 	       work-*/install/var/packages/**/target/share/wheelhouse
 	@make --no-print-directory dependency-flat | sort -u | grep '\(cross\|python\)/' | while read depend ; do \
 	   makefile="../../$${depend}/Makefile" ; \
@@ -669,6 +671,8 @@ wheelclean: spkclean
 wheelclean-%: spkclean
 	rm -f work-*/.wheel_done \
 	      work-*/wheelhouse/$*-*.whl
+	@# $* is <name>-<version>, as in the cookies; the log goes by the name
+	wheel="$*" ; rm -f work-*/logs/wheel-$${wheel%-*}.log
 	find work-* -type f -regex '.*\.wheel_\(download\|compile\|install\)-$*_done' -exec rm -f {} \;
 
 wheelcleancache:
@@ -680,6 +684,7 @@ wheelcleanall: wheelcleancache wheelclean
 crossenvclean: wheelclean
 	rm -fr work-*/crossenv*
 	rm -fr work-*/.crossenv-*_done
+	rm -f work-*/logs/crossenv-*.log
 
 crossenvcleanall: wheelcleanall crossenvclean
 

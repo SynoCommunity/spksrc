@@ -39,6 +39,7 @@ Stage 1 ensures the cross-compilation toolchain is ready:
 3. **tc_vars Generation** - Creates environment files that configure the build:
    - `tc_vars.mk` - Core toolchain identity and paths
    - `tc_vars.overlay.mk` - The overlays the arch ships, and whether the build uses each
+   - `tc_vars.synology.mk` - The versions Synology ships, for reference
    - `tc_vars.autotools.mk` - Autotools adapter variables
    - `tc_vars.flags.mk` - C/C++ compiler flags, and the toolchain's `TC_EXTRA_*FLAGS`
    - `tc_vars.rust.mk` - Rust environment (if applicable)
@@ -126,6 +127,7 @@ work-<arch>-<tcversion>/
 │   └── conf/
 ├── tc_vars.mk                # Toolchain variables
 ├── tc_vars.overlay.mk        # The overlays, and whether the build uses each
+├── tc_vars.synology.mk       # The versions Synology ships, for reference
 ├── tc_vars.*.mk              # Build system adapters
 └── .<stage>_done             # Cookie files
 ```
@@ -258,7 +260,8 @@ The toolchain bootstrap (stage 1; the toolchain-dir `tc_vars.mk` also at stage 0
 | File | Contents | Loaded into the make env |
 |------|----------|--------------------------|
 | `tc_vars.mk` | Toolchain identity and paths (`TC_PATH`, `TC_TARGET`, `TC_SYSROOT`, `TC_GCC`, ...) | **always** |
-| `tc_vars.overlay.mk` | The overlays the arch ships: `TC_OVERLAY_<c>_ON`, version, consumer and bin dirs | **always** |
+| `tc_vars.overlay.mk` | The overlays the arch ships: `TC_<c>_OVERLAY_ON`, version, consumer and bin dirs | **always** |
+| `tc_vars.synology.mk` | What Synology ships: `TC_BINUTILS_VENDOR`, `TC_GCC_VENDOR`, `TC_GLIBC_VENDOR`, `TC_KERNEL_VENDOR` | never: for reference |
 | `tc_vars.flags.mk` | C / C++ / CPP / LD compiler & linker flags, and the toolchain's `TC_EXTRA_*FLAGS` | autotools |
 | `tc_vars.autotools.mk` | Autotools (`configure`) environment | autotools |
 | `tc_vars.rust.mk` | Rust / Cargo environment | **every cross package** |
@@ -293,8 +296,16 @@ DISABLE_PARALLEL_MAKE = 1
 
 Build output is logged to:
 
-- `build-<arch>-<tcversion>.log` - Main build log
-- `status-<arch>-<tcversion>.log` - Status messages
+- `build-<arch>-<tcversion>.log` - Everything the package's build prints, its prerequisites included
+- `work-<arch>-<tcversion>/logs/crossenv-<name>.log` - The making of one crossenv, `default` or a wheel's own
+- `work-<arch>-<tcversion>/logs/wheel-<name>.log` - The compilation and installation of one wheel; `pure` for all those not compiled
+- `build-native.log` - A host tool's build, in its own `native/<name>/`
+- `status-build.log` - When each package started and ended. The lines of a prerequisite built in its own directory (toolchain, overlay, host tool, meta) are there and in the packages that asked for it, up to the one the build was started in
+
+The directory a build is started in gathers the logs of all it sets off. The directories that
+keep what they make in their own work dir, for others to use later, have their copy too:
+`native/`, `toolchain/`, `toolkit/`, `overlay/`, and a meta package (`spk/python314`). `cross/`,
+`python/`, `driver/` and `kernel/` build into the asking package's work dir and log only there.
 
 The `MSG` macro provides consistent message formatting:
 

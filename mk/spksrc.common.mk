@@ -63,6 +63,10 @@ space := $(empty) $(empty)
 # For literal ',' in $(eval ...) contexts interpreted as individual arguments -> $(eval -Wl$(,)--rpath-link$(,)/some/path)
 , := ,
 
+# Goals that report on an arch, refused or not: no check stops them
+# (common/stage0.mk, rules/pre-check.mk).
+_GOALS_REPORT := check check-% overlay overlay-% help help-%
+
 # Ahead of every include below, not further down the file: an included makefile that uses
 # these in a `:=` assignment expands them at its own parse, and would otherwise get empty.
 # Load macros early
@@ -167,7 +171,8 @@ endif
 ifeq ($(PARALLEL_MAKE),nop)
 NCPUS = 1
 else ifeq ($(PARALLEL_MAKE),max)
-NCPUS = $(shell grep -c ^processor /proc/cpuinfo)
+NCPUS = $(call memo,_nproc)
+_nproc = $(shell grep -c ^processor /proc/cpuinfo)
 else
 NCPUS = $(PARALLEL_MAKE)
 endif

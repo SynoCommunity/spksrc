@@ -148,6 +148,7 @@ checkout, `<tc>` stands for `<spksrc>/toolchain/syno-qoriq-6.2.4/work/powerpc-e5
 |------|-------|---------|
 | `tc_vars.mk` | the toolchain's identity and versions: no compiler, no flags | every build |
 | `tc_vars.overlay.mk` | the overlays the arch ships: whether this build uses each, its version, consumer dir and bin dir | every build |
+| `tc_vars.synology.mk` | the versions Synology ships | nothing: for reference |
 | `tc_vars.autotools.mk` | `TC_CONFIGURE_ARGS` and the environment of a cross build: `CC`, `CXX`, `AR`, `LD`, … and the `*FLAGS`, as `TC_ENV += …` | autotools builds |
 | `tc_vars.flags.mk` | the toolchain's `TC_EXTRA_*FLAGS`, and `CFLAGS`, `CPPFLAGS`, `CXXFLAGS`, `LDFLAGS` as make variables | autotools builds, and the CMake and Meson file generators |
 | `tc_vars.rust.mk` | the cargo and rustup environment, per Rust target triple | every package |
@@ -159,6 +160,8 @@ checkout, `<tc>` stands for `<spksrc>/toolchain/syno-qoriq-6.2.4/work/powerpc-e5
 What the toolchain is, as plain values: where it lives, its target and prefix, and the versions
 the capability floors compare against (`MIN_GCC_VERSION`,
 `MIN_KERNEL_VERSION`, …). The overlays are in `tc_vars.overlay.mk`, below.
+`TC_BINUTILS` and `TC_RUSTC` are what the build takes: an active overlay's version, or, for rustc,
+the rustup toolchain, `stable`.
 
 ```makefile
 TC_TYPE := DSM
@@ -175,30 +178,43 @@ TC_OS_MIN_VER := 6.2-25556
 TC_ARCH := qoriq
 TC_GCC := 4.9.3
 TC_GLIBC := 2.20
-TC_BINUTILS := 2.25
+TC_BINUTILS := 2.30
+TC_RUSTC := 1.82.0
 TC_KERNEL := 2.6.32
+```
+
+### tc_vars.synology.mk
+
+What Synology ships, as the toolchain's own Makefile declares it. `tc_vars.mk` has what the build
+takes, so `TC_BINUTILS` is 2.30 there once the overlay is used; this file keeps the original:
+
+```makefile
+TC_BINUTILS_VENDOR := 2.25
+TC_GCC_VENDOR := 4.9.3
+TC_GLIBC_VENDOR := 2.20
+TC_KERNEL_VENDOR := 2.6.32
 ```
 
 ### tc_vars.overlay.mk
 
 The overlays the arch ships, one block each, written with `tc_vars.mk` so that file keeps the
-toolchain alone: `TC_OVERLAY_<c>_ON` says whether this build uses it, then its version, consumer
+toolchain alone: `TC_<c>_OVERLAY_ON` says whether this build uses it, then its version, consumer
 dir and bin dir, filled used or not (see [Toolchain Overlays](#toolchain-overlays)).
 
 ```makefile
-TC_OVERLAY_BINUTILS_ON := FALSE
-TC_OVERLAY_BINUTILS := 2.30
-TC_OVERLAY_BINUTILS_DIR := <spksrc>/overlay/syno-qoriq-6.2.4_binutils-2.30
-TC_OVERLAY_BINUTILS_PATH := <spksrc>/overlay/syno-qoriq-6.2.4_binutils-2.30/work/install/usr/local/bin/
-TC_OVERLAY_BINUTILS_SHIM := <spksrc>/overlay/syno-qoriq-6.2.4_binutils-2.30/work/shim
-TC_OVERLAY_BINUTILS_RUSTC_ON := TRUE
-TC_OVERLAY_GCC_ON := FALSE
-TC_OVERLAY_GCC := 8.5.0
-TC_OVERLAY_GCC_DIR := <spksrc>/overlay/syno-qoriq-6.2.4_gcc-8.5
-TC_OVERLAY_GCC_PATH := <spksrc>/overlay/syno-qoriq-6.2.4_gcc-8.5/work/install/usr/local/bin/
-TC_OVERLAY_RUSTC_ON := TRUE
-TC_OVERLAY_RUSTC := 1.82.0
-TC_OVERLAY_RUSTC_DIR := <spksrc>/overlay/syno-qoriq-6.2.4_rust-1.82_gcc-4.9.3
+TC_BINUTILS_OVERLAY_ON := FALSE
+TC_BINUTILS_OVERLAY := 2.30
+TC_BINUTILS_OVERLAY_DIR := <spksrc>/overlay/syno-qoriq-6.2.4_binutils-2.30
+TC_BINUTILS_OVERLAY_PATH := <spksrc>/overlay/syno-qoriq-6.2.4_binutils-2.30/work/install/usr/local/bin/
+TC_BINUTILS_OVERLAY_SHIM := <spksrc>/overlay/syno-qoriq-6.2.4_binutils-2.30/work/shim
+TC_BINUTILS_OVERLAY_RUSTC_ON := TRUE
+TC_GCC_OVERLAY_ON := FALSE
+TC_GCC_OVERLAY := 8.5.0
+TC_GCC_OVERLAY_DIR := <spksrc>/overlay/syno-qoriq-6.2.4_gcc-8.5
+TC_GCC_OVERLAY_PATH := <spksrc>/overlay/syno-qoriq-6.2.4_gcc-8.5/work/install/usr/local/bin/
+TC_RUSTC_OVERLAY_ON := TRUE
+TC_RUSTC_OVERLAY := 1.82.0
+TC_RUSTC_OVERLAY_DIR := <spksrc>/overlay/syno-qoriq-6.2.4_rust-1.82_gcc-4.9.3
 ```
 
 ### tc_vars.autotools.mk
@@ -420,7 +436,7 @@ An overlay is a toolchain component installed **beside** a base toolchain instea
 
 | Component | Versions | Toolchains | Used by builds |
 |-----------|----------|------------|----------------|
-| rust | 1.82 (vendor gcc), 1.82 and 1.98 (gcc 8.5) | `x86-5.2`, `ppc853x-5.2`, `88f6281-5.2`, `88f6281-6.2.4`, `qoriq-6.2.4` | the vendor-gcc build, see [Custom From-Source Rust Toolchains](#custom-from-source-rust-toolchains) |
+| rust | 1.82 (vendor gcc), 1.82 and 1.98 (gcc 8.5) | `ppc853x-5.2`, `88f6281-5.2`, `88f6281-6.2.4`, `qoriq-6.2.4` | the vendor-gcc build, see [Custom From-Source Rust Toolchains](#custom-from-source-rust-toolchains) |
 | binutils | 2.30 | 68 toolchains of DSM 5.2 to 7.1 | for the Rust link where it is newer than the vendor ld (`RUSTC_LINK_VIA_BINUTILS_OVERLAY`) |
 | gcc | 8.5 | the same 68 | not yet: installed only |
 
@@ -503,7 +519,7 @@ An arch has an overlay exactly when such a directory exists for it: adding one i
 
 ### Installed and cleaned with the toolchain
 
-A base toolchain (`toolchain/syno-<arch>-<dsm>/`) `DEPENDS` on every overlay of its arch (`TC_OVERLAY_ALL`), binutils first since the gcc overlay links its `as`/`ld` at install time, whether a build uses them or not. `make clean` on the base toolchain cleans them too, so a rebuild re-extracts them; `make dist-clean` at the top level runs `overlay-clean` over every one.
+A base toolchain (`toolchain/syno-<arch>-<dsm>/`) `DEPENDS` on every overlay of its arch (`_OVERLAYS_ALL`), binutils first since the gcc overlay links its `as`/`ld` at install time, whether a build uses them or not. `make clean` on the base toolchain cleans them too, so a rebuild re-extracts them; `make dist-clean` at the top level runs `overlay-clean` over every one.
 
 ### Overlay switches
 
@@ -517,11 +533,11 @@ Every overlay decision is resolved in `mk/spksrc.common/overlay.mk` (the *decide
 
 | Switch | Default | Effect |
 |--------|---------|--------|
-| `OVERLAY_GCC` | `0` | gcc 8.5 beside the vendor gcc, with the binutils overlay it drives. Off for the tree; `native/rustc-1.98`, a rust built with gcc 8.5, turns it on for itself. |
+| `OVERLAY_GCC` | `0` | gcc 8.5 beside the vendor gcc, with the binutils overlay it drives. Off for package builds whatever it is set to, as long as they compile with the vendor gcc (`make overlay` shows it `N/A`); `native/rustc-1.98`, a rust built with gcc 8.5, turns it on for itself. |
 | `OVERLAY_RUSTC` | `1` | Custom from-source rustc + Synology triple. `0` falls back to stock `rustup` — diagnostic only: the archs that ship an overlay do so precisely because the stock std does not fit them. |
 | `OVERLAY_BINUTILS` | `1` | **Global**: overlay `as`/`ld` for *every* compile, beside the vendor gcc too, through vendor gcc drivers that carry `-B` to the shim (`overlay/<tc>_binutils-<v>/work/vendor-gcc/`), so a link that drops `LDFLAGS` still takes the overlay `ld`. On `88f6281`, whose gcc defaults to `-mcpu=marvell-f` (unknown to a modern `as`), those drivers ask for `-march=armv5te -mtune=marvell-f`, which emits the same code. `OVERLAY_BINUTILS=0` falls back to the vendor `as`/`ld`. The one exception is an active gcc overlay (`OVERLAY_GCC=1`): gcc 8.5 needs binutils 2.30 and turns it on, so an explicit `OVERLAY_BINUTILS=0` there stops the build rather than being ignored; add `OVERLAY_GCC=0` for the vendor toolchain. |
 | `RUSTC_LINK_VIA_BINUTILS_OVERLAY` | `1` where a rust overlay exists, or a binutils overlay newer than the vendor ld | **Narrow**: only the Rust link takes the overlay `ld`; C keeps the vendor `as`/`ld`. A link passes no vendor `-mcpu` flag to `as`, so it is safe beside the vendor gcc. |
-| `OVERLAY_GCC_VERSION` | newest the arch ships | Which gcc build to select, matching the consumer dir name; empty where the arch ships none. |
+| `OVERLAY_GCC_VERSION` | newest the arch ships | Which gcc build to select, matching the consumer dir name; empty where the arch ships none. A version the arch does not ship stops the build, as for the two below. |
 | `OVERLAY_RUSTC_VERSION` | newest the arch ships | Which rust build to select, among those made with the selected gcc -- the vendor-gcc ones while `OVERLAY_GCC` is off. |
 | `OVERLAY_BINUTILS_VERSION` | newest the arch ships | Idem. |
 
@@ -540,24 +556,56 @@ A request that cannot be honored never fails the build: it degrades to the stock
 Each generated `tc_vars.overlay.mk` records what the build actually resolved to, one block per overlay the arch ships:
 
 ```makefile
-TC_OVERLAY_BINUTILS_ON := FALSE   # the global overlay: the C build keeps the vendor as/ld
-TC_OVERLAY_BINUTILS := 2.30       # its version, beside TC_BINUTILS, the one the build takes
-TC_OVERLAY_BINUTILS_SHIM := …/syno-qoriq-6.2.4_binutils-2.30/work/shim  # the -B dir of both uses
-TC_OVERLAY_BINUTILS_RUSTC_ON := TRUE  # the narrow use: the Rust link only, through that shim
-TC_OVERLAY_RUSTC_ON := TRUE
-TC_OVERLAY_RUSTC := 1.82.0
-TC_OVERLAY_RUSTC_DIR := …/syno-qoriq-6.2.4_rust-1.82_gcc-4.9.3
+TC_BINUTILS_OVERLAY_ON := FALSE   # the global overlay: the C build keeps the vendor as/ld
+TC_BINUTILS_OVERLAY := 2.30       # its version, beside TC_BINUTILS, the one the build takes
+TC_BINUTILS_OVERLAY_SHIM := …/syno-qoriq-6.2.4_binutils-2.30/work/shim  # the -B dir of both uses
+TC_BINUTILS_OVERLAY_RUSTC_ON := TRUE  # the narrow use: the Rust link only, through that shim
+TC_RUSTC_OVERLAY_ON := TRUE
+TC_RUSTC_OVERLAY := 1.82.0
+TC_RUSTC_OVERLAY_DIR := …/syno-qoriq-6.2.4_rust-1.82_gcc-4.9.3
 ```
 
-`TC_OVERLAY_<c>_ON` says whether the build uses an overlay; `TC_OVERLAY_<c>`, `_DIR` and `_PATH` (its version, consumer dir and bin dir) are filled wherever the arch ships it, used or not, and `$(call tc,…)` takes a `_PATH` only when `_ON` is `TRUE`. The tree computes none of these names -- it keeps its own in `_OVERLAY_<c>_DIR` and `OVERLAY_<c>_ON` -- so the file, included at parse, never shadows a decision. Its flags are fixed with the overlays it records, though: a run whose switches resolve otherwise -- `OVERLAY_BINUTILS=1` on a work dir built without it -- stops with *tc_vars.mk was generated with the BINUTILS overlay OFF and this run has it ON: run make clean first*. The rule is the same for a work dir a `check` or an `overlay` report created: the optional dependencies resolved there depend on the overlays too.
+`TC_<c>_OVERLAY_ON` says whether the build uses an overlay; `TC_<c>_OVERLAY`, `_DIR` and `_PATH` (its version, consumer dir and bin dir) are filled wherever the arch ships it, used or not, and `$(call tc,…)` takes a `_PATH` only when `_ON` is `TRUE`. The tree computes none of these names -- it keeps its own in `_OVERLAY_<c>_DIR` and `OVERLAY_<c>_ON` -- so the file, included at parse, never shadows a decision. Its flags are fixed with the overlays it records, though: a run whose switches resolve otherwise -- `OVERLAY_BINUTILS=1` on a work dir built without it -- stops with *tc_vars.mk was generated with the BINUTILS overlay OFF and this run has it ON: run make clean first*. The rule is the same for a work dir a `check` or an `overlay` report created: the optional dependencies resolved there depend on the overlays too.
 
-`make overlay-<arch>-<tcvers>` shows, with this run's switches, what each overlay resolves to -- `ON`/`OFF`, the consumer taken, those the arch ships, what degrades -- and whether the work dir agrees. `make help-<arch>-<tcvers>`, the same as `make help ARCH=<arch> TCVERSION=<tcvers>`, adds it and `check` to the package's help. Every `arch-<arch>-<tcvers>` build prints the same report, then `check`, right after its `[BEGIN]` line, so a log always says what the build started with.
+Every `arch-<arch>-<tcvers>` build starts, right after its `[BEGIN]` line, with its toolchain and the `check` verdict, so a log always says what the build started with:
+
+```
+===>  Synology (vendor)   ✓ OK   binutils 2.22 · gcc 4.6.4 · glibc 2.15 · kernel 2.6.32
+===>  Overlays (spksrc)   ✓ OK   binutils 2.30 · gcc OFF   · rustc 1.82                       [make overlay-88f6281-6.2.4]
+===>  Dependency checks   ✓ OK   ✗ 3 optional refused (ms-edit, rnm, xstow)                   [make check-88f6281-6.2.4]
+```
+
+- **Synology (vendor)**: what the toolchain ships. Green where the build takes it, grey where an overlay replaces it; glibc and the kernel, which no overlay changes, are always grey.
+- **Overlays (spksrc)**: what replaces it, in bold green. `OFF` (yellow) is an overlay the arch ships and this run does not use, `NONE` one it does not ship, `N/A` one asked for that no build takes yet.
+- **rustc** is always on the second line, as Synology ships none: an overlay's version, or rustup's with its origin, `1.101.0 (rustup stable)`. Until rustup is installed, `stable (rustup)`.
+- A yellow rustc is a fallback, built with the vendor gcc under the gcc overlay.
+- **`✗ REFUSED`** on a line means the build stops there: a version asked for that the arch does not ship, in red, a work dir made with other overlays, or a gate.
+
+`make overlay-<arch>-<tcvers>` gives the details, with this run's switches: the same two rows, which `make check` shows too, then each overlay's state, the version used and how it was chosen (the newest shipped, marked `(newest)`, while `OVERLAY_<C>_VERSION` is `[default]`), the switch, the versions the arch ships, what degrades, and whether the work dir agrees:
+
+```
+===>  synocli-file · 88f6281-6.2.4 · overlays
+      Synology (vendor)   ✓ OK   binutils 2.22 · gcc 4.6.4 · glibc 2.15 · kernel 2.6.32
+      Overlays (spksrc)   ✓ OK   binutils 2.30 · gcc OFF   · rustc 1.82
+      Work dir            ✓ OK   work-88f6281-6.2.4    tc_vars.overlay.mk matches this run
+
+      component  state  used    switch                               shipped for this arch
+      binutils   ON     2.30    OVERLAY_BINUTILS=1                   2.30 (newest)
+                                OVERLAY_BINUTILS_VERSION=[default]
+      gcc        OFF    -       OVERLAY_GCC=0                        8.5
+      rustc      ON     1.82    OVERLAY_RUSTC=1                      gcc 4.6.4: 1.82 (newest) ◄ used
+                                                                     gcc 8.5: 1.82 1.98
+                                OVERLAY_RUSTC_VERSION=[default]
+                                RUSTC_LINK_VIA_BINUTILS_OVERLAY=1    binutils 2.30 overlay
+```
+
+`make help-<arch>-<tcvers>`, the same as `make help ARCH=<arch> TCVERSION=<tcvers>`, adds it and `check` to the package's help. Colours are on in a terminal and in CI, off when the output is piped or redirected or with `NO_COLOR=1`, which `local.mk` can set (see [local.mk](../reference/makefile-reference.md#localmk-configuration)).
 
 ## Custom From-Source Rust Toolchains
 
-A few legacy archs cannot use a stock `rustup` std: Tier-3 PowerPC e500 (`ppc853x`, `qoriq`) has no prebuilt std at all, and ARMv5 `88f6281` / `x86-5.2` only ship one built against a newer glibc than the DSM toolchain. For these, spksrc builds Rust **from source** (rustc + cargo + host/target std, LLVM from the bundled source) against the arch's own gcc, and ships it as an overlay (see [Toolchain Overlays](#toolchain-overlays)).
+A few legacy archs cannot use a stock `rustup` std: Tier-3 PowerPC e500 (`ppc853x`, `qoriq`) has no prebuilt std at all, and that of ARMv5 (`88f6281`) needs a newer glibc than DSM's. Every other arch takes rustup's `stable`: a rust overlay, where there is one, is always used instead of it, even when it is older. For these, spksrc builds Rust **from source** (rustc + cargo + host/target std, LLVM from the bundled source) against the arch's own gcc, and ships it as an overlay (see [Toolchain Overlays](#toolchain-overlays)).
 
-An arch opts in simply by having a rust overlay (`_OVERLAY_RUSTC_DIR`, `TC_OVERLAY_RUSTC_ON := TRUE` in its `tc_vars.overlay.mk`); the Synology-vendored triple (`…-unknown-…` → `…-synology-…`) is derived from the central arch map. The C toolchain keeps its stock vendor `gcc`+`ld`; only the Rust link routes through the binutils 2.30 overlay (`RUSTC_LINK_VIA_BINUTILS_OVERLAY`). The rust builds made with the gcc 8.5 overlay are installed beside the vendor one, and not selected.
+An arch opts in simply by having a rust overlay (`_OVERLAY_RUSTC_DIR`, `TC_RUSTC_OVERLAY_ON := TRUE` in its `tc_vars.overlay.mk`); the Synology-vendored triple (`…-unknown-…` → `…-synology-…`) is derived from the central arch map. The C toolchain keeps its stock vendor `gcc`+`ld`; only the Rust link routes through the binutils 2.30 overlay (`RUSTC_LINK_VIA_BINUTILS_OVERLAY`). The rust builds made with the gcc 8.5 overlay are installed beside the vendor one, and not selected.
 
 ### Building Rust
 
@@ -588,7 +636,7 @@ They belong to the build tree, so remove them there and rebuild the package:
 rm -f cross/<package>/work-x64-7.2/tc_vars* cross/<package>/work-x64-7.2/.stage1-tcvars_done
 make -C cross/<package> arch-x64-7.2
 ```
-`stage0` writes `tc_vars.mk` and `tc_vars.overlay.mk` at parse time; `stage1` writes the rest of the set.
+`stage0` writes `tc_vars.mk`, `tc_vars.overlay.mk` and `tc_vars.synology.mk` at parse time; `stage1` writes the rest of the set.
 
 ### Cross-Compiler Not Found
 

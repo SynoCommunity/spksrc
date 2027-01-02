@@ -49,11 +49,6 @@
 #
 ###############################################################################
 
-# Configure file descriptor lock timeout
-ifeq ($(strip $(FLOCK_TIMEOUT)),)
-FLOCK_TIMEOUT = 300
-endif
-
 ifneq ($(strip $(PKG_DIST_ARCH)),)
 DOWNLOAD_COOKIE = $(WORK_DIR)/.$(COOKIE_PREFIX)$(PKG_DIST_ARCH)-download_done
 else
@@ -186,10 +181,7 @@ endef
 define DOWNLOAD_GIT
 	      localFolder=$(NAME)-git$(PKG_GIT_REF) ; \
 	      localFile=$${localFolder}.tar.gz ; \
-	      exec 6> /tmp/git.$${localFolder}.lock ; \
-	      flock --timeout $(FLOCK_TIMEOUT) --exclusive 6 || exit 1 ; \
-	      pid=$$$$ ; \
-	      echo "$${pid}" 1>&6 ; \
+	      $(call LOCK,$${localFile}) ; \
 	      if [ -f $${localFile} ]; then \
 	        $(MSG) "  File $${localFile} already downloaded" ; \
 	      else \
@@ -204,7 +196,7 @@ define DOWNLOAD_GIT
 	        fi ; \
 	        rm -fr $${localFolder} ; \
 	      fi ; \
-	      flock -u 6 ; \
+	      $(call UNLOCK,$${localFile}) ; \
 	      ;;
 endef
 
@@ -217,10 +209,7 @@ define DOWNLOAD_SVN
 	      localFolder=$(NAME)-r$${rev} ; \
 	      localFile=$${localFolder}.tar.gz ; \
 	      localHead=$(NAME)-rHEAD.tar.gz ; \
-	      exec 7> /tmp/svn.$${localFolder}.lock ; \
-	      flock --timeout $(FLOCK_TIMEOUT) --exclusive 7 || exit 1 ; \
-	      pid=$$$$ ; \
-	      echo "$${pid}" 1>&7 ; \
+	      $(call LOCK,$${localFile}) ; \
 	      if [ -f $${localFile} ]; then \
 	        $(MSG) "  File $${localFile} already downloaded" ; \
 	      else \
@@ -231,7 +220,7 @@ define DOWNLOAD_SVN
 	        tar --exclude-vcs -c $${localFolder} | gzip -n > $${localFile} ; \
 	        rm -fr $${localFolder} ; \
 	      fi ; \
-	      flock -u 7 ; \
+	      $(call UNLOCK,$${localFile}) ; \
 	      if [ "$(PKG_SVN_REV)" = "HEAD" ]; then \
 	        rm -f $${localHead} ; \
 	        ln -s $${localFile} $${localHead} ; \
@@ -248,10 +237,7 @@ define DOWNLOAD_HG
 	      localFolder=$(NAME)-r$${rev} ; \
 	      localFile=$${localFolder}.tar.gz ; \
 	      localTip=$(NAME)-rtip.tar.gz ; \
-	      exec 8> /tmp/hg.$${localFolder}.lock ; \
-	      flock --timeout $(FLOCK_TIMEOUT) --exclusive 8 || exit 1 ; \
-	      pid=$$$$ ; \
-	      echo "$${pid}" 1>&8 ; \
+	      $(call LOCK,$${localFile}) ; \
 	      if [ -f $${localFile} ]; then \
 	        $(MSG) "  File $${localFile} already downloaded" ; \
 	      else \
@@ -262,7 +248,7 @@ define DOWNLOAD_HG
 	        tar --exclude-vcs -c $${localFolder} | gzip -n > $${localFile} ; \
 	        rm -fr $${localFolder} ; \
 	      fi ; \
-	      flock -u 8 ; \
+	      $(call UNLOCK,$${localFile}) ; \
 	      if [ "$(PKG_HG_REV)" = "tip" ]; then \
 	        rm -f $${localTip} ; \
 	        ln -s $${localFile} $${localTip} ; \
@@ -277,10 +263,7 @@ define DOWNLOAD_HTTP
 	      fi ; \
 	      url=$$(echo $${url} | sed -E -e 's#//sourceforge\.net/projects/([^/]+)/files/#//downloads.sourceforge.net/project/\1/#g' \
 	                                   -e 's#//downloads\.sourceforge\.net/projects/([^/]+)/files/#//downloads.sourceforge.net/project/\1/#g') ; \
-	      exec 9> /tmp/wget.$${localFile}.lock ; \
-	      flock --timeout $(FLOCK_TIMEOUT) --exclusive 9 || exit 1 ; \
-	      pid=$$$$ ; \
-	      echo "$${pid}" 1>&9 ; \
+	      $(call LOCK,$${localFile}) ; \
 	      if [ -f $${localFile} ]; then \
 	        $(MSG) "  File $${localFile} already downloaded" ; \
 	      else \
@@ -319,12 +302,12 @@ define DOWNLOAD_HTTP
 	        done ; \
 	        if [ $${downloaded} -ne 1 ]; then \
 	          $(MSG) "*** All mirrors failed for $${localFile}. Stop." ; \
-	          flock -u 9 ; \
+	          $(call UNLOCK,$${localFile}) ; \
 	          exit 1 ; \
 	        fi ; \
 	        mv $${localFile}.part $${localFile} ; \
 	      fi ; \
-	      flock -u 9 ; \
+	      $(call UNLOCK,$${localFile}) ; \
 	      ;;
 endef
 

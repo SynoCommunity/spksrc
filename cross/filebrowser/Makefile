@@ -6,7 +6,7 @@ PKG_DIST_SITE = https://github.com/filebrowser/filebrowser/archive
 PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
-BUILD_DEPENDS += native/nodejs native/pnpm
+BUILD_DEPENDS += native/nodejs-24 native/pnpm
 
 HOMEPAGE = https://github.com/filebrowser/filebrowser
 COMMENT  = Web File Browser.
@@ -22,7 +22,7 @@ include ../../mk/spksrc.cross-go.mk
 
 # PATH must be defined after include of spksrc.cross-go.mk,
 # otherwise WORK_DIR is not defined when building in cross/filebrowser folder
-PATH := $(WORK_DIR)/../../../native/nodejs/work-native/node/bin:$(WORK_DIR)/../../../native/pnpm/work-native/bin:$(PATH)
+PATH := $(WORK_DIR)/../../../native/nodejs-24/work-native/node/bin:$(WORK_DIR)/../../../native/pnpm/work-native/bin:$(PATH)
 
 .PHONY: filebrowser_pre_compile
 filebrowser_pre_compile:

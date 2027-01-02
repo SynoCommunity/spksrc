@@ -1,8 +1,8 @@
 ###############################################################################
 # spksrc.common/tc-capability.mk
 #
-# Lets a package declare what it NEEDS from a toolchain instead of enumerating
-# the architectures where it happens to fail today:
+# What a package needs from a toolchain, declared as a floor rather than as a list of the
+# architectures where it fails:
 #
 #   MIN_GLIBC_VERSION  = 2.20   needs glibc 2.20 or newer
 #   MIN_KERNEL_VERSION = 3.10   needs a 3.10 or newer kernel
@@ -12,68 +12,59 @@
 #   MIN_RUSTC_VERSION  = 1.85   needs rustc 1.85 or newer
 #   REQUIRE_64BIT      = 1      needs a 64-bit target
 #
-# A floor REFUSES the arch. Where a package must instead CHOOSE between versions of
-# itself -- the cross/<pkg> virtuals -- compare TC_GCC / TC_GLIBC / TC_KERNEL / TC_RUSTC
-# with version_ge directly.
+# An UNSUPPORTED_ARCHS list says where a package fails, not why, and has to be checked again
+# each time a toolchain moves. A floor stays right on its own.
 #
-# This replaces "UNSUPPORTED_ARCHS = <list>" for capability reasons. A hardcoded
-# list says WHERE a package fails, not WHY; it has to be rechecked by hand every
-# time a toolchain moves, and it cannot express "any arch whose gcc is older than
-# X". A declared floor can, and it stays correct on its own.
-#
-# Resolved statically from the toolchain's own Makefile -- TC_GCC, TC_GLIBC,
-# TC_KERNEL and TC_BINUTILS, each declared there beside TC_DIST -- so the answer
-# never depends on how the toolchain was last built. TC_BINUTILS is the one an
-# overlay can replace, and it reports the overlay's version when one is active.
-#
-# A failing check sets TC_CAPABILITY_UNSUPPORTED to a human sentence; pre-check.mk
-# turns that into the arch-refusal error, next to UNSUPPORTED_ARCHS.
+# A floor REFUSES the arch: a failed one adds its reason to TC_CAPABILITY_UNSUPPORTED, one
+# of the rules of rules/gates.mk, next to UNSUPPORTED_ARCHS. A package that must instead
+# CHOOSE between versions of itself (the cross/<pkg> virtuals) compares TC_GCC, TC_GLIBC,
+# TC_KERNEL or TC_RUSTC with version_ge directly.
 ###############################################################################
 
-# Does this toolchain's gcc ship libatomic? Ask it -- a gcc too old to have it also predates
-# __atomic_* and never needs it. Lazy (=), outside the ARCH guard: it runs the cross gcc.
+# -----------------------------------------------------------------------------
+# Does this toolchain's gcc ship libatomic?
+# -----------------------------------------------------------------------------
+# Ask it: a gcc too old to have it also predates __atomic_* and never needs it. Lazy (=), as it
+# runs the cross gcc. Outside the ARCH guard: the native producers read it with no ARCH.
 TC_HAS_LIBATOMIC = $(if $(filter /%,$(shell $(TC_WORK_DIR)/$(TC_TARGET)/bin/$(TC_PREFIX)gcc -print-file-name=libatomic.so 2>/dev/null)),1)
 
-# Outside the guard on purpose: the native producers read TC_HAS_LIBATOMIC with no ARCH.
 ifneq ($(strip $(ARCH))$(strip $(TCVERSION)),)
 
+# -----------------------------------------------------------------------------
+# The versions of this toolchain
+# -----------------------------------------------------------------------------
+# Read from its Makefile, so a package can gate on them before anything is built, whatever
+# the state of the toolchain.
 _TC_CAP_MK := $(BASEDIR)/toolchain/syno-$(ARCH)-$(TCVERSION)/Makefile
 
-# The toolchain's own gcc / glibc / kernel, read from where it declares them --
-# statically, so a package can gate on any of them before anything is built (the
-# kernel one, for instance, for an API that appeared in a given release).
-# Read as "KEY=value" words in one pass and split here, rather than one sed apiece
-# over the same file, on every parse the framework goes through.
-_TC_CAP_DECL := $(shell sed -n 's/^\(TC_GCC\|TC_GLIBC\|TC_KERNEL\|TC_BINUTILS\) *= *\(.*\)/\1=\2/p' $(_TC_CAP_MK) 2>/dev/null)
+# All in one pass, as "KEY=value" words, once per process.
+_tc_cap_read = $(shell sed -n 's/^\(TC_GCC\|TC_GLIBC\|TC_KERNEL\|TC_BINUTILS\) *= *\(.*\)/\1=\2/p' $(1) 2>/dev/null)
+_TC_CAP_DECL := $(call memo,_tc_cap_read,$(_TC_CAP_MK))
 _tc_cap_of    = $(patsubst $(1)=%,%,$(filter $(1)=%,$(_TC_CAP_DECL)))
-TC_GCC      := $(call _tc_cap_of,TC_GCC)
 TC_GLIBC    := $(call _tc_cap_of,TC_GLIBC)
 TC_KERNEL   := $(call _tc_cap_of,TC_KERNEL)
 
-# TC_BINUTILS is the as/ld a build will actually use: the ACTIVE overlay's, else the
-# toolchain's own, which TC_BINUTILS_VENDOR keeps for a caller that means the stock one.
-# Without this the floor below would refuse an arch the overlay had just equipped -- the
-# whole point of a binutils floor being that a newer as/ld answers it. Inert by default
-# today (OVERLAY_BINUTILS ?= 0, the narrow rust link leaving C on the vendor's); live for
-# OVERLAY_BINUTILS=1, and for a gcc overlay, which turns it on because gcc 8.5 needs its
-# own assembler. overlay.mk resolves the version, where the consumer path is known.
+# TC_BINUTILS is the as/ld a build uses: the overlay's when every compile goes through it, or a
+# floor would refuse an arch the overlay has just equipped. TC_GCC is Synology's until #7391.
+# TC_<X>_VENDOR is always the version Synology ships.
+TC_GCC_VENDOR := $(call _tc_cap_of,TC_GCC)
+TC_GCC := $(TC_GCC_VENDOR)
 TC_BINUTILS_VENDOR := $(call _tc_cap_of,TC_BINUTILS)
 TC_BINUTILS := $(call overlay_binutils_version,$(TC_BINUTILS_VENDOR))
 
-# Reasons accumulate rather than overwrite: an arch can miss more than one
-# capability at once -- a 32-bit target on an old gcc fails REQUIRE_64BIT and
-# MIN_GCC_VERSION together -- and reporting only the last is misleading. They are
-# joined by comma_append (spksrc.common/macros.mk); the messages carry no comma of their
-# own, which a $(call) argument would split on.
+# -----------------------------------------------------------------------------
+# What refuses the arch: the reasons, one after the other
+# -----------------------------------------------------------------------------
+# An arch can miss several at once, and naming only the last would mislead. comma_append
+# (macros.mk) joins them: a reason has no comma of its own, which $(call) would split on.
 #
-# Reset first: this file is included more than once per build (via spksrc.common.mk),
-# and appending is not idempotent the way the old overwrite was -- without this the
-# same reasons would pile up on every re-parse.
+# Emptied first: this file is read several times per build, and the reasons would pile up.
 TC_CAPABILITY_UNSUPPORTED :=
 
-# ---- glibc: a runtime floor, so too old means genuinely unsupported ---------
-# Linking against a newer glibc than the NAS runs produces binaries that will not
-# start, so nothing can lift this.
+# -----------------------------------------------------------------------------
+# glibc: a runtime floor
+# -----------------------------------------------------------------------------
+# A binary linked against a newer glibc than the NAS has does not start: nothing can lift this.
 ifneq ($(strip $(MIN_GLIBC_VERSION)),)
 ifneq ($(strip $(TC_GLIBC)),)
 ifeq ($(call version_ge,$(TC_GLIBC),$(MIN_GLIBC_VERSION)),)
@@ -82,9 +73,10 @@ endif
 endif
 endif
 
-# ---- kernel: a runtime floor like glibc -------------------------------------
-# A driver stack talks to ioctls the running kernel either has or has not. No compiler
-# can supply one, so this refuses the arch outright rather than letting it build.
+# -----------------------------------------------------------------------------
+# kernel: a runtime floor, like glibc
+# -----------------------------------------------------------------------------
+# A driver stack calls ioctls the running kernel has or has not: no compiler supplies one.
 ifneq ($(strip $(MIN_KERNEL_VERSION)),)
 ifneq ($(strip $(TC_KERNEL)),)
 ifeq ($(call version_ge,$(TC_KERNEL),$(MIN_KERNEL_VERSION)),)
@@ -93,8 +85,9 @@ endif
 endif
 endif
 
-# ---- gcc: the compiler the toolchain ships ----------------------------------
-# Plain ifeq rather than a nested $(if): version_ge returns empty for false.
+# -----------------------------------------------------------------------------
+# gcc: the compiler the build takes
+# -----------------------------------------------------------------------------
 ifneq ($(strip $(MIN_GCC_VERSION)),)
 ifneq ($(strip $(TC_GCC)),)
 ifeq ($(call version_ge,$(TC_GCC),$(MIN_GCC_VERSION)),)
@@ -103,12 +96,11 @@ endif
 endif
 endif
 
-# ---- binutils: the assembler and linker the toolchain ships ------------------
-# A build-time floor like gcc, not a runtime one: it asks what as/ld can encode and
-# resolve, and a newer binutils answers it. The vendor toolchains span 2.18.50 (2008) to
-# 2.38, so an object a current compiler emits can carry a relocation or a debug format
-# the shipped linker never learned -- which is a property of the linker, not of the
-# architecture it happens to target.
+# -----------------------------------------------------------------------------
+# binutils: the assembler and linker the build takes
+# -----------------------------------------------------------------------------
+# A build-time floor, like gcc: a newer as/ld lifts it. Synology's go from 2.18.50 (2008) to
+# 2.38, and an old ld may not know a relocation or a debug format a recent compiler emits.
 ifneq ($(strip $(MIN_BINUTILS_VERSION)),)
 ifneq ($(strip $(TC_BINUTILS)),)
 ifeq ($(call version_ge,$(TC_BINUTILS),$(MIN_BINUTILS_VERSION)),)
@@ -117,8 +109,10 @@ endif
 endif
 endif
 
-# The ld of the Rust link alone: the binutils overlay's under RUSTC_LINK_VIA_BINUTILS_OVERLAY,
-# else the one C links with (TC_BINUTILS).
+# -----------------------------------------------------------------------------
+# binutils, for the Rust link alone
+# -----------------------------------------------------------------------------
+# The binutils overlay's ld under RUSTC_LINK_VIA_BINUTILS_OVERLAY, else the one C links with.
 TC_RUSTC_BINUTILS := $(if $(and $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(strip $(_OVERLAY_BINUTILS_DIR))),$(OVERLAY_BINUTILS_VERSION),$(TC_BINUTILS))
 
 ifneq ($(strip $(MIN_RUSTC_BINUTILS_VERSION)),)
@@ -129,10 +123,11 @@ endif
 endif
 endif
 
-# ---- rustc: the rust version the toolchain pins -----------------------------
-# PKG_VERS of the rust consumer overlay.mk settled on, when it is active: it narrows the arch's
-# consumers to one version and one gcc variant, so firstword just unwraps. Else a toolchain's
-# own pin.
+# -----------------------------------------------------------------------------
+# rustc: the version the build takes
+# -----------------------------------------------------------------------------
+# With the rust overlay on, the PKG_VERS of the one overlay.mk picked; else the toolchain's own
+# TC_RUSTC, when it declares one.
 _TC_CAP_RUST_MK := $(if $(_OVERLAY_RUSTC_ON),$(wildcard $(firstword $(_OVERLAY_RUSTC_DIR))/Makefile))
 ifneq ($(strip $(_TC_CAP_RUST_MK)),)
 _TC_CAP_RUSTC := $(call read_makefile_var,$(_TC_CAP_RUST_MK),PKG_VERS)
@@ -140,10 +135,8 @@ else
 _TC_CAP_RUSTC := $(call read_makefile_var,$(_TC_CAP_MK),TC_RUSTC)
 endif
 
-# Published beside TC_GCC/TC_GLIBC/TC_KERNEL, and never empty: only an ACTIVE overlay pins a
-# version, otherwise the arch really does build on rustup 'stable' -- which sorts above every
-# number, so it clears any floor without a network query.
-# ?=, so spksrc.toolchain.mk keeps the last word inside a toolchain dir.
+# tc_vars.mk already has it: this only fills in where that file has none. 'stable' then stands
+# for the newest, above any floor.
 TC_RUSTC ?= $(if $(_OVERLAY_RUSTC_ON),$(_TC_CAP_RUSTC),stable)
 
 ifneq ($(strip $(MIN_RUSTC_VERSION)),)
@@ -152,12 +145,11 @@ TC_CAPABILITY_UNSUPPORTED := $(call comma_append,$(TC_CAPABILITY_UNSUPPORTED),ru
 endif
 endif
 
-# ---- 64-bit: an ISA fact the toolchain cannot change ------------------------
-# A package that declares REQUIRE_64BIT = 1 cannot run on a 32-bit arch, whatever
-# the compiler -- so it is a capability like the two floors above, and lands in the
-# same TC_CAPABILITY_UNSUPPORTED. Guarded on a non-empty ARCH: an empty ARCH is not
-# in $(64bit_ARCHS) either, and the arch-less passes (the source download) must not
-# trip on it.
+# -----------------------------------------------------------------------------
+# 64-bit: what no toolchain can change
+# -----------------------------------------------------------------------------
+# Only with an ARCH: an empty one is not in 64bit_ARCHS either, and the passes that have none
+# (downloading the sources) must not be refused.
 ifeq ($(strip $(REQUIRE_64BIT)),1)
 ifneq ($(strip $(ARCH)),)
 ifeq (,$(findstring $(ARCH),$(64bit_ARCHS)))

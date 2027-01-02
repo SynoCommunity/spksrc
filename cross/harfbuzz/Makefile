@@ -1,5 +1,5 @@
 PKG_NAME = harfbuzz
-PKG_VERS = 14.5.1
+PKG_VERS = 15.2.0
 PKG_EXT = tar.xz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/harfbuzz/harfbuzz/releases/download/$(PKG_VERS)

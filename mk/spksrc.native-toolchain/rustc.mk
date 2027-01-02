@@ -68,7 +68,11 @@ $(RUST_TARGET_JSON):
 	@$(if $(RUST_MAX_ATOMIC_WIDTH),$(MSG) "native-rust: gcc ships libatomic -- widening max-atomic-width to $(RUST_MAX_ATOMIC_WIDTH) (AtomicU64 via __atomic_*_8 libcalls)",:)
 	RUSTC_BOOTSTRAP=1 \
 	  $(HOST_RUSTC) -Zunstable-options --print target-spec-json --target $(RUST_TARGET_JSON_BASE) \
-	  | RUST_TARGET_JSON_BASE="$(RUST_TARGET_JSON_BASE)" TC_EXTRA_RUSTFLAGS="$(TC_EXTRA_RUSTFLAGS)" RUST_MAX_ATOMIC_WIDTH="$(RUST_MAX_ATOMIC_WIDTH)" python3 -c 'import os,json,sys,re; d=json.load(sys.stdin); d["vendor"]="synology"; d.pop("is-builtin",None); xf=os.environ.get("TC_EXTRA_RUSTFLAGS","").strip(); mc=re.search(r"-Ctarget-cpu=(\S+)",xf); d.update({"cpu":mc.group(1)} if mc else {}); mf=re.search(r"-Ctarget-feature=(\S+)",xf); d.update({"features":mf.group(1)} if mf else {}); desc="SynoCommunity custom rustc toolchain (from %s)"%os.environ["RUST_TARGET_JSON_BASE"]; desc+="; cpu/features baked into the spec: %s"%xf if xf else ""; maw=os.environ.get("RUST_MAX_ATOMIC_WIDTH","").strip(); d.update({"max-atomic-width":int(maw)} if maw else {}); d["metadata"]={"description":desc,"tier":3,"std":True,"host_tools":False}; json.dump(d,sys.stdout,indent=2)' > $@
+	  | RUST_TARGET_JSON_BASE="$(RUST_TARGET_JSON_BASE)" \
+	    TC_EXTRA_RUSTFLAGS="$(TC_EXTRA_RUSTFLAGS)" \
+	    RUST_MAX_ATOMIC_WIDTH="$(RUST_MAX_ATOMIC_WIDTH)" \
+	    python3 $(BASEDIR)/mk/spksrc.native-toolchain/rust-target-spec.py > $@.tmp
+	@mv $@.tmp $@
 # Reuse the exact flags the toolchain declares (qoriq/ppc853x SPE), instead of
 # repeating them here.
 TC_EXTRA_CFLAGS    := $(call _tc_get,TC_EXTRA_CFLAGS)
@@ -95,7 +99,7 @@ RUST_STAGE_DIR  = $(RUST_BUILD_ROOT)/host/stage$(TC_RUSTC_STAGE)
 RUST_TOOLS_BIN  = $(RUST_BUILD_ROOT)/host/stage$(TC_RUSTC_STAGE)-tools-bin
 
 # The target gcc this rustc is built with: the stock one, or the gcc overlay when it is
-# active. TC_GCC_SUFFIX and TC_OVERLAY_GCC_PATH both come from overlay.mk, which now
+# active. TC_GCC_SUFFIX and TC_GCC_OVERLAY_PATH both come from overlay.mk, which now
 # resolves here because native-toolchain.mk declares TC_ARCH_SUFFIX.
 #
 # gcc and g++ only: the overlay archive ships no binutils, so ar and ranlib keep coming
@@ -139,7 +143,7 @@ _RUST_TC_ID = $(TC_RUSTC)-$(RUST_TARGET)-$(TC_ARCH)-$(TC_VERS)-gcc$(_RUST_GCC)
 
 # Per-step status line, matching the framework's NAME lines so the long x.py steps
 # are trackable in status-build.log: NAME: native-rust-<step>.
-rustc_status = $(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, ARCH: %s-%s, NAME: native-rust-%s\n" "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$(TC_ARCH)" "$(TC_VERS)" "$(1)") | tee --append $(STATUS_LOG)
+rustc_status = $(call STATUS,$(TC_ARCH)-$(TC_VERS),native-rust-$(1))
 
 # config.toml for ./x. The old-gcc knobs are emitted below gcc 4.7: the compiler-rt
 # C in optimized-compiler-builtins is compiled by the `cc` crate with -gdwarf-4, an
@@ -203,7 +207,7 @@ endef
 _X = cd $(RUST_SRC) && \
      CFLAGS_$(RUST_TARGET_LENV)="$(TC_EXTRA_CFLAGS)" CC_$(RUST_TARGET_LENV)="$(RUST_CC)" CXX_$(RUST_TARGET_LENV)="$(RUST_CXX)" \
      RUST_TARGET_PATH="$(RUST_TARGET_JSON_DIR)" $(_RUST_PGO_ENV) \
-     CARGO_TERM_PROGRESS_WHEN=never CARGO_TERM_COLOR=never RUST_BACKTRACE=full ./x.py $(_RUST_PGO_ARGS)
+     CARGO_TERM_PROGRESS_WHEN=never CARGO_TERM_COLOR=$(_CARGO_COLOR) RUST_BACKTRACE=full ./x.py $(_RUST_PGO_ARGS)
 
 # ---------------------------------------------------------------------------
 # Framework hooks: the source pipeline (download/extract/patch) is stock; only
@@ -250,7 +254,7 @@ rustc_gcc_overlay:
 	  $(call rustc_status,gcc-overlay) ; \
 	  $(MSG) "*** Extracting gcc overlay $(OVERLAY_GCC_VERSION) for $(TC_ARCH)-$(TC_VERS)" ; \
 	  $(MSG) "*** PATH: $(_OVERLAY_GCC_DIR)" ; \
-	  MAKEFLAGS= $(MAKE) --no-print-directory -C $(_OVERLAY_GCC_DIR) ; \
+	  MAKEFLAGS= $(_STATUS_ENV) $(MAKE) --no-print-directory -C $(_OVERLAY_GCC_DIR) ; \
 	fi
 
 .PHONY: rustc_binutils_cobuild

@@ -62,14 +62,10 @@ ifneq ($(findstring $(KO_ARCH),$(GENERIC_ARCHS)),$(KO_ARCH))
 KERNEL_DEPEND = $(KO_ARCH)-$(KO_TCVERSION)
 
 # else only process matching <arch>-<#> that has both a toolchain and a kernel;
-# the others are left out of the package's arch list too
+# the others are left out of the package's arch list too. None left refuses the arch (gates.mk).
 else
 KERNEL_DEPEND = $(filter $(addsuffix -$(KO_TCVERSION),$(filter-out $(UNSUPPORTED_ARCHS),$(shell sed -n -e '/TC_ARCH/ s/.*= *//p' ../../toolchain/syno-$(KO_ARCH)-$(KO_TCVERSION)/Makefile 2>/dev/null))), $(filter $(LEGACY_ARCHS),$(AVAILABLE_KERNEL)))
 REMOVE_FROM_GENERIC_ARCHS += $(filter-out $(patsubst %-$(KO_TCVERSION),%,$(KERNEL_DEPEND)),$(TC_ARCH))
-# A generic arch none of whose sub-archs has a kernel the package supports
-ifeq ($(or $(filter 1,$(DEPENDENCY_WALK)),$(filter check,$(MAKECMDGOALS)),$(if $(KO_TCVERSION),,1),$(strip $(KERNEL_DEPEND))),)
-$(call precheck_fatal,Arch '$(ARCH)-$(TCVERSION)' is not supported by $(SPK_NAME): none of its sub-archs is)
-endif
 endif
 
 # end REQUIRE_KERNEL_MODULE
@@ -101,8 +97,7 @@ kernel-depend:
 	          ARCH=$$(echo $${depend} | cut -f1 -d-) \
 	          TCVERSION=$$(echo $${depend} | cut -f2 -d-) \
 	          -C ../../kernel/syno-$${depend} ; then \
-	        $(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, DEPEND: %s, NAME: %s - FAILED\n" \
-	          "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$${depend}" "kernel-modules") | tee --append $(STATUS_LOG) ; \
+	        $(call STATUS,$${depend},kernel-modules,[FAILED]) ; \
 	        exit 1 ; \
 	      fi ; \
 	      for driver in $(KERNEL_DRIVERS); \
@@ -114,8 +109,7 @@ kernel-depend:
 	            ARCH=$$(echo $${depend} | cut -f1 -d-) \
 	            TCVERSION=$$(echo $${depend} | cut -f2 -d-) \
 	            -C ../../$${driver} ; then \
-	          $(MSG) $$(printf "%s MAKELEVEL: %02d, PARALLEL_MAKE: %s, DEPEND: %s, NAME: %s - FAILED\n" \
-	            "$$(date +%Y%m%d-%H%M%S)" $(MAKELEVEL) "$(PARALLEL_MAKE)" "$${depend}" "$${driver}") | tee --append $(STATUS_LOG) ; \
+	          $(call STATUS,$${depend},$${driver},[FAILED]) ; \
 	          exit 1 ; \
 	        fi ; \
 	      done ; \
@@ -124,7 +118,7 @@ kernel-depend:
 	        rm -rf $(CURDIR)/work$(ARCH_SUFFIX)/linux-$$(echo $${depend} | cut -f1 -d-) ; \
 	        find $(CURDIR)/work$(ARCH_SUFFIX) -mindepth 1 -maxdepth 1 -type d -name "*-$${depend}" -exec rm -rf {} + ; \
 	      fi ; \
-	    } > >(tee --append build-$${depend}.log) 2>&1 ; \
+	    } > >($(call _log_tee,build-$${depend}.log)) 2>&1 ; \
 	  done ; \
 	  rsync -ah work$(ARCH_SUFFIX)/tc_vars-backup/tc_vars* work$(ARCH_SUFFIX)/. ; \
 	}'
