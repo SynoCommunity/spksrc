@@ -4,6 +4,7 @@ PKG_VERS = 5.48
 PKG_EXT = tar.gz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://astron.com/pub/file
+PKG_DIST_MIRRORS = https://distfiles.macports.org/file https://ftp.openbsd.org/pub/OpenBSD/distfiles
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 BUILD_DEPENDS = native/file
