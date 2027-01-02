@@ -227,8 +227,8 @@ local.mk:
 # Idempotent, like dsm-%: an existing local.mk gains the lines without losing anything.
 .PHONY: overlay-defaults
 overlay-defaults: local.mk
-	@grep -q "^OVERLAY_RUSTC" local.mk    || echo "OVERLAY_RUSTC ?= 1" >> local.mk
-	@grep -q "^OVERLAY_BINUTILS" local.mk || echo "OVERLAY_BINUTILS ?= 1" >> local.mk
+	@grep -q "^OVERLAY_RUSTC" local.mk    || echo "OVERLAY_RUSTC ?= ON" >> local.mk
+	@grep -q "^OVERLAY_BINUTILS" local.mk || echo "OVERLAY_BINUTILS ?= ON" >> local.mk
 	@grep -q "OVERLAY ?=" local.mk        || echo "#OVERLAY ?= OFF" >> local.mk
 	@# migrate an earlier '=' form: it would override an environment prefix
 	@sed -i -e "s/^OVERLAY_RUSTC = /OVERLAY_RUSTC ?= /" -e "s/^OVERLAY_BINUTILS = /OVERLAY_BINUTILS ?= /" local.mk

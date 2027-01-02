@@ -105,12 +105,12 @@ def package(v):
     target = "%s-%s" % (v["ARCH"], v["TCVERSION"])
     if packages:
         section("Overlays", "(legacy archs only: a custom rustc / a modern binutils shipped beside the toolchain)")
-        for switch, text, key in (("OVERLAY=ON|OFF", "all of them at once", "OVERLAY"),
-                                  ("OVERLAY_RUSTC=0|1", "custom from-source rustc + synology triple", "OVERLAY_RUSTC"),
-                                  ("OVERLAY_BINUTILS=0|1", "overlay as/ld for every compile, not just the rust link", "OVERLAY_BINUTILS")):
+        for switch, text, key in (("OVERLAY=ON|OFF", "all of them at once", "HELP_OVERLAY"),
+                                  ("OVERLAY_RUSTC=ON|OFF", "custom from-source rustc + synology triple", "HELP_OVERLAY_RUSTC"),
+                                  ("OVERLAY_BINUTILS=ON|OFF", "overlay as/ld for every compile, not just the rust link", "HELP_OVERLAY_BINUTILS")):
             out("  %s%-24s%s %-62s %s%s%s" % (CYAN, switch, RST, text, GREEN, "current: " + (v[key] or "not set"), RST))
         hint("  command line > environment > local.mk > built-in defaults -- so 'make setup' puts")
-        hint("  them in local.mk with ?=, and OVERLAY_BINUTILS=1 make ... still overrides for one build")
+        hint("  them in local.mk with ?=, and OVERLAY_BINUTILS=OFF make ... still overrides for one build")
         if v["ARCH"]:
             hint("  what they resolve to for %s: below (also: make overlay-%s)" % (target, target))
         else:

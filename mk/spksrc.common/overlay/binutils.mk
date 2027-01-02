@@ -22,7 +22,7 @@ endif
 # A gcc overlay turns this on unconditionally: gcc reaches as/ld only through
 # OVERLAY_BINUTILS_FLAG, so the pair is ONE decision -- gcc 8.5 on the vendor as/ld cannot
 # assemble what it emits. A package therefore activates OVERLAY_GCC alone; an explicit
-# OVERLAY_BINUTILS=0 beside it is refused (spksrc.common/overlay.mk). No cycle:
+# OVERLAY_BINUTILS=OFF beside it is refused (spksrc.common/overlay.mk). No cycle:
 # _OVERLAY_GCC_ON tests availability, not this.
 _OVERLAY_BINUTILS_ON = $(if $(strip $(_OVERLAY_BINUTILS_DIR)),$(if $(call is_true,$(OVERLAY_BINUTILS))$(_OVERLAY_GCC_ON),1))
 
@@ -34,7 +34,7 @@ OVERLAY_BINUTILS_REFUSED = $(if $(_OVERLAY_GCC_ON),$(if $(OVERLAY_BINUTILS_ASKED
 # All three uses pull the same archive; they differ only in scope. OVERLAY_BINUTILS counts
 # only when asked: its default is on, and must not announce a missing binutils either. The gcc overlay ships
 # no as/ld of its own, so without this it would silently drive the vendor ones. The gcc one
-# counts only where the arch ships a gcc overlay: elsewhere OVERLAY_GCC=1 asks for nothing,
+# counts only where the arch ships a gcc overlay: elsewhere OVERLAY_GCC=ON asks for nothing,
 # and must not announce a missing binutils on every build of a 7.2 arch.
 _OVERLAY_BINUTILS_WANTED = $(if $(call is_true,$(OVERLAY_BINUTILS_ASKED))$(call is_true,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY))$(if $(strip $(_OVERLAY_GCC_DIR)),$(call is_true,$(OVERLAY_GCC))),1)
 

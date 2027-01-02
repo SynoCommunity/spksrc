@@ -28,7 +28,7 @@
 #             OVERLAY_<c>_VERSION_MISSING   ships one, but not that version
 #             OVERLAY_WARN_<c>_<state>      the matching banner text
 #
-#   refused   OVERLAY_BINUTILS_REFUSED      OVERLAY_BINUTILS=0 asked beside an active gcc
+#   refused   OVERLAY_BINUTILS_REFUSED      OVERLAY_BINUTILS=OFF asked beside an active gcc
 #             _OVERLAY_VERSIONS_MISSING     the overlays whose version asked for is not there
 #
 #   shared    _OVERLAYS_ALL                 every overlay dir of the arch, installed with it
@@ -66,14 +66,16 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 # -----------------------------------------------------------------------------
 # Defaults: which overlays are on
 # -----------------------------------------------------------------------------
-# OVERLAY_RUSTC     our own rustc and its synology triple. 0 is for diagnosis only: an arch
+# OVERLAY_RUSTC     our own rustc and its synology triple. OFF is for diagnosis only: an arch
 #                   ships one because rustup's std does not fit it.
 # OVERLAY_BINUTILS  as/ld for every compile, beside the vendor gcc too. The gcc overlay turns it
-#                   on anyway, and asking 0 beside it stops the build.
+#                   on anyway, and asking OFF beside it stops the build.
 # OVERLAY_GCC       a recent gcc beside the vendor's. Nothing where the arch ships none.
 #
-# OVERLAY           ON or OFF, all of them at once: over local.mk and the defaults below, not over
+# OVERLAY           all of them at once: over local.mk and the defaults below, not over
 #                   a switch given on the command line or in the environment.
+#
+# Each takes ON or OFF, 1 or 0 as well (macros/bool.mk).
 #
 # Set before the components: the rust pool and _OVERLAY_RUSTC_DIR (rustc.mk) are immediate
 # (:=) and read OVERLAY_GCC, so a `?=` after them would leave them seeing an unset switch
@@ -81,15 +83,15 @@ _OVERLAY_TC := syno$(or $(TC_ARCH_SUFFIX),$(ARCH_SUFFIX))
 ifneq ($(strip $(OVERLAY)),)
 $(call assert_bool,$(OVERLAY),OVERLAY)
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(if $(filter environment command,$(firstword $(origin $(v)))),,\
-  $(eval $(v) := $(if $(call is_true,$(OVERLAY)),1,0))))
+  $(eval $(v) := $(call on_off,$(OVERLAY)))))
 # Without the rust overlay, its link leaves the binutils one too
 ifeq ($(or $(call is_true,$(OVERLAY)),$(call is_true,$(OVERLAY_RUSTC))),)
-RUSTC_LINK_VIA_BINUTILS_OVERLAY ?= 0
+RUSTC_LINK_VIA_BINUTILS_OVERLAY ?= OFF
 endif
 endif
-OVERLAY_RUSTC    ?= 1
-OVERLAY_BINUTILS ?= 1
-OVERLAY_GCC      ?= 0
+OVERLAY_RUSTC    ?= ON
+OVERLAY_BINUTILS ?= ON
+OVERLAY_GCC      ?= OFF
 # A typo must not read as "off": anything neither true nor false (macros.mk) stops here.
 $(foreach v,OVERLAY_RUSTC OVERLAY_BINUTILS OVERLAY_GCC,$(call assert_bool,$($(v)),$(v)))
 
@@ -189,7 +191,7 @@ $(info ===>  *******************************************************************
 $(info ===>  *** OVERLAY_BINUTILS=$(OVERLAY_BINUTILS_ASKED) cannot be honoured for [$(_OVERLAY_TC)]:)
 $(info ===>  *** the gcc $(OVERLAY_GCC_VERSION) overlay is active, and drives as/ld through)
 $(info ===>  *** binutils $(OVERLAY_BINUTILS_VERSION) -- the vendor ones cannot assemble what it emits.)
-$(info ===>  *** For the vendor as/ld, set OVERLAY_GCC=0 as well.)
+$(info ===>  *** For the vendor as/ld, set OVERLAY_GCC=OFF as well.)
 $(info ===>  *********************************************************************)
 $(error OVERLAY_BINUTILS=$(OVERLAY_BINUTILS_ASKED) and the gcc overlay cannot be used together)
 endif

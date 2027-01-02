@@ -48,6 +48,6 @@ ARCHIVE_KEEP = .
 # __builtin_sadd_overflow (GCC 5) and fails compiling compiler-rt for compiler_builtins.
 # overlay.mk leaves it off for the tree; this line, read first, turns it on for this
 # producer. `?=`, so a command line or the environment can still say otherwise.
-OVERLAY_GCC ?= 1
+OVERLAY_GCC ?= ON
 
 include ../../mk/spksrc.native-toolchain.mk

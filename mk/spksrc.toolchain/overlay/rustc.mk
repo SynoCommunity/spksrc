@@ -58,7 +58,7 @@ endif # custom-rust arch (_OVERLAY_RUSTC_DIR)
 # -----------------------------------------------------------------------------
 # For any arch that ships a binutils overlay, whichever rust it takes. The linker stays the
 # cross gcc, which takes its ld from -B: gcc has no -fuse-ld before 4.8.
-ifeq ($(RUSTC_LINK_VIA_BINUTILS_OVERLAY),1)
+ifneq ($(call is_true,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),)
 ifneq ($(strip $(_OVERLAY_BINUTILS_DIR)),)
 RUSTFLAGS += -Clink-arg=-B$(OVERLAY_BINUTILS_SHIM)
 endif

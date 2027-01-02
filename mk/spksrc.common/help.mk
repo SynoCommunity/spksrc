@@ -27,9 +27,11 @@ HELP_TREE = $(call tree)
 # recipe runs: PYTHON_PACKAGE is often set *after* spksrc.common.mk is included.
 HELP_PYTHON = $(strip $(PYTHON_PACKAGE))$(filter python3%,$(SPK_NAME) $(PKG_NAME))
 
+$(foreach c,OVERLAY OVERLAY_RUSTC OVERLAY_BINUTILS,$(eval HELP_$(c) = $$(if $$(strip $$($(c))),$$(call on_off,$$($(c))))))
+
 .PHONY: help
 help:
-	@{ $(call report_vars,HELP_NAME HELP_TREE HELP_PYTHON ARCH TCVERSION OVERLAY OVERLAY_RUSTC OVERLAY_BINUTILS) } | $(call report,help,package)
+	@{ $(call report_vars,HELP_NAME HELP_TREE HELP_PYTHON ARCH TCVERSION HELP_OVERLAY HELP_OVERLAY_RUSTC HELP_OVERLAY_BINUTILS) } | $(call report,help,package)
 ifneq ($(filter $(call tree),cross spk diyspk),)
 	@# With an arch: its overlays and check, the same whether asked as help-<arch>-<tcvers>.
 	@# The versions this make defaulted are exported: unset for overlay, which reports them so.

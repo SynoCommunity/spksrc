@@ -113,7 +113,7 @@ endif
 # binutils, for the Rust link alone
 # -----------------------------------------------------------------------------
 # The binutils overlay's ld under RUSTC_LINK_VIA_BINUTILS_OVERLAY, else the one C links with.
-TC_RUSTC_BINUTILS := $(if $(and $(filter 1,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(strip $(_OVERLAY_BINUTILS_DIR))),$(OVERLAY_BINUTILS_VERSION),$(TC_BINUTILS))
+TC_RUSTC_BINUTILS := $(if $(and $(call is_true,$(RUSTC_LINK_VIA_BINUTILS_OVERLAY)),$(strip $(_OVERLAY_BINUTILS_DIR))),$(OVERLAY_BINUTILS_VERSION),$(TC_BINUTILS))
 
 ifneq ($(strip $(MIN_RUSTC_BINUTILS_VERSION)),)
 ifneq ($(strip $(TC_RUSTC_BINUTILS)),)
